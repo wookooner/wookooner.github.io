@@ -2,7 +2,7 @@
 title: "풀 태그"
 ko: "Pool tag"
 kind: concept
-aliases: ["Pool tag", "Tag", "pooltag.txt"]
+aliases: ["Pool tag", "pooltag.txt"]
 summary: "풀 할당마다 붙이는 4글자 식별자. 어떤 드라이버·구성요소가 할당했는지 추적하는 데 쓴다."
 related: ["[[Kernel pool]]", "[[ExAllocatePool2]]", "[[POOL_HEADER]]"]
 status: draft

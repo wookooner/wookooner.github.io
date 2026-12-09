@@ -16,5 +16,5 @@ status: draft
 
 ## 헷갈리는 점
 
-- **드라이버 취약점의 최대 공급원.** 입력 길이 검사 누락 → [[Pool overflow]], 사용자 포인터를 그대로 사용 → [[Arbitrary read/write]], 출력 버퍼 미초기화 → [[Uninitialized memory|정보 누출]].
+- **드라이버 취약점의 최대 공급원.** 입력 길이 검사 누락 → [[Pool overflow]], 사용자 포인터를 그대로 사용 → [[Arbitrary read-write|Arbitrary read/write]], 출력 버퍼 미초기화 → [[Uninitialized memory|정보 누출]].
 - IOCTL 요구 권한 비트가 `FILE_ANY_ACCESS`면, 장치를 연 누구나(읽기 권한도 없이) 보낼 수 있다.

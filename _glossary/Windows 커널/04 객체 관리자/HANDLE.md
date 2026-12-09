@@ -2,7 +2,7 @@
 title: "HANDLE"
 ko: "핸들"
 kind: type
-aliases: ["Handle", "핸들", "CloseHandle", "GrantedAccess"]
+aliases: ["CloseHandle", "GrantedAccess", "핸들 값"]
 summary: "프로세스별 핸들 테이블의 인덱스 값. 사용자 모드가 커널 객체를 가리킬 때 쓰는 번호표."
 defined_in: "WDK 헤더 · typedef void *HANDLE"
 related: ["[[HANDLE_TABLE]]", "[[ObReferenceObjectByHandle]]", "[[ZwClose]]", "[[OBJECT_ATTRIBUTES]]", "[[Access check]]"]

@@ -2,7 +2,7 @@
 title: "커널 풀"
 ko: "Kernel pool"
 kind: concept
-aliases: ["Kernel pool", "Pool", "풀", "Paged pool", "Nonpaged pool", "페이지 풀", "비페이지 풀"]
+aliases: ["Kernel pool", "Paged pool", "Nonpaged pool", "페이지 풀", "비페이지 풀"]
 summary: "커널의 동적 메모리(힙). 드라이버와 커널이 malloc처럼 쓰는 영역이다."
 related: ["[[POOL_TYPE]]", "[[ExAllocatePool2]]", "[[ExFreePoolWithTag]]", "[[Pool tag]]", "[[POOL_HEADER]]", "[[Segment heap]]"]
 status: draft

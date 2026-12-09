@@ -22,5 +22,5 @@ status: draft
 
 - `METHOD_BUFFERED`가 가장 안전하지만, **입력·출력이 같은 버퍼를 공유**한다. 길이는 `max(입력, 출력)`. 출력을 쓰기 전에 입력을 다 읽어 둬야 한다.
 - `METHOD_BUFFERED`라도 출력 길이만큼 다 채우지 않고 `IoStatus.Information`을 크게 돌려주면 [[Uninitialized memory|커널 메모리 누출]]이 된다.
-- `METHOD_NEITHER`는 드라이버가 직접 [[ProbeForRead]] + [[SEH|__try]]로 검사하고 복사해야 한다. 빠뜨리면 [[Arbitrary read/write]].
+- `METHOD_NEITHER`는 드라이버가 직접 [[ProbeForRead]] + [[SEH|__try]]로 검사하고 복사해야 한다. 빠뜨리면 [[Arbitrary read-write|Arbitrary read/write]].
 - 이름이 IN/OUT이어도 DIRECT 방식의 MDL 버퍼는 방향 검사(읽기/쓰기)가 방식에 따라 다르다. 공식 문서로 확인.

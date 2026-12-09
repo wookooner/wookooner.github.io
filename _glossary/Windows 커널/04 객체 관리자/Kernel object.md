@@ -2,7 +2,7 @@
 title: "커널 객체"
 ko: "Kernel object"
 kind: concept
-aliases: ["Kernel object", "Object", "커널 오브젝트"]
+aliases: ["Kernel object", "커널 오브젝트"]
 summary: "Object Manager가 관리하는 커널 자원. 프로세스, 스레드, 파일, 이벤트, 토큰, 레지스트리 키 등."
 related: ["[[Object Manager]]", "[[OBJECT_HEADER]]", "[[OBJECT_TYPE]]", "[[HANDLE]]", "[[Reference count]]"]
 status: draft
