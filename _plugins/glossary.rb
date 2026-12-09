@@ -1,0 +1,335 @@
+# frozen_string_literal: true
+
+# Glossary: turns the notes in _glossary/ (an Obsidian vault) into
+#   - site.data["glossary"]   → rendered by _tabs/glossary.html
+#   - /assets/glossary.json   → used by the hover cards in posts
+# and converts Obsidian [[wikilinks]] in glossary notes and posts.
+#
+# Content problems never fail the build: they are logged as warnings.
+# Unit tests: ruby tools/test/glossary_test.rb (run from the repo root).
+
+require "cgi"
+require "date"
+require "digest"
+require "json"
+require "yaml"
+
+module Glossary
+  KINDS = {
+    "concept" => ["개념", "#7c3aed"],
+    "component" => ["구성요소", "#2563eb"],
+    "struct" => ["구조체", "#0891b2"],
+    "field" => ["필드", "#0d9488"],
+    "function" => ["함수", "#16a34a"],
+    "variable" => ["변수·레지스터", "#65a30d"],
+    "constant" => ["상수·매크로", "#ca8a04"],
+    "type" => ["타입", "#0284c7"],
+    "setting" => ["설정값", "#ea580c"],
+    "file" => ["파일·모듈", "#78716c"],
+    "framework" => ["프레임워크", "#4f46e5"],
+    "tool" => ["도구", "#57534e"],
+    "mitigation" => ["보호 기법", "#dc2626"],
+    "bugclass" => ["취약점 유형", "#db2777"],
+    "unknown" => ["미분류", "#6b7280"],
+  }.freeze
+
+  JSON_KEYS = %w(id title ko kind kind_label path summary defined_in aliases status url autolink).freeze
+  # Element ids the Chirpy theme (and our tab page) already use; a term id must not shadow them.
+  RESERVED_IDS = %w(
+    access-lastmod archives avatar back-to-top breadcrumb copy-link main-wrapper mask mode-toggle
+    notification page-category page-tag pageviews panel-wrapper post-list related-label related-posts
+    search search-cancel search-hints search-input search-result-wrapper search-results search-trigger
+    sidebar sidebar-trigger tags tail-wrapper toc toc-bar toc-popup toc-popup-close toc-popup-content
+    toc-solo-trigger toc-wrapper topbar topbar-title topbar-wrapper gl-app gl-search gl-intro
+  ).freeze
+  INLINE = %r{(?<code>(?<ticks>`+).+?\k<ticks>)|\[\[(?<target>[^\[\]|]+?)(?:\|(?<label>[^\[\]]+?))?\]\]}.freeze
+  FENCE_OPEN = %r{\A {0,3}(`{3,}|~{3,})}.freeze
+
+  # Lookup by file name first, then by title/alias; case-insensitive; "#heading" ignored.
+  class Index
+    attr_reader :warnings
+
+    def initialize(entries)
+      @warnings = []
+      @by_name = {}
+      @by_alias = {}
+      entries.each { |e| @by_name[norm(e["name"])] ||= e }
+      entries.each do |e|
+        ([e["title"]] + Array(e["aliases"])).compact.each do |a|
+          key = norm(a)
+          next if key.empty?
+
+          owner = @by_name[key] || @by_alias[key]
+          if owner && !owner.equal?(e)
+            @warnings << "별칭 충돌: '#{a}' (#{e["name"]}) → '#{owner["name"]}'(으)로 연결됨"
+            next
+          end
+          @by_alias[key] ||= e
+        end
+      end
+    end
+
+    def resolve(target)
+      key = norm(target.to_s.split("#", 2).first)
+      @by_name[key] || @by_alias[key]
+    end
+
+    private
+
+    def norm(text)
+      text.to_s.strip.downcase
+    end
+  end
+
+  module_function
+
+  def slug(name)
+    s = name.to_s.downcase.gsub(%r{[^a-z0-9]+}, "-").gsub(%r{\A-|-\z}, "")
+    s.empty? ? "term-#{Digest::MD5.hexdigest(name.to_s)[0, 8]}" : s
+  end
+
+  # Returns [converted_text, missing_targets]. Fenced and inline code are left alone.
+  def convert_wikilinks(text, index, baseurl)
+    missing = []
+    fence = nil
+    out = text.to_s.each_line.map do |line|
+      if fence
+        fence = nil if line.match?(%r{\A {0,3}#{Regexp.escape(fence[0])}{#{fence.size},}\s*\z})
+        line
+      elsif (m = line.match(FENCE_OPEN))
+        fence = m[1]
+        line
+      else
+        line.gsub(INLINE) do
+          md = Regexp.last_match
+          md[:code] || link_html(md[:target], md[:label], index, baseurl, missing)
+        end
+      end
+    end
+    [out.join, missing.uniq]
+  end
+
+  def link_html(target, label, index, baseurl, missing)
+    base = target.split("#", 2).first.strip
+    text = CGI.escapeHTML((label || base).strip)
+    entry = index.resolve(target)
+    if entry
+      id = entry["id"] || slug(entry["name"])
+      %(<a class="gl-link" href="#{baseurl}/glossary/##{id}" data-gl="#{id}">#{text}</a>)
+    else
+      missing << base
+      %(<span class="gl-missing" title="아직 없는 용어">#{text}</span>)
+    end
+  end
+
+  # docs: [{"path" => "Windows 커널/03 …/EPROCESS.md", "data" => front matter, "content" => markdown}]
+  def build(docs, markdown:, baseurl:)
+    warnings = []
+    entries = make_entries(docs, baseurl, warnings)
+    index = Index.new(entries)
+    warnings.concat(index.warnings)
+    missing = []
+    entries.each { |e| link_entry(e, index, markdown, baseurl, missing) }
+    add_backlinks(entries)
+    {
+      "terms" => entries.sort_by { |e| e["title"].downcase }.map { |e| e.reject { |k, _| k.start_with?("_") } },
+      "tree" => make_tree(entries),
+      "missing" => missing.uniq.sort_by(&:downcase),
+      "kinds" => KINDS.transform_values { |(label, color)| { "label" => label, "color" => color } },
+      "kinds_used" => kinds_used(entries),
+      "warnings" => warnings,
+    }
+  end
+
+  def kinds_used(entries)
+    counts = entries.map { |e| e["kind"] }.tally
+    KINDS.filter_map do |kind, (label, color)|
+      { "kind" => kind, "label" => label, "color" => color, "count" => counts[kind] } if counts[kind]
+    end
+  end
+
+  def make_entries(docs, baseurl, warnings)
+    used = RESERVED_IDS.to_h { |id| [id, true] }
+    docs.sort_by { |d| d["path"] }.filter_map do |d|
+      data = d["data"] || {}
+      if data.empty?
+        warnings << "#{d["path"]}: frontmatter 없음 — 건너뜀"
+        next
+      end
+      name = File.basename(d["path"], ".*")
+      kind = data["kind"].to_s
+      unless KINDS.key?(kind) && kind != "unknown"
+        warnings << "#{d["path"]}: kind 없음 또는 알 수 없는 값 ('#{kind}')"
+        kind = "unknown"
+      end
+      %w(title summary).each { |k| warnings << "#{d["path"]}: #{k} 없음" if blank?(data[k]) }
+      title = blank?(data["title"]) ? name : data["title"].to_s
+      id = unique_id(slug(name), used)
+      dirs = File.dirname(d["path"]).split("/").reject { |p| p == "." || p.empty? }
+      {
+        "id" => id, "name" => name, "title" => title, "ko" => data["ko"].to_s,
+        "kind" => kind, "kind_label" => KINDS[kind][0],
+        "aliases" => ([title, name] + Array(data["aliases"]).flatten.map(&:to_s)).reject(&:empty?).uniq,
+        "summary" => data["summary"].to_s, "defined_in" => data["defined_in"].to_s,
+        "status" => blank?(data["status"]) ? "draft" : data["status"].to_s,
+        "autolink" => data["autolink"] != false,
+        "path" => dirs.map { |p| p.sub(%r{\A\d+\s+}, "") },
+        "url" => "#{baseurl}/glossary/##{id}",
+        "_dirs" => dirs, "_content" => d["content"].to_s,
+        "_related" => Array(data["related"]).flatten.map(&:to_s),
+      }
+    end
+  end
+
+  def unique_id(base, used)
+    id = base
+    n = 1
+    id = "#{base}-#{n += 1}" while used.key?(id)
+    used[id] = true
+    id
+  end
+
+  def link_entry(entry, index, markdown, baseurl, missing)
+    body, body_missing = convert_wikilinks(entry["_content"], index, baseurl)
+    missing.concat(body_missing)
+    entry["html"] = markdown.call(body)
+    entry["related"] = entry["_related"].map do |raw|
+      target = raw.sub(%r{\A\s*\[\[}, "").sub(%r{\]\]\s*\z}, "").split("|", 2).first.strip
+      base = target.split("#", 2).first.strip
+      found = index.resolve(target)
+      if found
+        { "id" => found["id"], "title" => found["title"] }
+      else
+        missing << base
+        { "missing" => base }
+      end
+    end
+    entry["_links"] = (body.scan(%r{data-gl="([^"]+)"}).flatten +
+                       entry["related"].filter_map { |r| r["id"] }).uniq - [entry["id"]]
+  end
+
+  def add_backlinks(entries)
+    by_id = entries.to_h { |e| [e["id"], e] }
+    entries.each { |e| e["backlinks"] = [] }
+    entries.each do |e|
+      e["_links"].each do |id|
+        by_id[id]["backlinks"] << { "id" => e["id"], "title" => e["title"] } if by_id[id]
+      end
+    end
+  end
+
+  def make_tree(entries)
+    root = { "children" => {}, "terms" => [] }
+    entries.each do |e|
+      node = root
+      (e["_dirs"].empty? ? ["기타"] : e["_dirs"]).each do |dir|
+        node = node["children"][dir] ||= { "name" => dir.sub(%r{\A\d+\s+}, ""), "children" => {}, "terms" => [] }
+      end
+      node["terms"] << e
+    end
+    finish_nodes(root["children"])
+  end
+
+  def finish_nodes(children)
+    children.sort_by { |key, _| key }.map do |_, node|
+      kids = finish_nodes(node["children"])
+      {
+        "name" => node["name"],
+        "children" => kids,
+        "terms" => node["terms"].sort_by { |e| e["title"].downcase }.map { |e| e["id"] },
+        "count" => node["terms"].size + kids.sum { |k| k["count"] },
+      }
+    end
+  end
+
+  def json_terms(terms)
+    terms.map { |t| t.slice(*JSON_KEYS) }
+  end
+
+  def blank?(value)
+    value.nil? || value.to_s.strip.empty?
+  end
+end
+
+if defined?(Jekyll)
+  module Glossary
+    class << self
+      attr_accessor :index
+    end
+
+    def self.front_matter(doc)
+      raw = File.read(doc.path, :encoding => "UTF-8")[%r{\A---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|\z)}m, 1]
+      data = raw && YAML.safe_load(raw, :permitted_classes => [Date, Time], :aliases => false)
+      data.is_a?(Hash) ? data : {}
+    rescue StandardError => e
+      Jekyll.logger.warn "Glossary:", "#{doc.relative_path}: frontmatter 읽기 실패 (#{e.message})"
+      {}
+    end
+
+    class Generator < Jekyll::Generator
+      safe true
+      priority :high
+
+      def generate(site)
+        coll = site.collections["glossary"]
+        return unless coll
+
+        coll.files.each do |f|
+          Jekyll.logger.warn "Glossary:", "#{f.relative_path}: frontmatter 없음 — 건너뜀" if f.extname == ".md"
+        end
+        md = markdown_converter(site)
+        docs = coll.docs.map do |d|
+          { "path" => d.relative_path.sub(%r{\A_glossary/}, ""), "data" => Glossary.front_matter(d), "content" => d.content }
+        end
+        result = Glossary.build(docs, :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
+        result["warnings"].each { |w| Jekyll.logger.warn "Glossary:", w }
+        Jekyll.logger.info "Glossary:", "#{result["terms"].size}개 용어, 아직 없는 용어 #{result["missing"].size}개"
+        Glossary.index = Glossary::Index.new(result["terms"])
+        site.data["glossary"] = result
+        site.pages << json_page(site, result)
+        register_tab_title(site)
+      end
+
+      private
+
+      # Same kramdown settings as posts, except inline code never gets line numbers
+      # (site config sets kramdown.syntax_highlighter_opts.span.line_numbers: true,
+      #  which renders every `code` span as a numbered table).
+      # Uses KramdownParser directly: Jekyll::Converters::Markdown#convert caches output by
+      # content alone, so a differently configured converter would get the posts' cached HTML.
+      def markdown_converter(site)
+        override = { "kramdown" => { "syntax_highlighter_opts" => { "span" => { "line_numbers" => false } } } }
+        Jekyll::Converters::Markdown::KramdownParser.new(Jekyll::Utils.deep_merge_hashes(site.config, override))
+      end
+
+      # Chirpy's <title> for a tab comes only from site.data.locales[lang].tabs[title|downcase],
+      # with no fallback; add the glossary tab's own title instead of copying a whole locale file.
+      def register_tab_title(site)
+        tab = site.collections["tabs"]&.docs&.find { |d| d.url == "/glossary/" }
+        title = tab && tab.data["title"].to_s
+        return if title.nil? || title.empty?
+
+        (site.data["locales"] || {}).each_value do |locale|
+          next unless locale.is_a?(Hash)
+
+          (locale["tabs"] ||= {})[title.downcase] ||= title
+        end
+      end
+
+      def json_page(site, result)
+        page = Jekyll::PageWithoutAFile.new(site, site.source, "assets", "glossary.json")
+        page.content = JSON.generate({ "terms" => Glossary.json_terms(result["terms"]), "kinds" => result["kinds"] })
+        page.data["layout"] = nil
+        page.data["render_with_liquid"] = false
+        page.data["sitemap"] = false
+        page
+      end
+    end
+  end
+
+  Jekyll::Hooks.register :posts, :pre_render do |doc|
+    next unless Glossary.index
+
+    doc.content, = Glossary.convert_wikilinks(doc.content, Glossary.index, doc.site.baseurl.to_s)
+  end
+end

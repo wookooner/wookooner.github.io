@@ -1,0 +1,12 @@
+{%- comment -%}
+  Overrides the Chirpy theme's empty head hook (theme _includes/head.html).
+  Glossary: tab page assets on /glossary/, hover cards on posts.
+{%- endcomment -%}
+{%- if page.url == '/glossary/' or page.layout == 'post' %}
+<link rel="stylesheet" href="{{ '/assets/glossary/glossary.css' | relative_url }}">
+{%- endif %}
+{%- if page.url == '/glossary/' %}
+<script defer src="{{ '/assets/glossary/page.js' | relative_url }}"></script>
+{%- elsif page.layout == 'post' %}
+<script defer src="{{ '/assets/glossary/tooltip.js' | relative_url }}" data-index="{{ '/assets/glossary.json' | relative_url }}" data-glossary="{{ '/glossary/' | relative_url }}"></script>
+{%- endif %}

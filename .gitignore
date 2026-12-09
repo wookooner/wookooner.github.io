@@ -26,3 +26,8 @@ package-lock.json
 _sass/vendors
 assets/js/dist
 _posts/2025-12-04-FSOP.md
+
+# Obsidian (glossary vault): keep settings, not per-machine UI state
+_glossary/.obsidian/workspace*.json
+_glossary/.obsidian/cache
+_glossary/.trash/

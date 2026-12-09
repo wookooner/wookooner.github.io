@@ -1,0 +1,120 @@
+/* Glossary tab (/glossary/) and hover cards in posts.
+   Colors come from the Chirpy theme variables so light and dark modes both work.
+   --gl-c is the per-kind color set inline from _plugins/glossary.rb KINDS. */
+
+/* ---------- tab page ---------- */
+.gl-app { --gl-gap: 1.25rem; margin-top: .5rem; }
+.gl-toolbar { display: flex; flex-direction: column; gap: .6rem; margin-bottom: var(--gl-gap); }
+.gl-search {
+  width: 100%; padding: .55rem .85rem; font-size: 1rem;
+  color: var(--text-color); background: var(--main-bg);
+  border: 1px solid var(--main-border-color); border-radius: .5rem;
+}
+.gl-search:focus { outline: 2px solid var(--link-color); outline-offset: 1px; }
+.gl-kinds { display: flex; flex-wrap: wrap; gap: .35rem; }
+.gl-kind-btn {
+  --gl-c: var(--link-color);
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .15rem .65rem; font-size: .8rem; line-height: 1.6;
+  color: var(--text-color); background: transparent;
+  border: 1px solid var(--main-border-color); border-radius: 999px; cursor: pointer;
+}
+.gl-kind-btn[data-kind]:not([data-kind=""])::before {
+  content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--gl-c);
+}
+.gl-kind-btn[aria-pressed="true"] {
+  border-color: var(--gl-c); background: color-mix(in srgb, var(--gl-c) 14%, transparent); font-weight: 600;
+}
+.gl-count { color: var(--text-muted-color); font-size: .78em; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.gl-body { display: grid; gap: var(--gl-gap); }
+@media (min-width: 768px) {
+  .gl-body { grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); align-items: start; }
+  .gl-tree { position: sticky; top: 4.5rem; max-height: calc(100vh - 6rem); overflow: auto; }
+}
+@media (max-width: 767.98px) {
+  .gl-js .gl-tree { max-height: 45vh; overflow: auto; padding-bottom: .5rem; border-bottom: 1px solid var(--main-border-color); }
+}
+
+.gl-tree { font-size: .9rem; overscroll-behavior: contain; }
+.gl-tree details details { margin-left: .7rem; }
+.gl-tree summary {
+  padding: .2rem .3rem; border-radius: .35rem; cursor: pointer;
+  font-weight: 600; color: var(--heading-color);
+}
+.gl-tree summary:hover { background: var(--card-hover-bg); }
+.gl-tree ul { list-style: none; margin: .1rem 0 .35rem .85rem; padding: 0; }
+.gl-tree li { margin: 0; }
+.content .gl-app a.gl-tree-link,
+.content .gl-app a.gl-tree-link:hover {
+  display: flex; align-items: center; gap: .45rem;
+  padding: .12rem .4rem; border-radius: .35rem; border-bottom: 0;
+  color: var(--text-color); text-decoration: none; overflow-wrap: anywhere;
+}
+.content .gl-app a.gl-tree-link:hover { background: var(--card-hover-bg); }
+.content .gl-app a.gl-tree-link.active { background: color-mix(in srgb, var(--gl-c) 16%, transparent); font-weight: 600; }
+.gl-dot { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--gl-c); }
+.gl-no-result { color: var(--text-muted-color); padding: .5rem; }
+
+.gl-detail { min-width: 0; }
+.gl-entry { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--main-border-color); scroll-margin-top: 5rem; }
+.gl-js .gl-entry { border-bottom: 0; margin-bottom: 0; }
+.gl-entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.content .gl-entry h2.gl-title { margin: 0; font-size: 1.6rem; overflow-wrap: anywhere; }
+.gl-ko { color: var(--text-muted-color); }
+.gl-badge {
+  padding: .05rem .55rem; font-size: .75rem; font-weight: 600; border-radius: 999px;
+  color: var(--gl-c); border: 1px solid var(--gl-c); background: color-mix(in srgb, var(--gl-c) 10%, transparent);
+}
+.gl-status { padding: .05rem .45rem; font-size: .7rem; border-radius: .3rem; color: var(--text-muted-color); background: var(--inline-code-bg); }
+.gl-status.gl-checked { color: #15803d; }
+.gl-path { margin: .35rem 0 .6rem; font-size: .85rem; color: var(--text-muted-color); }
+.gl-summary { margin-bottom: .6rem; font-size: 1.05rem; font-weight: 500; }
+.gl-defined {
+  padding: .45rem .75rem; font-size: .9rem;
+  border-left: 3px solid var(--gl-c); border-radius: .25rem; background: color-mix(in srgb, var(--gl-c) 6%, transparent);
+}
+.gl-label { margin-right: .4rem; font-weight: 600; color: var(--heading-color); }
+.content .gl-html h2 { margin: 1.4rem 0 .5rem; font-size: 1.15rem; }
+.content .gl-html h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; }
+.gl-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem .9rem; margin-top: 1.2rem; font-size: .88rem; }
+.gl-meta dt { font-weight: 600; color: var(--text-muted-color); }
+.gl-meta dd { margin: 0; }
+.content .gl-app a.gl-chip, .gl-chip {
+  display: inline-block; margin: 0 .3rem .3rem 0; padding: .02rem .55rem;
+  font-size: .82rem; border: 1px solid var(--main-border-color); border-radius: 999px; text-decoration: none;
+}
+.gl-chip.gl-missing { border-style: dashed; color: var(--text-muted-color); }
+.gl-aliases { font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: .82rem; color: var(--text-muted-color); overflow-wrap: anywhere; }
+.gl-intro .gl-h { margin-top: 1.5rem; font-size: 1.15rem; }
+.gl-muted { font-size: .9rem; color: var(--text-muted-color); }
+.gl-missing-list { columns: 3 11rem; font-size: .88rem; color: var(--text-muted-color); }
+
+/* links written as [[wikilinks]] that have no note yet */
+span.gl-missing { color: var(--text-muted-color); border-bottom: 1px dashed var(--text-muted-color); cursor: help; }
+
+/* ---------- hover cards in posts ---------- */
+.gl-term { border-bottom: 1px dotted currentColor; cursor: help; }
+code.gl-term { border-bottom: 1px dotted var(--text-muted-color); }
+.gl-term:focus-visible, a.gl-link:focus-visible { outline: 2px solid var(--link-color); outline-offset: 2px; }
+.gl-card {
+  --gl-c: var(--link-color);
+  position: absolute; z-index: 1080; width: max-content; max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: .7rem .9rem .75rem; font-size: .86rem; line-height: 1.5;
+  color: var(--text-color); background: var(--main-bg);
+  border: 1px solid var(--main-border-color); border-top: 3px solid var(--gl-c); border-radius: .5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.gl-card[hidden] { display: none; }
+.gl-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.gl-card-title { font-weight: 700; overflow-wrap: anywhere; }
+.gl-card .gl-badge { flex: none; }
+.gl-card-path, .gl-card-defined { margin: .15rem 0 0; font-size: .78rem; color: var(--text-muted-color); }
+.gl-card-summary { margin: .45rem 0 .35rem; }
+.gl-card a.gl-card-more { font-size: .8rem; }
+
+/* dark mode: lift kind colors for contrast */
+html[data-mode="dark"] .gl-badge, html[data-mode="dark"] .gl-card .gl-badge { color: color-mix(in srgb, var(--gl-c) 55%, #fff); }
+@media (prefers-color-scheme: dark) {
+  html:not([data-mode]) .gl-badge { color: color-mix(in srgb, var(--gl-c) 55%, #fff); }
+}

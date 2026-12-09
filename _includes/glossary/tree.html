@@ -1,0 +1,18 @@
+{%- comment -%} Recursive folder tree. Params: nodes, depth {%- endcomment -%}
+{%- for node in include.nodes -%}
+<details class="gl-folder"{% if include.depth == 0 %} open{% endif %}>
+  <summary><span class="gl-folder-name">{{ node.name | escape }}</span> <span class="gl-count">{{ node.count }}</span></summary>
+  {%- if node.terms.size > 0 %}
+  <ul>
+    {%- for tid in node.terms -%}
+    {%- assign gl_t = site.data.glossary.terms | where: "id", tid | first -%}
+    {%- assign gl_k = site.data.glossary.kinds[gl_t.kind] -%}
+    {%- capture gl_hay -%}{{ gl_t.title }} {{ gl_t.ko }} {{ gl_t.aliases | join: " " }} {{ gl_t.summary }} {{ gl_t.defined_in }} {{ gl_t.kind_label }}{%- endcapture %}
+    <li><a class="gl-tree-link" href="#{{ gl_t.id }}" data-id="{{ gl_t.id }}" data-kind="{{ gl_t.kind }}" data-search="{{ gl_hay | strip | escape }}" style="--gl-c: {{ gl_k.color }}" title="{{ gl_k.label }}"><span class="gl-dot" aria-hidden="true"></span>{{ gl_t.title | escape }}</a></li>
+    {%- endfor %}
+  </ul>
+  {%- endif -%}
+  {%- assign gl_depth = include.depth | plus: 1 -%}
+  {%- include glossary/tree.html nodes=node.children depth=gl_depth -%}
+</details>
+{%- endfor -%}

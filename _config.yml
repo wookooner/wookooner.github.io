@@ -169,6 +169,9 @@ collections:
   tabs:
     output: true
     sort_by: order
+  # Glossary notes (an Obsidian vault). Read by _plugins/glossary.rb; no page per note.
+  glossary:
+    output: false
 
 defaults:
   - scope:
@@ -191,6 +194,11 @@ defaults:
     values:
       layout: page
       permalink: /:title/
+  - scope:
+      path: ""
+      type: glossary
+    values:
+      render_with_liquid: false # notes may contain {{ }} in code; never parse them as Liquid
 
 sass:
   style: compressed

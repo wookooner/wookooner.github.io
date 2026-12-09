@@ -1,0 +1,68 @@
+{%- assign gl = site.data.glossary -%}
+{%- if gl == nil -%}
+<p>용어집 데이터가 없습니다. <code>_glossary/</code>에 노트를 추가하세요.</p>
+{%- else -%}
+<div id="gl-app" class="gl-app">
+  <div class="gl-toolbar">
+    <input id="gl-search" class="gl-search" type="search" placeholder="검색: 이름·별칭·한글·설명 (예: token, 핸들, IRQL)" aria-label="용어 검색" autocomplete="off" spellcheck="false">
+    <div class="gl-kinds" role="group" aria-label="종류 필터">
+      <button type="button" class="gl-kind-btn" data-kind="" aria-pressed="true">전체 <span class="gl-count">{{ gl.terms.size }}</span></button>
+      {%- for k in gl.kinds_used %}
+      <button type="button" class="gl-kind-btn" data-kind="{{ k.kind }}" aria-pressed="false" style="--gl-c: {{ k.color }}">{{ k.label }} <span class="gl-count">{{ k.count }}</span></button>
+      {%- endfor %}
+    </div>
+  </div>
+
+  <div class="gl-body">
+    <nav class="gl-tree" aria-label="용어 트리">
+      {% include glossary/tree.html nodes=gl.tree depth=0 %}
+      <p class="gl-no-result" hidden>검색 결과가 없습니다.</p>
+    </nav>
+
+    <div class="gl-detail">
+      <div id="gl-intro" class="gl-intro">
+        <p>용어 <strong>{{ gl.terms.size }}</strong>개. 왼쪽 트리에서 고르거나 위에서 검색하세요.
+          블로그 글 본문에서도 등록된 용어에 마우스를 올리면 설명 카드가 뜹니다.</p>
+        <p class="gl-muted">모든 설명은 공부용 정리입니다. <span class="gl-status">초안</span> 표시는 아직 직접 확인하지 않은 항목입니다.</p>
+        {%- if gl.missing.size > 0 %}
+        <h2 class="gl-h">아직 없는 용어 <span class="gl-count">{{ gl.missing.size }}</span></h2>
+        <p class="gl-muted">다른 노트에서 링크했지만 아직 노트가 없는 용어입니다. Obsidian에서 같은 이름으로 노트를 만들면 연결됩니다.</p>
+        <ul class="gl-missing-list">
+          {%- for m in gl.missing %}<li>{{ m | escape }}</li>{% endfor %}
+        </ul>
+        {%- endif %}
+      </div>
+
+      {%- for t in gl.terms %}
+      {%- assign k = gl.kinds[t.kind] %}
+      <section id="{{ t.id }}" class="gl-entry" data-kind="{{ t.kind }}" style="--gl-c: {{ k.color }}">
+        <header class="gl-entry-head">
+          <h2 class="gl-title">{{ t.title | escape }}</h2>
+          {%- if t.ko != "" %}<span class="gl-ko">{{ t.ko | escape }}</span>{% endif %}
+          <span class="gl-badge">{{ t.kind_label }}</span>
+          {%- if t.status == "checked" %}<span class="gl-status gl-checked">확인됨</span>{% else %}<span class="gl-status">초안</span>{% endif %}
+        </header>
+        <p class="gl-path">{{ t.path | join: " › " | escape }}</p>
+        <p class="gl-summary">{{ t.summary | escape }}</p>
+        {%- if t.defined_in != "" %}
+        <p class="gl-defined"><span class="gl-label">정의·위치</span> {{ t.defined_in | escape }}</p>
+        {%- endif %}
+        <div class="gl-html">{{ t.html }}</div>
+        <dl class="gl-meta">
+          {%- if t.related.size > 0 %}
+          <dt>관련 용어</dt>
+          <dd>{% for r in t.related %}{% if r.id %}<a class="gl-chip" href="#{{ r.id }}">{{ r.title | escape }}</a>{% else %}<span class="gl-chip gl-missing" title="아직 없는 용어">{{ r.missing | escape }}</span>{% endif %}{% endfor %}</dd>
+          {%- endif %}
+          {%- if t.backlinks.size > 0 %}
+          <dt>이 용어를 가리키는 노트</dt>
+          <dd>{% for b in t.backlinks %}<a class="gl-chip" href="#{{ b.id }}">{{ b.title | escape }}</a>{% endfor %}</dd>
+          {%- endif %}
+          <dt>찾는 이름</dt>
+          <dd class="gl-aliases">{{ t.aliases | join: " · " | escape }}</dd>
+        </dl>
+      </section>
+      {%- endfor %}
+    </div>
+  </div>
+</div>
+{%- endif -%}
