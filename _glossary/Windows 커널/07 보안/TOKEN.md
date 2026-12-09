@@ -2,7 +2,7 @@
 title: _TOKEN
 ko: 액세스 토큰
 kind: struct
-aliases: [Access token, 액세스 토큰, 토큰]
+aliases: [Access token, 액세스 토큰]
 summary: 프로세스·스레드가 "누구로서, 어떤 권한으로" 실행되는지를 담은 커널 객체.
 defined_in: ntoskrnl.exe · 비공개 구조체 (Security Reference Monitor 소관)
 related: ["[[EPROCESS]]", "[[SID]]", "[[Privilege]]", "[[Integrity level]]", "[[Access check]]", "[[Impersonation]]", "[[Token stealing]]"]

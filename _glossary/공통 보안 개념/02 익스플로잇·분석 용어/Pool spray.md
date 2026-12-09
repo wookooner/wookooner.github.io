@@ -2,7 +2,7 @@
 title: "Pool spray"
 ko: "풀 스프레이"
 kind: concept
-aliases: ["Pool feng shui", "Heap spray", "Heap feng shui", "풀 스프레이", "Pool grooming"]
+aliases: ["Pool feng shui", "풀 스프레이", "Pool grooming"]
 summary: "커널 풀에 같은 크기의 객체를 대량으로 할당해 메모리 배치를 공격자가 원하는 모양으로 만드는 기법(Pool feng shui)."
 related: ["[[Kernel pool]]", "[[Use-after-free]]", "[[Pool overflow]]", "[[Segment heap]]"]
 status: draft

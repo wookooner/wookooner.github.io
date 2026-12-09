@@ -2,7 +2,7 @@
 title: "Pool overflow"
 ko: "풀 오버플로"
 kind: bugclass
-aliases: ["Pool overflow", "Kernel pool overflow", "Heap overflow", "풀 오버플로", "Buffer overflow", "버퍼 오버플로"]
+aliases: ["Pool overflow", "Kernel pool overflow", "풀 오버플로"]
 summary: "커널 풀에 할당한 버퍼의 끝을 넘어 쓰는 버그. 이웃 블록의 데이터나 헤더를 덮어쓴다."
 related: ["[[Kernel pool]]", "[[POOL_HEADER]]", "[[Integer overflow]]", "[[Driver Verifier]]", "[[IOCTL]]"]
 status: draft

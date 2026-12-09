@@ -2,7 +2,7 @@
 title: "보안 설명자"
 ko: "Security descriptor"
 kind: struct
-aliases: ["Security descriptor", "SECURITY_DESCRIPTOR", "DACL", "SACL", "ACL", "ACE", "SDDL"]
+aliases: ["Security descriptor", "SECURITY_DESCRIPTOR", "DACL", "SACL", "ACL", "SDDL"]
 summary: "객체에 붙는 보안 정보. 소유자, 그룹, DACL(누가 무엇을 할 수 있나), SACL(감사·무결성 레이블)을 담는다."
 defined_in: "Windows 보안 모델 · winnt.h"
 related: ["[[SID]]", "[[Access check]]", "[[Integrity level]]", "[[TOKEN]]"]
