@@ -1,8 +1,9 @@
 ---
-title: "[Windows Kernel] IO Manager의 Access Mode Mismatch 버그 클래스 정리"
-date : 2026-12-09 00:00:00 +0900
-categories: [window_kernel, Access Mode Mismatch]
-tags : [windows-kernel, io-manager, previousmode, requestormode, irp_mj_create, logic-bug, lpe, project-zero, msrc]
+title: "[Windows Kernel] I/O Manager의 Access Mode Mismatch 버그 클래스 정리"
+date: 2026-12-09 00:00:00 +0900
+categories: [Windows Kernel, Access Mode Mismatch]
+tags: [windows-kernel, io-manager, previousmode, requestormode, irp_mj_create, logic-bug, lpe, project-zero, msrc]
+description: "사용자 요청이 KernelMode 요청으로 오인되는 I/O Manager의 Access Mode Mismatch 버그 클래스를 Project Zero와 MSRC 원문을 바탕으로 정리한다."
 ---
 
 > **원문 출처**
@@ -178,7 +179,7 @@ LPE까지 가려면 아래 **두 부품이 모두** 있어야 한다.
 | IoCreateFileEx | O | O | – | **Kernel** | O | **예** |
 | IoCreateFileEx | 무관 | 무관 | O | User | 무관 | 아니오 |
 
-표에서 보듯 **OFAC가 있으면 어떤 조합이든 안전하다**. 반대로 IFAC조차 없는 호출은 SFAC가 생기지 않으니 **NTFS도 검사를 하지 않는다**. 그 자체로 별도의 "특권 파일 접근" 취약점이 될 수 있다는 뜻이다.
+표에서 보듯 **OFAC가 있으면 이 표가 다루는 Access Mode Mismatch의 Initiator 조건에서는 벗어난다**. 다른 취약점 가능성까지 모두 없어진다는 뜻은 아니다. 반대로 IFAC조차 없는 호출은 SFAC가 생기지 않으니 **NTFS도 검사를 하지 않는다**. 공격자가 경로나 인자를 조종할 수 있다면 별도의 "특권 파일 접근" 취약점으로 이어질 수 있다는 뜻이다.
 
 가장 이상적인 Initiator는 사용자가 준 **임의 경로**를 모든 인자를 조종할 수 있게 열어 주고, 그 핸들을 사용자에게 돌려주는 코드다. 다만 Receiver에 따라서는 그 정도 통제가 없어도 된다. Receiver 쪽에서 벌어질 수 있는 일도 여러 가지인데, 남은 파일 이름을 파싱해 다른 파일을 열 수도 있고, **확장 속성(EA)** 블록을 해석해 동작을 바꿀 수도 있다. 원래는 접근 검사가 필요한 장치 열기가 KernelMode라는 이유만으로 통과되는 경우도 있다.
 
@@ -296,7 +297,7 @@ Initiator는 사용자 요청을 대신해 파일을 열 때 OFAC를 명시한�
 - [ ] 사용자 요청을 처리하는 도중 `IoCreateFile*`/`FltCreateFile*`/`ZwCreateFile`을 부른다면 **`OBJ_FORCE_ACCESS_CHECK`를 명시**한다. 이전 모드가 IRP의 요청자 모드로 그대로 이어진다고 가정하면 안 된다.
 - [ ] `IoCreateFileEx`/`FltCreateFile*`는 **항상 INPC가 켜진 것처럼 동작한다**는 점을 잊지 않는다.
 - [ ] 파스 루틴이나 심볼릭 링크 처리처럼 Object Manager 파싱 중에 `AccessMode`를 믿는 코드도 같은 문제를 안고 있는지 본다.
-- [ ] 장치 열기 권한은 `RequestorMode` 분기보다 `IoCreateDeviceSecure`/`FILE_DEVICE_SECURE_OPEN` 같은 보안 설명자로 거는 편이 안전하다.
+- [ ] 장치 자체의 접근 권한은 `IoCreateDeviceSecure`로 SDDL 기반 보안 설명자를 적용한다. 장치 네임스페이스의 trailing-name open에도 같은 보안 검사가 필요하면 `FILE_DEVICE_SECURE_OPEN` 특성을 함께 검토한다.
 
 ### 5.3 탐지 룰 및 IoC
 

@@ -1,43 +1,38 @@
-# Chirpy Starter
+# wookooner.github.io
 
-[![Gem Version](https://img.shields.io/gem/v/jekyll-theme-chirpy)][gem]&nbsp;
-[![GitHub license](https://img.shields.io/github/license/cotes2020/chirpy-starter.svg?color=blue)][mit]
+[wookooner.github.io](https://wookooner.github.io/)의 Jekyll 소스 저장소입니다. Windows 커널 보안, 시스템 내부 구조, pwnable 학습 내용을 기록합니다.
 
-When installing the [**Chirpy**][chirpy] theme through [RubyGems.org][gem], Jekyll can only read files in the folders
-`_data`, `_layouts`, `_includes`, `_sass` and `assets`, as well as a small part of options of the `_config.yml` file
-from the theme's gem. If you have ever installed this theme gem, you can use the command
-`bundle info --path jekyll-theme-chirpy` to locate these files.
+## 콘텐츠 위치
 
-The Jekyll team claims that this is to leave the ball in the user’s court, but this also results in users not being
-able to enjoy the out-of-the-box experience when using feature-rich themes.
+- `_posts/`: 날짜가 있는 블로그 글
+- `_glossary/`: Windows 커널·보안 용어 노트
+- `_tabs/`: About, Categories, Tags, Archives, 용어집 탭
+- `assets/`: 글에서 사용하는 이미지와 프런트엔드 자산
+- `_config.yml`: 사이트 메타데이터와 Chirpy 설정
 
-To fully use all the features of **Chirpy**, you need to copy the other critical files from the theme's gem to your
-Jekyll site. The following is a list of targets:
+## 기록 원칙
 
-```shell
-.
-├── _config.yml
-├── _plugins
-├── _tabs
-└── index.html
+- 공식 문서와 공개 원문을 링크하고, 원문 관측과 작성자의 해석을 구분합니다.
+- 재현하지 않은 내용은 `NOT_RUN`, 조건이 부족한 내용은 `BLOCKED`로 표시합니다.
+- `VERIFIED`는 고정된 대상과 환경에서 직접 재현한 동작에만 사용합니다.
+- 로컬 로그, 덤프, 인증정보, 사용자 경로와 비공개 자료는 게시하지 않습니다.
+
+## 로컬 검증
+
+Linux/macOS처럼 Ruby와 Bash가 같은 환경에 있으면 다음 명령으로 production 빌드와 내부 링크 검사를 실행합니다.
+
+```bash
+bash tools/test.sh
 ```
 
-To save you time, and also in case you lose some files while copying, we extract those files/configurations of the
-latest version of the **Chirpy** theme and the [CD][CD] workflow to here, so that you can start writing in minutes.
+Windows Ruby와 WSL Bash가 분리된 환경에서는 PowerShell에서 같은 단계를 직접 실행합니다.
 
-## Usage
+```powershell
+$env:JEKYLL_ENV = 'production'
+bundle exec jekyll b -d _site
+bundle exec htmlproofer _site --disable-external --ignore-urls '/^http:\/\/127.0.0.1/,/^http:\/\/0.0.0.0/,/^http:\/\/localhost/'
+```
 
-Check out the [theme's docs](https://github.com/cotes2020/jekyll-theme-chirpy/wiki).
+배포는 `main` 브랜치 push 후 GitHub Actions의 **Build and Deploy** 워크플로가 담당합니다.
 
-## Contributing
-
-This repository is automatically updated with new releases from the theme repository. If you encounter any issues or want to contribute to its improvement, please visit the [theme repository][chirpy] to provide feedback.
-
-## License
-
-This work is published under [MIT][mit] License.
-
-[gem]: https://rubygems.org/gems/jekyll-theme-chirpy
-[chirpy]: https://github.com/cotes2020/jekyll-theme-chirpy/
-[CD]: https://en.wikipedia.org/wiki/Continuous_deployment
-[mit]: https://github.com/cotes2020/chirpy-starter/blob/master/LICENSE
+이 사이트는 [Chirpy](https://github.com/cotes2020/jekyll-theme-chirpy) 테마를 사용합니다.

@@ -6,7 +6,7 @@ theme: jekyll-theme-chirpy
 # The language of the webpage › http://www.lingoes.net/en/translator/langcode.htm
 # If it has the same name as one of the files in folder `_data/locales`, the layout language will also be changed,
 # otherwise, the layout language will use the default value of 'en'.
-lang: en,ko
+lang: ko-KR
 
 # Change to your timezone › https://zones.arilyn.cc
 timezone: Asia/Seoul
@@ -16,10 +16,10 @@ timezone: Asia/Seoul
 
 title: wookooner # the main title
 
-tagline: pwn # it will display as the subtitle
+tagline: Windows Kernel Security · Pwn # it will display as the subtitle
 
 description: >- # used by seo meta and the atom feed
-  for pwn,eng,else
+  Windows 커널 보안, 시스템 내부 구조와 취약점 연구를 공식 출처와 검증 상태를 구분해 기록합니다.
 
 # Fill in the protocol & hostname for your site.
 # E.g. 'https://username.github.io', note that it does not end with a '/'.
@@ -29,7 +29,7 @@ github:
   username: wookooner # change to your GitHub username
 
 twitter:
-  username: twitter_username # change to your Twitter username
+  username:
 
 social:
   # Change to your full name.
@@ -38,8 +38,7 @@ social:
   email: wookooner@gmail.com # change to your email address
   links:
     # The first element serves as the copyright owner's link
-    - https://twitter.com/username # change to your Twitter homepage
-    - https://github.com/username # change to your GitHub homepage
+    - https://github.com/wookooner
     # Uncomment below to add more social links
     # - https://www.facebook.com/username
     # - https://www.linkedin.com/in/username

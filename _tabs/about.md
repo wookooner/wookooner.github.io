@@ -4,5 +4,22 @@ icon: fas fa-info-circle
 order: 4
 ---
 
-> Add Markdown syntax content to file `_tabs/about.md`{: .filepath } and it will show up on this page.
-{: .prompt-tip }
+Windows 커널 보안, 시스템 내부 구조와 취약점 연구를 공부하며 정리하는 기술 블로그입니다.
+
+## 기록 원칙
+
+- 공식 문서, 공개 연구 자료와 직접 만든 정상 실습 대상을 우선합니다.
+- AI는 초안 정리와 구조화를 돕지만, 출처 대조와 최종 판단은 별도로 수행합니다.
+- 실행하지 않은 검증은 `NOT_RUN`, 선행 조건이 부족하면 `BLOCKED`로 표시합니다.
+- `VERIFIED`는 고정된 대상과 환경에서 실제로 재현한 동작에만 사용합니다.
+- 취약점 가능성, 실제 영향과 현재 Windows 버전 적용 여부를 구분합니다.
+
+## 주요 주제
+
+- Windows 커널 구조와 Executive 구성요소
+- 드라이버, I/O Manager, Object Manager와 메모리 관리자
+- WinDbg·Ghidra를 이용한 정적 분석과 디버깅
+- 공개 취약점 연구의 원리, 완화 기법과 안전한 재현 계획
+- Windows 커널 용어집
+
+이곳의 글은 공부용 기록이며 제품의 안전성 보증이나 운영 환경용 보안 지침이 아닙니다. 실습은 승인된 로컬 환경과 공개 자료의 범위 안에서 진행합니다.
