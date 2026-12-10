@@ -3,7 +3,8 @@
  * - [[wikilinks]] (converted at build time to a.gl-link) always get a card.
  * - Otherwise the first occurrence of each known alias (>= 3 chars, case-sensitive,
  *   not glued to [A-Za-z0-9_]) is underlined: in text, and in inline `code` that equals an alias.
- * - Never inside links, headings, code blocks or pre.
+ * - Never inside links, headings, code blocks, pre, or plain quotes (citations); Chirpy prompt boxes are kept.
+ * - Each marked term carries its kind color (--gl-c) so the underline tells the kind at a glance.
  * Data: /assets/glossary.json (built by _plugins/glossary.rb).
  * Unit tests: node --test tools/test/
  */
@@ -53,11 +54,12 @@
   if (typeof document === "undefined") return;
 
   var me = document.currentScript;
-  var SKIP = "a, pre, h1, h2, h3, h4, h5, h6, script, style, button, .highlight, .gl-term, .gl-missing";
+  var SKIP = "a, pre, h1, h2, h3, h4, h5, h6, script, style, button, cite, .highlight, .gl-term, .gl-missing, " +
+    "blockquote:not([class*='prompt-'])";
 
   function codeText(el) { return (el.querySelector(".rouge-code") || el).textContent.trim(); }
 
-  function markTerms(root, matcher) {
+  function markTerms(root, matcher, kinds) {
     var seen = new Set();
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) {
@@ -79,7 +81,7 @@
       if (found.length) work.push({ text: n, found: found });
     }
     work.forEach(function (w) {
-      if (w.code) return decorate(w.code, w.term);
+      if (w.code) return decorate(w.code, w.term, kinds);
       var frag = document.createDocumentFragment();
       var s = w.text.nodeValue;
       var pos = 0;
@@ -87,7 +89,7 @@
         frag.appendChild(document.createTextNode(s.slice(pos, f.start)));
         var span = document.createElement("span");
         span.textContent = s.slice(f.start, f.end);
-        decorate(span, f.term);
+        decorate(span, f.term, kinds);
         frag.appendChild(span);
         pos = f.end;
       });
@@ -96,8 +98,10 @@
     });
   }
 
-  function decorate(el, term) {
+  function decorate(el, term, kinds) {
+    var kind = kinds[term.kind];
     el.classList.add("gl-term");
+    if (kind && kind.color) el.style.setProperty("--gl-c", kind.color);
     el.setAttribute("data-gl", term.id);
     el.setAttribute("tabindex", "0");
   }
@@ -119,22 +123,33 @@
       return e;
     }
 
+    function metaLine(cls, icon, label, text) {
+      var p = el("p", cls);
+      var i = el("i", "fas " + icon);
+      i.setAttribute("aria-hidden", "true");
+      p.appendChild(i);
+      p.appendChild(el("span", "gl-sr", label));
+      p.appendChild(el("span", null, text));
+      return p;
+    }
+
     function fill(term) {
       card.textContent = "";
       var kind = kinds[term.kind] || {};
       card.style.setProperty("--gl-c", kind.color || "");
-      var head = el("div", "gl-card-head");
-      var title = el("span", "gl-card-title", term.title);
-      if (term.ko) title.appendChild(el("span", "gl-ko", " " + term.ko));
-      head.appendChild(title);
-      head.appendChild(el("span", "gl-badge", term.kind_label));
-      card.appendChild(head);
-      if (term.path && term.path.length) card.appendChild(el("p", "gl-card-path", term.path.join(" › ")));
-      if (term.defined_in) card.appendChild(el("p", "gl-card-defined", "정의·위치: " + term.defined_in));
+      card.appendChild(el("div", "gl-card-kind", term.kind_label));
+      card.appendChild(el("div", "gl-card-title", term.title));
+      if (term.ko && term.ko !== term.title) card.appendChild(el("div", "gl-card-ko", term.ko));
       card.appendChild(el("p", "gl-card-summary", term.summary));
-      var more = el("a", "gl-card-more", "용어집에서 보기 →");
+      var meta = el("div", "gl-card-meta");
+      if (term.path && term.path.length) meta.appendChild(metaLine("gl-card-path", "fa-folder-tree", "분류: ", term.path.join(" › ")));
+      if (term.defined_in) meta.appendChild(metaLine("gl-card-defined", "fa-file-code", "정의 위치: ", term.defined_in));
+      if (meta.childNodes.length) card.appendChild(meta);
+      var foot = el("div", "gl-card-foot");
+      var more = el("a", "gl-card-more", "용어집에서 열기");
       more.href = glossaryUrl + "#" + encodeURIComponent(term.id);
-      card.appendChild(more);
+      foot.appendChild(more);
+      card.appendChild(foot);
     }
 
     function place(target) {
@@ -181,8 +196,10 @@
     card.addEventListener("mouseout", hideSoon);
     document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") hide(); });
     document.addEventListener("click", function (ev) {
+      // A tap fires mouseover and focusin before click, so the card is already open here:
+      // opening (not toggling) keeps the first tap from closing it again.
       var t = ev.target.closest && ev.target.closest(".gl-term");
-      if (t) { if (current === t && !card.hidden) hide(); else show(t); return; }
+      if (t) { show(t); return; }
       if (!card.contains(ev.target)) hide();
     });
     window.addEventListener("resize", hide);
@@ -197,7 +214,7 @@
         if (!data || !data.terms) return;
         var byId = {};
         data.terms.forEach(function (t) { byId[t.id] = t; });
-        markTerms(root, buildMatcher(data.terms));
+        markTerms(root, buildMatcher(data.terms), data.kinds || {});
         setupCard(byId, data.kinds || {}, me.getAttribute("data-glossary") || "/glossary/");
       })
       .catch(function () { /* the post reads fine without cards */ });
