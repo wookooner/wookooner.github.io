@@ -2,10 +2,10 @@
 title: "이름 있는 파이프"
 ko: "Named pipe"
 kind: concept
-aliases: ["Named pipe", "npfs.sys", "CreateNamedPipe", "\\\\.\\pipe\\"]
+aliases: ["Named pipe", "npfs.sys", "CreateNamedPipe", "\\\\.\\pipe\\", "NPFS", "Named Pipe File System"]
 summary: "이름으로 찾아 연결하는 프로세스 간 통신 통로. \\\\.\\pipe\\이름 형식이며 커널에서는 npfs.sys 파일 시스템이 처리한다."
 defined_in: "npfs.sys · Win32 API"
-related: ["[[Impersonation]]", "[[ALPC]]", "[[CreateFile]]", "[[Pool spray]]"]
+related: ["[[Impersonation]]", "[[ALPC]]", "[[CreateFile]]", "[[Pool spray]]", "[[GetNamedPipeClientProcessId]]"]
 status: draft
 ---
 

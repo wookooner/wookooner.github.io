@@ -4,7 +4,7 @@ ko: "접근 모드 불일치"
 kind: bugclass
 aliases: ["접근 모드 불일치", "PreviousMode confusion", "OBJ_FORCE_ACCESS_CHECK missing"]
 summary: "사용자 요청을 처리하는 커널 코드가 KernelMode로 동작해 접근 검사가 빠지는 버그 유형."
-related: ["[[PreviousMode]]", "[[Nt vs Zw]]", "[[OBJECT_ATTRIBUTES]]", "[[ObReferenceObjectByHandle]]", "[[Access check]]"]
+related: ["[[PreviousMode]]", "[[Nt vs Zw]]", "[[OBJECT_ATTRIBUTES]]", "[[ObReferenceObjectByHandle]]", "[[Access check]]", "[[Initiator and Receiver]]", "[[AccessMode]]"]
 status: draft
 ---
 

@@ -2,10 +2,10 @@
 title: "IoCreateFile"
 ko: "커널용 파일 열기"
 kind: function
-aliases: ["IoCreateFileEx", "IopCreateFile", "IoCreateFileSpecifyDeviceObjectHint", "FltCreateFile", "FltCreateFileEx", "FltCreateFileEx2", "IO_STOP_ON_SYMLINK", "IO_OPEN_TARGET_DIRECTORY"]
+aliases: ["IoCreateFileEx", "IopCreateFile", "IoCreateFileSpecifyDeviceObjectHint", "FltCreateFile", "FltCreateFileEx", "FltCreateFileEx2", "IO_STOP_ON_SYMLINK", "IO_OPEN_TARGET_DIRECTORY", "IoCreateFile*", "FltCreateFile*"]
 summary: "커널 모드 전용 파일 열기 함수. 시스템 콜 전이 없이 현재 스레드의 PreviousMode를 쓰고, Options 플래그로 검사 방식을 바꾼다."
 defined_in: "ntoskrnl.exe · 익스포트 (IoCreateFile은 wdm.h, IoCreateFileEx는 ntddk.h)"
-related: ["[[CreateFile]]", "[[IO_NO_PARAMETER_CHECKING]]", "[[IO_FORCE_ACCESS_CHECK]]", "[[OBJECT_ATTRIBUTES]]", "[[ObOpenObjectByName]]", "[[ECP]]", "[[Access mode mismatch]]"]
+related: ["[[CreateFile]]", "[[IO_NO_PARAMETER_CHECKING]]", "[[IO_FORCE_ACCESS_CHECK]]", "[[OBJECT_ATTRIBUTES]]", "[[ObOpenObjectByName]]", "[[ECP]]", "[[Access mode mismatch]]", "[[OPEN_PACKET]]", "[[OBJ_FORCE_ACCESS_CHECK]]"]
 status: draft
 ---
 

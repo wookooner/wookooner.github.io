@@ -2,7 +2,7 @@
 title: "NTSTATUS"
 ko: "NT 상태 코드"
 kind: type
-aliases: ["NT_SUCCESS", "STATUS_SUCCESS", "STATUS_ACCESS_DENIED", "STATUS_INVALID_PARAMETER", "STATUS_PENDING"]
+aliases: ["NT_SUCCESS", "STATUS_SUCCESS", "STATUS_ACCESS_DENIED", "STATUS_INVALID_PARAMETER", "STATUS_PENDING", "STATUS_OBJECT_NAME_NOT_FOUND"]
 summary: "커널 함수의 반환 코드 타입(32비트). 최상위 비트로 성공/실패를 구분한다."
 defined_in: "WDK 헤더 (ntstatus.h)"
 related: ["[[IO_STATUS_BLOCK]]", "[[IoCompleteRequest]]"]

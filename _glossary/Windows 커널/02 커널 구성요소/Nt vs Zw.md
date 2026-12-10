@@ -2,9 +2,9 @@
 title: "Nt 함수 vs Zw 함수"
 ko: "Nt vs Zw"
 kind: concept
-aliases: ["Nt vs Zw", "Zw 함수", "Nt 함수", "ZwXxx", "NtXxx"]
+aliases: ["Nt vs Zw", "Zw 함수", "Nt 함수", "ZwXxx", "NtXxx", "Zw*"]
 summary: "같은 시스템 서비스의 두 이름. 커널 안에서 부를 때 PreviousMode 처리가 달라서 드라이버는 보통 Zw를 쓴다."
-related: ["[[PreviousMode]]", "[[System call]]", "[[Access mode mismatch]]", "[[Function prefixes]]"]
+related: ["[[PreviousMode]]", "[[System call]]", "[[Access mode mismatch]]", "[[Function prefixes]]", "[[NtOpenFile]]"]
 status: draft
 ---
 

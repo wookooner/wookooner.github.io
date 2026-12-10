@@ -2,10 +2,10 @@
 title: "OBJECT_ATTRIBUTES"
 ko: "객체 속성"
 kind: struct
-aliases: ["_OBJECT_ATTRIBUTES", "InitializeObjectAttributes", "OBJ_KERNEL_HANDLE", "OBJ_FORCE_ACCESS_CHECK", "OBJ_CASE_INSENSITIVE"]
+aliases: ["_OBJECT_ATTRIBUTES", "InitializeObjectAttributes", "OBJ_KERNEL_HANDLE", "OBJ_CASE_INSENSITIVE", "OBJECT_ATTRIBUTES.Attributes"]
 summary: "객체를 열거나 만들 때 이름·속성·보안을 넘기는 구조체. Zw*/Nt* 함수 대부분이 받는다."
 defined_in: "WDK 헤더 (ntdef.h) · 공개 구조체"
-related: ["[[UNICODE_STRING]]", "[[HANDLE]]", "[[Nt vs Zw]]", "[[Access mode mismatch]]"]
+related: ["[[UNICODE_STRING]]", "[[HANDLE]]", "[[Nt vs Zw]]", "[[Access mode mismatch]]", "[[OBJ_FORCE_ACCESS_CHECK]]"]
 status: draft
 ---
 

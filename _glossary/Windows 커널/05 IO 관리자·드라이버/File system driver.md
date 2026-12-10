@@ -2,10 +2,10 @@
 title: "파일 시스템 드라이버"
 ko: "File system driver"
 kind: concept
-aliases: ["File system driver", "FSD", "ntfs.sys", "NtfsEffectiveMode"]
+aliases: ["File system driver", "FSD", "IFS", "Installable File System"]
 summary: "디스크의 파일·디렉터리를 구현하는 드라이버(NTFS, FAT 등). IRP_MJ_CREATE로 '열기'를 처리한다. 장치를 노출하는 다른 드라이버도 같은 열기 경로를 거친다."
 defined_in: "ntfs.sys, fastfat.sys, npfs.sys 등 · IFS 인터페이스 (ntifs.h)"
-related: ["[[IRP_MJ codes]]", "[[SL_FORCE_ACCESS_CHECK]]", "[[Minifilter]]", "[[Device stack]]", "[[Named pipe]]", "[[Reparse point]]"]
+related: ["[[IRP_MJ codes]]", "[[SL_FORCE_ACCESS_CHECK]]", "[[Minifilter]]", "[[Device stack]]", "[[Named pipe]]", "[[Reparse point]]", "[[NTFS]]", "[[FAT]]"]
 status: draft
 ---
 

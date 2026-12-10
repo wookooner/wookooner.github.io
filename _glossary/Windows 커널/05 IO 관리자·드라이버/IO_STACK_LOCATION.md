@@ -2,7 +2,7 @@
 title: "IO_STACK_LOCATION"
 ko: "I/O 스택 위치"
 kind: struct
-aliases: ["_IO_STACK_LOCATION", "PIO_STACK_LOCATION", "IoControlCode", "InputBufferLength", "OutputBufferLength"]
+aliases: ["_IO_STACK_LOCATION", "PIO_STACK_LOCATION", "IoControlCode", "InputBufferLength", "OutputBufferLength", "IO_STACK_LOCATION.Flags"]
 summary: "IRP에 딸린 드라이버별 정보 칸. 요청 종류(MajorFunction)와 종류별 인자(IOCTL 코드, 버퍼 길이 등)를 담는다."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
 related: ["[[IRP]]", "[[IOCTL]]", "[[Type3InputBuffer]]", "[[Device stack]]"]
