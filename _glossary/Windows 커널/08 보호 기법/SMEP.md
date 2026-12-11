@@ -2,10 +2,10 @@
 title: "SMEP"
 ko: "커널 모드 사용자 페이지 실행 방지"
 kind: mitigation
-aliases: ["Supervisor Mode Execution Prevention", "SMAP"]
+aliases: ["Supervisor Mode Execution Prevention"]
 summary: "Supervisor Mode Execution Prevention. 커널 모드에서 사용자 모드 페이지의 코드를 실행하면 CPU가 막는 기능."
 defined_in: "CPU 기능 (Intel/AMD) · CR4.SMEP"
-related: ["[[PTE]]", "[[NX]]", "[[HVCI]]", "[[Kernel mode]]"]
+related: ["[[PTE]]", "[[NX]]", "[[HVCI]]", "[[Kernel mode]]", "[[SMAP]]"]
 status: draft
 ---
 

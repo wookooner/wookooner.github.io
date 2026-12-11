@@ -2,10 +2,10 @@
 title: "ExAllocatePool2"
 ko: "풀 할당 (신규 API)"
 kind: function
-aliases: ["ExAllocatePoolWithTag", "ExAllocatePool", "ExAllocatePool3", "POOL_FLAG_UNINITIALIZED"]
+aliases: ["ExAllocatePool", "POOL_FLAG_UNINITIALIZED"]
 summary: "커널 풀 메모리를 할당하는 현재 권장 함수(Windows 10 2004+). 기본으로 0으로 초기화한다."
 defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
-related: ["[[Kernel pool]]", "[[POOL_TYPE]]", "[[ExFreePoolWithTag]]", "[[Pool tag]]", "[[Uninitialized memory]]"]
+related: ["[[Kernel pool]]", "[[POOL_TYPE]]", "[[ExFreePoolWithTag]]", "[[Pool tag]]", "[[Uninitialized memory]]", "[[ExAllocatePool3]]", "[[ExAllocatePoolWithTag]]"]
 status: draft
 ---
 

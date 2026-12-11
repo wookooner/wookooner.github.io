@@ -2,10 +2,10 @@
 title: "CreateFile"
 ko: "파일·장치 열기 (Win32)"
 kind: function
-aliases: ["CreateFileW", "NtCreateFile", "ZwCreateFile", "FILE_OBJECT"]
+aliases: ["CreateFileW"]
 summary: "파일·장치를 여는 Win32 함수. 장치를 열면 드라이버에 IRP_MJ_CREATE가 간다."
 defined_in: "kernel32.dll / kernelbase.dll · Win32 API"
-related: ["[[DeviceIoControl]]", "[[Symbolic link]]", "[[IRP_MJ codes]]"]
+related: ["[[DeviceIoControl]]", "[[Symbolic link]]", "[[IRP_MJ codes]]", "[[FILE_OBJECT]]", "[[NtCreateFile]]", "[[ZwCreateFile]]"]
 status: draft
 ---
 

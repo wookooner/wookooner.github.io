@@ -2,10 +2,10 @@
 title: "IoCreateDevice"
 ko: "장치 객체 만들기"
 kind: function
-aliases: ["IoCreateDeviceSecure"]
+aliases: []
 summary: "드라이버가 장치 객체(DEVICE_OBJECT)를 만드는 함수. 보통 DriverEntry에서 부른다."
 defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
-related: ["[[DEVICE_OBJECT]]", "[[IoCreateSymbolicLink]]", "[[DriverEntry]]"]
+related: ["[[DEVICE_OBJECT]]", "[[IoCreateSymbolicLink]]", "[[DriverEntry]]", "[[IoCreateDeviceSecure]]"]
 status: draft
 ---
 

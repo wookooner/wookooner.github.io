@@ -2,10 +2,10 @@
 title: "SID"
 ko: "보안 식별자"
 kind: struct
-aliases: ["Security Identifier", "보안 식별자", "S-1-5-18", "RID"]
+aliases: ["Security Identifier", "보안 식별자", "S-1-5-18"]
 summary: "Security Identifier. 사용자, 그룹, 컴퓨터, 무결성 수준 등을 고유하게 가리키는 식별자."
 defined_in: "Windows 보안 모델 · 구조체 _SID (winnt.h)"
-related: ["[[TOKEN]]", "[[Security descriptor]]", "[[Integrity level]]", "[[SYSTEM account]]"]
+related: ["[[TOKEN]]", "[[Security descriptor]]", "[[Integrity level]]", "[[SYSTEM account]]", "[[RID]]"]
 status: draft
 ---
 

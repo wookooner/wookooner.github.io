@@ -2,10 +2,10 @@
 title: "PreviousMode"
 ko: "이전 모드"
 kind: field
-aliases: ["KPROCESSOR_MODE", "KernelMode", "UserMode", "ExGetPreviousMode", "KeGetPreviousMode", "RequestorMode", "KTHREAD.PreviousMode", "Irp->RequestorMode"]
+aliases: ["KernelMode", "UserMode", "KeGetPreviousMode", "KTHREAD.PreviousMode"]
 summary: "현재 커널 작업을 시작시킨 쪽이 사용자 모드인지 커널 모드인지 나타내는 스레드 값. 인자 검증 여부를 결정한다."
 defined_in: "_KTHREAD의 필드"
-related: ["[[KTHREAD]]", "[[Nt vs Zw]]", "[[ProbeForRead]]", "[[Access mode mismatch]]", "[[ObReferenceObjectByHandle]]", "[[AccessMode]]"]
+related: ["[[KTHREAD]]", "[[Nt vs Zw]]", "[[ProbeForRead]]", "[[Access mode mismatch]]", "[[ObReferenceObjectByHandle]]", "[[AccessMode]]", "[[IRP.RequestorMode]]", "[[ExGetPreviousMode]]", "[[KPROCESSOR_MODE]]"]
 status: draft
 ---
 

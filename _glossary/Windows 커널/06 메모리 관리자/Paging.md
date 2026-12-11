@@ -2,9 +2,9 @@
 title: "페이징"
 ko: "Paging"
 kind: concept
-aliases: ["Paging", "Page table", "페이지 테이블", "PML4", "Page out", "pagefile.sys"]
+aliases: ["Paging", "PML4", "Page out", "pagefile.sys"]
 summary: "가상 주소를 4KB 페이지 단위로 쪼개 페이지 테이블로 물리 주소에 연결하는 CPU 기능. 쓰지 않는 페이지는 디스크로 내보낼 수 있다."
-related: ["[[PTE]]", "[[CR3]]", "[[Page fault]]", "[[Virtual memory]]"]
+related: ["[[PTE]]", "[[CR3]]", "[[Page fault]]", "[[Virtual memory]]", "[[Page table]]"]
 autolink: false
 status: draft
 ---

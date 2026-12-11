@@ -2,9 +2,9 @@
 title: "가상 메모리"
 ko: "Virtual memory"
 kind: concept
-aliases: ["Virtual memory", "가상 주소", "Virtual address", "Address space", "주소 공간"]
+aliases: ["Virtual memory"]
 summary: "프로그램이 보는 주소(가상 주소)를 실제 물리 메모리 주소와 분리하는 방식. 프로세스마다 따로 주소 공간을 가진다."
-related: ["[[Paging]]", "[[PTE]]", "[[CR3]]", "[[VAD]]", "[[KASLR]]"]
+related: ["[[Paging]]", "[[PTE]]", "[[CR3]]", "[[VAD]]", "[[KASLR]]", "[[Address space]]", "[[Virtual address]]"]
 status: draft
 ---
 

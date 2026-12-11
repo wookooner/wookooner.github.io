@@ -2,9 +2,9 @@
 title: "VBS"
 ko: "가상화 기반 보안"
 kind: mitigation
-aliases: ["Virtualization-Based Security", "VTL0", "VTL1", "Secure Kernel", "securekernel.exe", "Credential Guard", "VSM"]
+aliases: ["Virtualization-Based Security", "VTL0", "VTL1", "Secure Kernel", "securekernel.exe", "VSM"]
 summary: "Virtualization-Based Security. 하이퍼바이저로 일반 커널보다 더 높은 권한의 격리 영역(VTL1)을 만들어 보안 기능을 그 안에 두는 구조."
-related: ["[[HVCI]]", "[[KDP]]", "[[kCFG]]", "[[Kernel CET]]"]
+related: ["[[HVCI]]", "[[KDP]]", "[[kCFG]]", "[[Kernel CET]]", "[[Credential Guard]]"]
 status: draft
 ---
 

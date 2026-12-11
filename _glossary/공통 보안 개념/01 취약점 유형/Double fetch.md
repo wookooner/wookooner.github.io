@@ -2,9 +2,9 @@
 title: "Double fetch"
 ko: "이중 읽기"
 kind: bugclass
-aliases: ["TOCTOU", "Time-of-check to time-of-use", "이중 읽기", "Double-fetch"]
+aliases: ["이중 읽기", "Double-fetch"]
 summary: "커널이 사용자 메모리의 같은 값을 두 번 읽는 버그. 검사할 때와 쓸 때 사이에 사용자가 값을 바꿔 검사를 무력화한다."
-related: ["[[Race condition]]", "[[ProbeForRead]]", "[[Type3InputBuffer]]", "[[MDL]]"]
+related: ["[[Race condition]]", "[[ProbeForRead]]", "[[Type3InputBuffer]]", "[[MDL]]", "[[TOCTOU]]"]
 status: draft
 ---
 

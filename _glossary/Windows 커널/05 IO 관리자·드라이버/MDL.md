@@ -2,10 +2,10 @@
 title: "MDL"
 ko: "메모리 디스크립터 리스트"
 kind: struct
-aliases: ["_MDL", "MdlAddress", "Memory Descriptor List", "MmGetSystemAddressForMdlSafe", "MmProbeAndLockPages", "IoAllocateMdl"]
+aliases: ["_MDL", "Memory Descriptor List", "MmGetSystemAddressForMdlSafe"]
 summary: "Memory Descriptor List. 가상 버퍼가 어떤 물리 페이지들로 이뤄졌는지 기록한 구조체. 사용자 버퍼를 잠가 커널에서 쓸 때 쓴다."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
-related: ["[[Transfer type]]", "[[Double fetch]]", "[[Paging]]"]
+related: ["[[Transfer type]]", "[[Double fetch]]", "[[Paging]]", "[[IRP.MdlAddress]]", "[[IoAllocateMdl]]", "[[MmProbeAndLockPages]]"]
 status: draft
 ---
 

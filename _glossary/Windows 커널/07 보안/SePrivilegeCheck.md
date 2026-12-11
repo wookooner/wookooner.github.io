@@ -2,10 +2,10 @@
 title: "SePrivilegeCheck"
 ko: "특권 보유 검사"
 kind: function
-aliases: ["SeSinglePrivilegeCheck", "PRIVILEGE_SET"]
+aliases: ["PRIVILEGE_SET"]
 summary: "호출자 토큰에 특정 특권이 켜져 있는지 검사하는 함수. AccessMode가 KernelMode면 검사 없이 통과한다."
 defined_in: "ntoskrnl.exe · 익스포트 (WDK 헤더에 선언)"
-related: ["[[Privilege]]", "[[SECURITY_SUBJECT_CONTEXT]]", "[[Security Reference Monitor]]", "[[SecAC and MemAC]]", "[[Access mode mismatch]]"]
+related: ["[[Privilege]]", "[[SECURITY_SUBJECT_CONTEXT]]", "[[Security Reference Monitor]]", "[[SecAC and MemAC]]", "[[Access mode mismatch]]", "[[SeSinglePrivilegeCheck]]"]
 status: draft
 ---
 

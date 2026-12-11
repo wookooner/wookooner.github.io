@@ -2,10 +2,10 @@
 title: "ACCESS_MASK"
 ko: "접근 권한 마스크"
 kind: type
-aliases: ["Access mask", "DesiredAccess", "GENERIC_READ", "GENERIC_WRITE", "GENERIC_ALL", "READ_CONTROL", "THREAD_SET_CONTEXT", "GENERIC_MAPPING"]
+aliases: ["Access mask", "DesiredAccess", "GENERIC_READ", "GENERIC_WRITE", "GENERIC_ALL", "THREAD_SET_CONTEXT", "GENERIC_MAPPING"]
 summary: "요청하거나 허용된 접근 권한을 비트로 담은 32비트 값. 객체별 권한, 표준 권한, 일반(GENERIC) 권한으로 나뉜다."
 defined_in: "SDK/WDK 헤더 (winnt.h, wdm.h) · typedef ULONG ACCESS_MASK"
-related: ["[[Access check]]", "[[HANDLE]]", "[[Security descriptor]]", "[[ACCESS_STATE]]", "[[PreviousMode]]"]
+related: ["[[Access check]]", "[[HANDLE]]", "[[Security descriptor]]", "[[ACCESS_STATE]]", "[[PreviousMode]]", "[[READ_CONTROL]]"]
 status: draft
 ---
 

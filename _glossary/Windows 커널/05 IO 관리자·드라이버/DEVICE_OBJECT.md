@@ -2,10 +2,10 @@
 title: "DEVICE_OBJECT"
 ko: "장치 객체"
 kind: struct
-aliases: ["_DEVICE_OBJECT", "PDEVICE_OBJECT", "DeviceExtension", "FILE_DEVICE_SECURE_OPEN"]
+aliases: ["_DEVICE_OBJECT", "PDEVICE_OBJECT", "FILE_DEVICE_SECURE_OPEN"]
 summary: "드라이버가 만든 장치 하나를 나타내는 커널 객체. I/O 요청(IRP)의 목적지다."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
-related: ["[[IoCreateDevice]]", "[[DRIVER_OBJECT]]", "[[Device stack]]", "[[Symbolic link]]", "[[IRP]]"]
+related: ["[[IoCreateDevice]]", "[[DRIVER_OBJECT]]", "[[Device stack]]", "[[Symbolic link]]", "[[IRP]]", "[[DEVICE_OBJECT.DeviceExtension]]"]
 status: draft
 ---
 

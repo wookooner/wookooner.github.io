@@ -2,10 +2,10 @@
 title: "UNICODE_STRING"
 ko: "유니코드 문자열 구조체"
 kind: struct
-aliases: ["_UNICODE_STRING", "PUNICODE_STRING", "RtlInitUnicodeString", "ANSI_STRING"]
+aliases: ["_UNICODE_STRING", "PUNICODE_STRING", "ANSI_STRING"]
 summary: "커널의 기본 문자열 타입. 길이(바이트)와 버퍼 포인터를 가지며 NUL 종료를 보장하지 않는다."
 defined_in: "WDK 헤더 (ntdef.h) · 공개 구조체"
-related: ["[[OBJECT_ATTRIBUTES]]", "[[Double fetch]]", "[[Integer overflow]]"]
+related: ["[[OBJECT_ATTRIBUTES]]", "[[Double fetch]]", "[[Integer overflow]]", "[[RtlInitUnicodeString]]"]
 status: draft
 ---
 

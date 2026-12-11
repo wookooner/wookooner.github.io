@@ -2,10 +2,10 @@
 title: "미니필터"
 ko: "파일 시스템 미니필터"
 kind: framework
-aliases: ["Minifilter driver", "FltMgr", "fltmgr.sys", "Filter Manager", "FltRegisterFilter"]
+aliases: ["Minifilter driver", "FltMgr", "fltmgr.sys", "Filter Manager"]
 summary: "파일 시스템 요청을 가로채는 필터 드라이버를 쉽게 만들게 해주는 필터 관리자(FltMgr) 모델."
 defined_in: "fltmgr.sys · WDK (fltKernel.h)"
-related: ["[[Device stack]]", "[[Driver]]", "[[IOCTL]]"]
+related: ["[[Device stack]]", "[[Driver]]", "[[IOCTL]]", "[[FltRegisterFilter]]"]
 status: draft
 ---
 

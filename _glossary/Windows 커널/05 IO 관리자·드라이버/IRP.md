@@ -2,10 +2,10 @@
 title: "IRP"
 ko: "I/O 요청 패킷"
 kind: struct
-aliases: ["_IRP", "PIRP", "I/O Request Packet", "IoCallDriver", "IoGetCurrentIrpStackLocation"]
+aliases: ["_IRP", "PIRP", "I/O Request Packet", "IoCallDriver"]
 summary: "I/O Request Packet. I/O 요청 하나를 담아 드라이버 사이를 오가는 구조체."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
-related: ["[[IO_STACK_LOCATION]]", "[[IoCompleteRequest]]", "[[SystemBuffer]]", "[[MajorFunction]]", "[[IO Manager]]"]
+related: ["[[IO_STACK_LOCATION]]", "[[IoCompleteRequest]]", "[[SystemBuffer]]", "[[MajorFunction]]", "[[IO Manager]]", "[[IoGetCurrentIrpStackLocation]]"]
 status: draft
 ---
 

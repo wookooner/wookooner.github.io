@@ -2,10 +2,10 @@
 title: "IO_STATUS_BLOCK"
 ko: "I/O 상태 블록"
 kind: struct
-aliases: ["_IO_STATUS_BLOCK", "IoStatus", "IoStatus.Information"]
+aliases: ["_IO_STATUS_BLOCK", "IoStatus.Information"]
 summary: "I/O 결과를 담는 구조체. Status(NTSTATUS)와 Information(보통 전송 바이트 수) 두 칸."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
-related: ["[[IoCompleteRequest]]", "[[NTSTATUS]]", "[[SystemBuffer]]"]
+related: ["[[IoCompleteRequest]]", "[[NTSTATUS]]", "[[SystemBuffer]]", "[[IRP.IoStatus]]"]
 status: draft
 ---
 

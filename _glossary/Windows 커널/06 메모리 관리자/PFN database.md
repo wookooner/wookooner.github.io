@@ -2,10 +2,10 @@
 title: "PFN 데이터베이스"
 ko: "PFN database"
 kind: struct
-aliases: ["PFN database", "PFN", "MmPfnDatabase", "_MMPFN", "Page Frame Number"]
+aliases: ["PFN database", "MmPfnDatabase", "_MMPFN"]
 summary: "물리 메모리 페이지마다 상태(사용 중, 비어 있음, 수정됨 등)를 기록한 커널 배열."
 defined_in: "ntoskrnl.exe · 내부 데이터"
-related: ["[[PTE]]", "[[Paging]]", "[[Memory Manager]]"]
+related: ["[[PTE]]", "[[Paging]]", "[[Memory Manager]]", "[[PFN]]"]
 status: draft
 ---
 

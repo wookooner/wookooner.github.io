@@ -2,10 +2,10 @@
 title: "레지스트리 하이브"
 ko: "Registry hive"
 kind: concept
-aliases: ["Registry hive", "Hive", "CMHIVE", "_CMHIVE", "HBASE_BLOCK", "CM_KEY_NODE", "NTUSER.DAT", "RegLoadAppKey"]
+aliases: ["Registry hive", "Hive", "CMHIVE", "_CMHIVE", "HBASE_BLOCK", "NTUSER.DAT", "RegLoadAppKey"]
 summary: "레지스트리 트리 한 덩어리를 담은 파일과 그 메모리 표현. SYSTEM, SOFTWARE, SAM, NTUSER.DAT 등."
 defined_in: "ntoskrnl.exe · Configuration Manager"
-related: ["[[Configuration Manager]]", "[[Services key]]", "[[CLFS]]"]
+related: ["[[Configuration Manager]]", "[[Services key]]", "[[CLFS]]", "[[CM_KEY_NODE]]"]
 status: draft
 ---
 

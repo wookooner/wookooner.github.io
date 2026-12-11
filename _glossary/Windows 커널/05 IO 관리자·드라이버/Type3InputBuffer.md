@@ -2,10 +2,10 @@
 title: "Type3InputBuffer"
 ko: "METHOD_NEITHER 입력 버퍼"
 kind: field
-aliases: ["UserBuffer"]
+aliases: []
 summary: "METHOD_NEITHER IOCTL의 입력 버퍼 주소. 사용자 모드 주소가 검사 없이 그대로 넘어온다."
 defined_in: "IO_STACK_LOCATION.Parameters.DeviceIoControl의 필드"
-related: ["[[Transfer type]]", "[[ProbeForRead]]", "[[SEH]]", "[[Double fetch]]", "[[Arbitrary read-write]]"]
+related: ["[[Transfer type]]", "[[ProbeForRead]]", "[[SEH]]", "[[Double fetch]]", "[[Arbitrary read-write]]", "[[IRP.UserBuffer]]"]
 status: draft
 ---
 

@@ -2,9 +2,9 @@
 title: "Use-after-free"
 ko: "해제 후 사용"
 kind: bugclass
-aliases: ["UAF", "use after free", "해제 후 사용", "Double free", "이중 해제"]
+aliases: ["UAF", "use after free", "해제 후 사용"]
 summary: "해제된 메모리를 가리키는 포인터를 계속 쓰는 버그. 그 자리에 다른 데이터가 들어오면 엉뚱한 객체를 조작하게 된다."
-related: ["[[Reference count]]", "[[ObDereferenceObject]]", "[[Race condition]]", "[[Pool spray]]", "[[Driver Verifier]]"]
+related: ["[[Reference count]]", "[[ObDereferenceObject]]", "[[Race condition]]", "[[Pool spray]]", "[[Driver Verifier]]", "[[Double free]]"]
 status: draft
 ---
 

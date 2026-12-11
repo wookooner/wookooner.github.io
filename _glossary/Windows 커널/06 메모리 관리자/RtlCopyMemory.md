@@ -2,10 +2,10 @@
 title: "RtlCopyMemory"
 ko: "메모리 복사"
 kind: function
-aliases: ["RtlMoveMemory", "RtlZeroMemory", "memcpy", "memmove", "RtlSecureZeroMemory"]
+aliases: ["memcpy", "memmove", "RtlSecureZeroMemory"]
 summary: "메모리 블록을 복사하는 커널 함수(매크로, memcpy와 같다). 겹치는 영역은 RtlMoveMemory를 쓴다."
 defined_in: "WDK 헤더 (wdm.h) · 매크로"
-related: ["[[ProbeForRead]]", "[[Pool overflow]]", "[[SystemBuffer]]"]
+related: ["[[ProbeForRead]]", "[[Pool overflow]]", "[[SystemBuffer]]", "[[RtlMoveMemory]]", "[[RtlZeroMemory]]"]
 status: draft
 ---
 

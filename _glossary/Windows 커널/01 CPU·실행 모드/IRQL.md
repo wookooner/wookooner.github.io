@@ -2,9 +2,9 @@
 title: "IRQL"
 ko: "인터럽트 요청 수준"
 kind: concept
-aliases: ["PASSIVE_LEVEL", "APC_LEVEL", "DISPATCH_LEVEL", "HIGH_LEVEL", "KIRQL", "KeGetCurrentIrql"]
+aliases: ["HIGH_LEVEL", "KIRQL", "KeGetCurrentIrql"]
 summary: "Interrupt Request Level. 지금 CPU가 어떤 우선순위로 돌고 있는지 나타내는 값. 높을수록 할 수 있는 일이 줄어든다."
-related: ["[[DPC]]", "[[APC]]", "[[Page fault]]", "[[Bug check codes]]", "[[POOL_TYPE]]"]
+related: ["[[DPC]]", "[[APC]]", "[[Page fault]]", "[[Bug check codes]]", "[[POOL_TYPE]]", "[[APC_LEVEL]]", "[[DISPATCH_LEVEL]]", "[[PASSIVE_LEVEL]]"]
 status: draft
 ---
 

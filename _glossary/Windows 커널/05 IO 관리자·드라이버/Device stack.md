@@ -2,9 +2,9 @@
 title: "장치 스택"
 ko: "Device stack"
 kind: concept
-aliases: ["Device stack", "PDO", "FDO", "Filter driver", "IoAttachDeviceToDeviceStack"]
+aliases: ["Device stack", "Filter driver"]
 summary: "한 장치에 여러 드라이버의 장치 객체가 층층이 붙은 구조. IRP가 위에서 아래로 전달된다."
-related: ["[[DEVICE_OBJECT]]", "[[IRP]]", "[[Minifilter]]"]
+related: ["[[DEVICE_OBJECT]]", "[[IRP]]", "[[Minifilter]]", "[[FDO]]", "[[IoAttachDeviceToDeviceStack]]", "[[PDO]]"]
 status: draft
 ---
 

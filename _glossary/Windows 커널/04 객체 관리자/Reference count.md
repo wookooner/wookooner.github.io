@@ -2,9 +2,9 @@
 title: "참조 카운트"
 ko: "Reference count"
 kind: concept
-aliases: ["Reference count", "Refcount", "참조 횟수", "ObReferenceObject"]
+aliases: ["Reference count", "Refcount", "참조 횟수"]
 summary: "커널 객체를 몇 군데에서 쓰고 있는지 세는 값. 0이 되면 객체가 해제된다."
-related: ["[[OBJECT_HEADER]]", "[[ObReferenceObjectByHandle]]", "[[ObDereferenceObject]]", "[[Use-after-free]]"]
+related: ["[[OBJECT_HEADER]]", "[[ObReferenceObjectByHandle]]", "[[ObDereferenceObject]]", "[[Use-after-free]]", "[[ObReferenceObject]]"]
 status: draft
 ---
 
