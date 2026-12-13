@@ -2,7 +2,7 @@
 title: "IoCompleteRequest"
 ko: "IRP 완료"
 kind: function
-aliases: ["IO_NO_INCREMENT"]
+aliases: ["IO_NO_INCREMENT", "IofCompleteRequest"]
 summary: "드라이버가 IRP 처리를 끝냈다고 I/O Manager에게 알리는 함수. 결과는 Irp->IoStatus에 미리 채운다."
 defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
 related: ["[[IRP]]", "[[IO_STATUS_BLOCK]]", "[[NTSTATUS]]"]

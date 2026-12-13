@@ -2,7 +2,7 @@
 title: "DeviceIoControl"
 ko: "장치 제어 요청 보내기 (Win32)"
 kind: function
-aliases: ["NtDeviceIoControlFile"]
+aliases: []
 summary: "사용자 모드에서 드라이버에 IOCTL을 보내는 Win32 함수. 커널에선 IRP_MJ_DEVICE_CONTROL로 도착한다."
 defined_in: "kernel32.dll / kernelbase.dll · Win32 API"
 related: ["[[IOCTL]]", "[[IRP_MJ_DEVICE_CONTROL]]", "[[CreateFile]]"]
