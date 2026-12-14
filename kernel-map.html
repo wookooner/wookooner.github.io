@@ -99,6 +99,14 @@ code, .mono { font-family: var(--mono); }
 
 /* bubbles (modules / kernel components) in the row head */
 .node { cursor: pointer; }
+/* smoother interactions */
+.km-btn, .km-tab, .km-seg button, .km-legend button, .region, .slot, .chip, .badge, .km-link { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .07s ease; }
+.km-btn:active, .km-seg button:active, .km-tab:active { transform: scale(.97); }
+.node, .row, .cell-bg, .edge, .pipe-path, .edge-label, .lay-bg, .row-band { transition: opacity .22s ease; }
+.km-mem, .km-pane-ins { transition: opacity .2s ease; }
+.km-detail { animation: km-fade .22s ease; }
+@keyframes km-fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 .row-grip { fill: transparent; cursor: ns-resize; }
 .row-grip:hover { fill: rgba(110,168,254,.22); }
 svg.km-resizing { cursor: ns-resize; }
@@ -176,9 +184,13 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .badge.decl { color: var(--tc); border-color: var(--tc); cursor: pointer; }
 .km-legend .hint { margin: 6px 2px 0; color: var(--dim); font-size: 11px; line-height: 1.4; }
 
-.km-zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
-.km-zoomctl button { width: 30px; height: 30px; background: var(--panel); border: 1px solid var(--border2); border-radius: 6px; }
-.km-zoomctl #km-flows[aria-pressed="true"] { background: #213259; color: var(--hl); border-color: var(--accent); }
+.km-zoomctl { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 4px; background: rgba(17,26,46,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--border2); border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
+.km-zoomctl button { height: 32px; min-width: 32px; padding: 0 9px; background: transparent; border: 0; border-radius: 8px; color: var(--muted); font: 600 13px var(--mono); cursor: pointer; transition: background .15s ease, color .15s ease, transform .07s ease; }
+.km-zoomctl button:hover { background: var(--panel2); color: var(--hl); }
+.km-zoomctl button:active { transform: scale(.9); }
+.km-zoomctl #km-zpct { min-width: 52px; color: var(--hl); font-variant-numeric: tabular-nums; }
+.km-zoomctl .km-zsep { width: 1px; height: 20px; background: var(--border2); margin: 0 4px; }
+.km-zoomctl #km-flows[aria-pressed="true"] { background: #213259; color: var(--hl); }
 
 .km-caption { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(640px, calc(100% - 440px));
   background: rgba(17,26,46,.96); border: 1px solid var(--boundary); border-radius: 8px; padding: 10px 12px;
@@ -371,11 +383,13 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
         <span class="bar"><i id="km-cap-bar"></i></span>
         <button type="button" class="km-btn" id="km-cap-next">다음 ▶</button></div>
     </div>
-    <div class="km-zoomctl">
-      <button type="button" id="km-zin" aria-label="확대">+</button>
-      <button type="button" id="km-zout" aria-label="축소">−</button>
-      <button type="button" id="km-zfit" aria-label="너비 맞춤">⤢</button>
-      <button type="button" id="km-flows" aria-pressed="false" title="흐름 화살표 표시">→</button>
+    <div class="km-zoomctl" role="group" aria-label="확대·축소">
+      <button type="button" id="km-zout" aria-label="축소" title="축소  ( − )">−</button>
+      <button type="button" id="km-zpct" title="100%로 재설정" aria-label="현재 배율, 클릭하면 100%">100%</button>
+      <button type="button" id="km-zin" aria-label="확대" title="확대  ( + )">+</button>
+      <span class="km-zsep" aria-hidden="true"></span>
+      <button type="button" id="km-zfit" aria-label="전체 보기" title="전체 보기  ( 0 · 배경 더블클릭 )">⤢ 전체</button>
+      <button type="button" id="km-flows" aria-pressed="false" title="흐름 화살표 표시">→ 흐름</button>
     </div>
     <div class="km-add">
       <button type="button" class="km-btn" id="km-add-toggle" aria-expanded="false">＋ 노드·연결 추가</button>
@@ -714,13 +728,14 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     gLabels = root.append("g").attr("class", "edge-labels");
 
     // wheel = scroll (like a document); ctrl/⌘ + wheel or pinch = zoom
-    zoom = d3.zoom().scaleExtent([0.15, 3])
+    zoom = d3.zoom().scaleExtent([0.08, 3])
       .filter(function (ev) { return (ev.type !== "wheel" || ev.ctrlKey || ev.metaKey) && !ev.button; })
       .on("zoom", function (ev) {
         transform = ev.transform;
         root.attr("transform", transform);
         updateLod();
         updateColHead();
+        updateZoomPct();
       });
     svg.call(zoom).on("dblclick.zoom", null);
     svg.node().addEventListener("wheel", function (ev) {
@@ -734,6 +749,9 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
       .on("mouseleave", function () { if (hoverState) onHover(null); });
     svg.on("click", function (ev) {
       if (ev.target === svg.node() || ev.target.closest(".bg")) clearPinned(true);
+    });
+    svg.on("dblclick", function (ev) {
+      if (ev.target === svg.node() || ev.target.closest(".bg")) { ev.preventDefault(); fitWhole(); }
     });
   }
   function onNodeClick(ev, n) {
@@ -1201,7 +1219,21 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     var box = $("km-svg").getBoundingClientRect();
     var k = Math.min(1.15, Math.max(0.3, (box.width - 16) / L.W));
     var ty = L.H * k < box.height ? (box.height - L.H * k) / 2 : 0;
-    svg.transition().duration(450).call(zoom.transform, d3.zoomIdentity.translate((box.width - k * L.W) / 2, ty).scale(k));
+    svg.transition().duration(450).ease(d3.easeCubicOut).call(zoom.transform, d3.zoomIdentity.translate((box.width - k * L.W) / 2, ty).scale(k));
+  }
+  /** zoom out to show the whole diagram at once */
+  function fitWhole() {
+    if (!L) return;
+    var box = $("km-svg").getBoundingClientRect(), pad = 48, top = 42;
+    var k = Math.min((box.width - pad) / L.W, (box.height - pad - top) / L.H);
+    k = Math.max(0.08, Math.min(k, 1.15));
+    var tx = (box.width - k * L.W) / 2;
+    var ty = (k * L.H < box.height - top) ? top + (box.height - top - k * L.H) / 2 : top;
+    svg.transition().duration(520).ease(d3.easeCubicInOut).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+  }
+  function updateZoomPct() {
+    var el = document.getElementById("km-zpct");
+    if (el) el.textContent = Math.round((transform.k || 1) * 100) + "%";
   }
   function setView(v) {
     view = v;
@@ -1722,9 +1754,10 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     $("km-cap-prev").onclick = function () { if (stepIdx > 0) { stepIdx--; showStep(); } };
     $("km-cap-next").onclick = function () { stepIdx = stepIdx < scenario.steps.length - 1 ? stepIdx + 1 : 0; showStep(); };
     $("km-cap-close").onclick = function () { closeScenario(); };
-    $("km-zin").onclick = function () { svg.transition().duration(250).call(zoom.scaleBy, 1.35); };
-    $("km-zout").onclick = function () { svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.35); };
-    $("km-zfit").onclick = fitAll;
+    $("km-zin").onclick = function () { svg.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1.4); };
+    $("km-zout").onclick = function () { svg.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1 / 1.4); };
+    $("km-zpct").onclick = function () { svg.transition().duration(260).ease(d3.easeCubicOut).call(zoom.scaleTo, 1); };
+    $("km-zfit").onclick = fitWhole;
     $("km-help-btn").onclick = function () { $("km-help").hidden = false; };
     $("km-help-close").onclick = function () { $("km-help").hidden = true; };
     $("km-help").onclick = function (ev) { if (ev.target === this) this.hidden = true; };
@@ -1734,6 +1767,9 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
       else if (ev.key === "Escape" && !typing) { $("km-help").hidden = true; clearPinned(true); }
       else if (scenario && !typing && ev.key === "ArrowRight") $("km-cap-next").click();
       else if (scenario && !typing && ev.key === "ArrowLeft") $("km-cap-prev").click();
+      else if (!typing && (ev.key === "+" || ev.key === "=")) { ev.preventDefault(); $("km-zin").click(); }
+      else if (!typing && (ev.key === "-" || ev.key === "_")) { ev.preventDefault(); $("km-zout").click(); }
+      else if (!typing && ev.key === "0") { ev.preventDefault(); fitWhole(); }
     });
     window.addEventListener("resize", function () { updateLod(); });
   }
