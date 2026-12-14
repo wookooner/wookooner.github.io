@@ -31,7 +31,7 @@
     registry: "setting", data: "variable", concept: "concept", mitigation: "mitigation", bugclass: "bugclass",
   };
 
-  var RINGS = ["user", "boundary", "kernel"];
+  var RINGS = ["user", "boundary", "exec", "kernel"];
 
   // Not declarations: these dtypes get a box of their own kind instead of a header.
   var NON_DECL = { concept: "concept", mitigation: "mitigation", bugclass: "bugclass" };

@@ -77,10 +77,11 @@ code, .mono { font-family: var(--mono); }
 /* ring zones (row bands grouped by ring) */
 .zone { stroke-width: 1; }
 .zone-user { fill: rgba(88,166,255,.05); stroke: rgba(88,166,255,.22); }
+.zone-exec { fill: rgba(126,231,201,.045); stroke: rgba(126,231,201,.22); }
 .zone-kernel { fill: rgba(255,123,114,.035); stroke: rgba(255,123,114,.20); }
 .zone-boundary { fill: rgba(227,179,65,.07); stroke: rgba(227,179,65,.30); }
 .zone-strip { font: 700 12px var(--mono); letter-spacing: .22em; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.zs-user { fill: rgba(88,166,255,.5); } .zs-kernel { fill: rgba(255,123,114,.5); } .zs-boundary { fill: rgba(227,179,65,.6); }
+.zs-user { fill: rgba(88,166,255,.5); } .zs-exec { fill: rgba(126,231,201,.6); } .zs-kernel { fill: rgba(255,123,114,.5); } .zs-boundary { fill: rgba(227,179,65,.6); }
 .row-band { fill: rgba(255,255,255,.012); stroke: var(--border); stroke-width: .5; }
 .row-band.boundary { fill: rgba(227,179,65,.04); }
 .lay-bg { fill: rgba(9,14,26,.55); }
@@ -220,6 +221,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--border2); color: var(--muted); white-space: nowrap; }
 .badge.ring-user { color: var(--user); border-color: rgba(88,166,255,.5); }
 .badge.ring-kernel { color: var(--kernel); border-color: rgba(255,123,114,.5); }
+.badge.ring-exec { color: #7ee7c9; border-color: rgba(126,231,201,.5); }
 .badge.ring-boundary { color: var(--boundary); border-color: rgba(227,179,65,.5); }
 .badge.ok { color: #3fb950; border-color: rgba(63,185,80,.5); }
 .km-detail .summary { font-size: 14px; color: var(--hl); margin: 0 0 8px; }
@@ -476,8 +478,8 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
   // rows = system structure / stage (model.layers), columns = where it is declared (model.columns)
   var PAD = 16, STRIP = 30, HEADW = 240, GAP = 12, ROWGAP = 14, RINGGAP = 24, CPAD = 10, TOP = 44;
   var ROW_H = 18, SUB_H = 18, NODEGAP = 3, MAX_ROWS = 18, LAY_HEAD = 46, ROW_FS = 11;
-  var RING_LABEL = { user: "User · Ring 3", kernel: "Kernel · Ring 0", boundary: "syscall 경계" };
-  var RING_STRIP = { user: "USER · RING 3", boundary: "SYSCALL", kernel: "KERNEL · RING 0" };
+  var RING_LABEL = { user: "User · Ring 3", exec: "Executive · 실행부", kernel: "Kernel · Ring 0", boundary: "syscall 경계" };
+  var RING_STRIP = { user: "USER · RING 3", boundary: "SYSCALL", exec: "EXECUTIVE · 실행부", kernel: "KERNEL · RING 0" };
   var SECTIONS = [["struct", "구조체"], ["function", "함수"], ["data", "타입 · 상수 · 변수"], ["registry", "레지스트리"],
     ["concept", "개념"], ["mitigation", "보호 기법"], ["bugclass", "취약점"]];
 
