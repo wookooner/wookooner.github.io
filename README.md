@@ -9,6 +9,7 @@
 - `_tabs/`: About, Categories, Tags, Archives, 용어집 탭
 - `assets/`: 글에서 사용하는 이미지와 프런트엔드 자산
 - `_config.yml`: 사이트 메타데이터와 Chirpy 설정
+- `kernel-map.html`, `_data/kernel_map.yml`: Windows 커널 맵 뷰어 ([설명](docs/kernel-map/README.md))
 
 ## 기록 원칙
 
