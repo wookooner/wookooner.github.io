@@ -78,6 +78,7 @@ code, .mono { font-family: var(--mono); }
 .group-label { font-family: var(--sans); font-weight: 600; font-size: var(--gfs, 15px); fill: var(--muted); opacity: .55; text-anchor: middle; pointer-events: none; letter-spacing: .04em; }
 
 /* edges */
+.edges, .edge-labels { pointer-events: none; }
 .edge { fill: none; stroke: #33415f; stroke-width: .8; opacity: .45; }
 .edge.flow { stroke: #6b7fa8; stroke-width: 1.5; opacity: .75; marker-end: url(#arrow); }
 .edge.member { stroke: #6e5f2e; stroke-dasharray: 3 3; opacity: .6; }
@@ -93,13 +94,47 @@ code, .mono { font-family: var(--mono); }
 .node.imp text { font-weight: 700; font-size: var(--ifs, 13px); fill: var(--hl); }
 .node.anchor circle { stroke-width: 2.5; }
 .node.custom circle { stroke-dasharray: 3 2; }
-.lod-0 .node:not(.imp):not(.hl) text, .lod-1 .node.minor:not(.hl) text { display: none; }
+.lod-0 .node:not(.imp):not(.hl) text { display: none; }
+.node.mod text { font-size: var(--mfs, 11px); }
+
+/* declaration boxes */
+.box { cursor: grab; }
+.box-bg { fill: rgba(14,21,38,.94); stroke: color-mix(in srgb, var(--tc) 38%, var(--border2)); stroke-width: 1; }
+.box-head { fill-opacity: .13; pointer-events: none; }
+.box-stripe { fill: var(--tc); pointer-events: none; }
+.box-title { font: 700 12px var(--mono); fill: color-mix(in srgb, var(--tc) 70%, #fff); pointer-events: none; }
+.box-sub { font: 10.5px var(--sans); fill: var(--muted); pointer-events: none; }
+.box-count { font: 10.5px var(--mono); fill: var(--dim); text-anchor: end; pointer-events: none; }
+.box-big { display: none; font-family: var(--mono); font-weight: 700; font-size: var(--bfs, 14px); fill: color-mix(in srgb, var(--tc) 75%, #fff);
+  text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
+.box:hover .box-bg { stroke: var(--tc); }
+.box.sel .box-bg { stroke: var(--tc); stroke-width: 2.5; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tc) 50%, transparent)); }
+.sec { font: 600 9.5px var(--sans); fill: var(--dim); letter-spacing: .08em; pointer-events: none; }
+.row { cursor: pointer; }
+.row-hit { fill: transparent; }
+.row:hover .row-hit { fill: rgba(122,162,255,.10); }
+.row circle { stroke-width: 1; }
+.row text { font: 11px var(--mono); fill: var(--text); pointer-events: none; }
+.row.minor text { fill: #a9b5cf; }
+.row.custom circle { stroke-dasharray: 2 1.5; stroke-width: 1.5; }
+.row.hl text { fill: var(--hl); }
+.row.primary text { fill: #fff; font-weight: 700; }
+.row.primary circle { stroke: #fff; stroke-width: 2; }
+.lod-0 .box-big { display: block; }
+.lod-0 .box-title, .lod-0 .box-sub, .lod-0 .box-count, .lod-0 .sec, .lod-0 .row:not(.hl) text { display: none; }
+.lod-0 .row.hl text { font-size: var(--rfs, 11px); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.lod-0 .row circle { r: 5.5px; }
+.focus.lod-0 .box.hl .box-big { opacity: .3; }
+.edge.link:not(.hl), .edge.member:not(.hl), .edge.inbox:not(.flow) { display: none; }
 
 /* highlight */
 .focus .node:not(.hl) { opacity: .13; }
 .focus .node.trail:not(.hl) { opacity: .45; }
 .focus .edge:not(.hl) { opacity: .05; }
 .focus .group-label { opacity: .2; }
+.focus .box:not(.hl) { opacity: .2; }
+.focus .box.hl .row:not(.hl):not(.trail) { opacity: .3; }
+.focus .box.hl .row.trail:not(.hl) { opacity: .6; }
 .edge.hl { stroke: var(--hl); stroke-width: 2; opacity: 1; marker-end: url(#arrow-hl); }
 .edge.hl.link { stroke: #9fb3d9; stroke-width: 1.3; }
 .edge.hl.member { stroke: #e3b341; }
@@ -108,7 +143,7 @@ code, .mono { font-family: var(--mono); }
 
 /* overlays in the graph */
 .km-legend { position: absolute; left: 10px; bottom: 52px; background: rgba(17,26,46,.92); border: 1px solid var(--border);
-  border-radius: 8px; padding: 8px; font-size: 12px; backdrop-filter: blur(4px); max-width: 190px; }
+  border-radius: 8px; padding: 8px; font-size: 12px; backdrop-filter: blur(4px); max-width: 230px; max-height: calc(100% - 70px); overflow: auto; }
 .km-legend h3 { margin: 0; font: 600 11px var(--mono); color: var(--muted); letter-spacing: .08em; }
 .km-legend h3 button { all: unset; cursor: pointer; display: flex; gap: 6px; width: 100%; }
 .km-legend.closed #km-legend-items, .km-legend.closed .hint { display: none; }
@@ -118,6 +153,13 @@ code, .mono { font-family: var(--mono); }
 .km-legend button:hover { background: var(--panel2); }
 .km-legend button[aria-pressed="false"] { opacity: .35; }
 .km-legend .n { margin-left: auto; color: var(--muted); font: 11px var(--mono); }
+.km-legend .lg-sec { margin: 6px 4px 2px; font: 600 10px var(--mono); color: var(--dim); letter-spacing: .08em; }
+.km-legend .lg-sec:first-child { margin-top: 0; }
+.km-legend summary.lg-sec { cursor: pointer; list-style: none; }
+.km-legend summary.lg-sec::after { content: " ▸"; }
+.km-legend details[open] summary.lg-sec::after { content: " ▾"; }
+.dot.sq { border-radius: 2px; }
+.badge.decl { color: var(--tc); border-color: var(--tc); cursor: pointer; }
 .km-legend .hint { margin: 6px 2px 0; color: var(--dim); font-size: 11px; line-height: 1.4; }
 
 .km-zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
@@ -263,8 +305,8 @@ code, .mono { font-family: var(--mono); }
   <section class="km-graph" aria-label="유저/커널 모드 그래프">
     <svg id="km-svg" role="img" aria-label="Windows 유저 모드와 커널 모드 구성요소 그래프"></svg>
     <div class="km-loading" id="km-loading">데이터 불러오는 중…</div>
-    <div class="km-legend" id="km-legend"><h3><button type="button" id="km-legend-toggle" aria-expanded="true">NODE TYPE <span style="margin-left:auto">▾</span></button></h3><div id="km-legend-items"></div>
-      <p class="hint">클릭: 고정·상세 · 더블클릭: 이웃 펼치기 · 드래그: 이동</p></div>
+    <div class="km-legend" id="km-legend"><h3><button type="button" id="km-legend-toggle" aria-expanded="true">LEGEND <span style="margin-left:auto">▾</span></button></h3><div id="km-legend-items"></div>
+      <p class="hint">상자 = 선언된 곳(헤더) × 소속 구성요소. 행 클릭: 상세 · 더블클릭: 이웃 펼치기 · 상자 머리 클릭: 상자 전체 · 드래그: 이동(상자는 고정)</p></div>
     <div class="km-caption" id="km-caption" hidden>
       <div class="head"><span class="t" id="km-cap-title"></span><span id="km-cap-count"></span>
         <button type="button" class="km-btn" id="km-cap-close" aria-label="시나리오 닫기">✕</button></div>
@@ -286,7 +328,8 @@ code, .mono { font-family: var(--mono); }
         <label>타입<select name="type" id="km-add-type"></select></label>
         <label>영역<select name="ring"><option value="kernel">Kernel (Ring 0)</option><option value="user">User (Ring 3)</option></select></label>
         <label class="wide">소속 모듈·구성요소 (클러스터)<input name="cluster" list="km-dl-clusters" placeholder="예: afd.sys"></label>
-        <label class="wide">메모리 영역<select name="memory" id="km-add-mem"><option value="">(없음)</option></select></label>
+        <label>메모리 영역<select name="memory" id="km-add-mem"><option value="">(없음)</option></select></label>
+        <label>선언 출처 (상자)<select name="decl" id="km-add-decl"></select></label>
         <label class="full">요약<input name="summary" placeholder="한 줄 설명"></label>
         <fieldset><legend>연결 (선택)</legend>
           <label>방향<select name="dir"><option value="out">이 노드 →</option><option value="in">→ 이 노드</option></select></label>
@@ -315,14 +358,16 @@ code, .mono { font-family: var(--mono); }
     <h2>Kernel Map 사용법</h2>
     <ul>
       <li><b>검색</b> <kbd>/</kbd>: 이름·별칭·한글·설명으로 찾고 <kbd>Enter</kbd> → 그래프에 이웃과 함께 펼쳐지고 상세가 열린다.</li>
-      <li><b>호버</b>: 버블 확대 + 직접 연결된 노드·화살표·관계 라벨만 강조, 오른쪽 메모리 영역이 빛난다.</li>
+      <li><b>버블 vs 상자</b>: 모듈·드라이버·커널 구성요소는 버블. 함수·구조체·타입·상수는 <b>선언된 곳</b>(wdm.h, ntifs.h, Win32 API, Native API, 비공개 내부, …)별 상자에 행으로 모이고, 상자는 소속 구성요소 옆에 놓인다. 구조체 필드는 구조체 밑에 들여쓴다.</li>
+      <li><b>호버</b>: 직접 연결된 행·버블·화살표·관계 라벨만 강조, 오른쪽 메모리 영역이 빛난다. 노트 링크·필드 연결은 강조할 때만 그린다.</li>
       <li><b>클릭</b>: 강조 고정 + 상세(정의·본문·연결). 빈 곳 클릭 또는 <kbd>Esc</kbd>로 해제. <b>더블클릭</b>: 이웃 펼치기.</li>
       <li><b>메모리 블록 클릭</b>: 그 영역에 할당되는 노드만 강조(안 보이던 노드는 추가). 슬롯 클릭: 해당 노드로 이동.</li>
       <li><b>시나리오</b>: IOCTL 한 건, 레지스트리 열기, 드라이버 로드, DPC를 단계별로 따라간다 (<kbd>←</kbd> <kbd>→</kbd>).</li>
-      <li><b>핵심 / 전체</b>: 핵심은 흐름·메모리 맵에 등장하는 노드만, 전체는 용어집 노트 전부. 범례 클릭으로 타입별 숨김.</li>
+      <li><b>핵심 / 전체</b>: 핵심은 흐름·메모리 맵에 등장하는 노드만, 전체는 용어집 노트 전부. 범례에서 선언 출처(WDK/SDK/비공개 …)나 타입별로 숨김.</li>
+      <li><b>상자 머리 클릭</b>: 그 상자의 항목 전부(숨은 것 포함)와 같은 출처의 다른 상자 목록. 상자를 끌면 그 자리에 고정되고, <i>초기화</i>로 풀린다.</li>
       <li><b>추가</b>: 왼쪽 아래 폼. 브라우저에만 저장되며, 상세의 <i>노트로 복사</i>로 _glossary 노트를 만들면 영구 반영된다.</li>
     </ul>
-    <p class="addr">데이터: _glossary/ 노트 (내용) + _data/kernel_map.yml (배치·메모리·흐름·시나리오). 노트 frontmatter의 ring / module / memory / edges가 있으면 그것이 우선.</p>
+    <p class="addr">데이터: _glossary/ 노트 (내용) + _data/kernel_map.yml (배치·메모리·흐름·시나리오). 노트 frontmatter의 ring / module / memory / edges / decl이 있으면 그것이 우선. 선언 출처는 defined_in에 헤더 이름(wdm.h 등)을 적으면 자동 분류.</p>
     <button type="button" class="km-btn" id="km-help-close">닫기</button>
   </div>
 </div>
@@ -342,26 +387,31 @@ code, .mono { font-family: var(--mono); }
   }
   var DT = M.DTYPES;
   var STORE = "kernel-map.additions.v1";
-  // world coordinates (zoomed/panned as a whole)
+  // world coordinates (zoomed/panned as a whole); zones grow with the content (setZones)
   var W = 2000, PAD = 60;
   var Z = { user: { y0: 0, h: 360 }, boundary: { y: 410 }, kernel: { y0: 460, h: 1160 } };
   var H = Z.kernel.y0 + Z.kernel.h;
   var RING_LABEL = { user: "User · Ring 3", kernel: "Kernel · Ring 0", boundary: "syscall 경계" };
+  // declaration boxes: header + one row per function/struct/type
+  var ROW_H = 17, HEAD_H = 38, SEC_H = 15, MAX_ROWS = 18, ROW_FS = 11;
+  var SECTIONS = [["struct", "구조체"], ["function", "함수"], ["data", "타입 · 상수 · 변수"], ["registry", "레지스트리"],
+    ["concept", "개념"], ["mitigation", "보호 기법"], ["bugclass", "취약점"]];
 
   var $ = function (id) { return document.getElementById(id); };
   var data = null, model = null, adj = {};
   var additions = loadAdditions();
   var visible = new Set();
   var view = "core";
-  var hiddenTypes = {};
+  var hiddenTypes = {}, hiddenTiers = {}, typesOpen = false;
   var selected = null;       // node id
-  var pinned = null;         // { nodes:Set, edges:Set, regions:[], primary, trail:Set, slotNodes:Set }
+  var pinned = null;         // { nodes:Set, edges:Set, regions:[], primary, trail:Set, slotNodes:Set, box }
   var hoverState = null;
   var scenario = null, stepIdx = 0;
   var regionFocus = null;
-  var svg, root, gNodes, gEdges, gLabels, gGroups, zoom, sim;
+  var svg, root, gZones, gNodes, gEdges, gLabels, gGroups, gBoxes, zoom, sim;
   var transform = d3.zoomIdentity;
-  var nodeSel = null, edgeSel = null, simEdges = [];
+  var nodeSel = null, rowSel = null, boxSel = null, edgeSel = null, simEdges = [];
+  var boxState = {};         // box id → container { isBox, box, w, h, rows, x, y, fx, fy }
   var lastClick = { id: null, t: 0 };
 
   function loadAdditions() {
@@ -385,6 +435,46 @@ code, .mono { font-family: var(--mono); }
     t.textContent = msg; t.classList.add("on");
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("on"); }, 2200);
   }
+  /** rough text width: monospace/latin ≈ .61em, Hangul/CJK ≈ 1em */
+  function tw(s, px) {
+    s = String(s); var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) < 0x2e80 ? 0.61 : 1.0;
+    return w * px;
+  }
+  /** real rendered width with the page's fonts (falls back to the estimate) */
+  var measureCache = {}, measureEls = null;
+  function textW(str, kind) {
+    var key = kind + "\u0000" + str;
+    if (measureCache[key] != null) return measureCache[key];
+    if (!measureEls) {
+      var ns = "http://www.w3.org/2000/svg", m = document.createElementNS(ns, "svg");
+      m.setAttribute("aria-hidden", "true");
+      m.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden";
+      m.innerHTML = '<g class="row"><text data-k="row"></text></g><text class="box-title" data-k="title"></text><text class="box-sub" data-k="sub"></text>' +
+        '<text class="box-count" data-k="count"></text>';
+      document.body.appendChild(m);
+      measureEls = {};
+      m.querySelectorAll("text").forEach(function (t) { measureEls[t.getAttribute("data-k")] = t; });
+    }
+    var el = measureEls[kind], w = 0;
+    try { el.textContent = str; w = el.getComputedTextLength(); } catch (e) { w = 0; }
+    if (!w) w = tw(str, kind === "row" ? ROW_FS : kind === "title" ? 12 : 10.5);
+    return (measureCache[key] = w);
+  }
+  /** stable pseudo-random in [-0.5, 0.5) per id (same layout on every reload) */
+  function jitter(id, salt) {
+    var h = 2166136261, s = id + "#" + salt;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 10000) / 10000 - 0.5;
+  }
+  function srcOf(n) { return n && n.decl ? model.sources[n.decl] : null; }
+  function tierOf(n) { var s = srcOf(n); return s ? s.tier : null; }
+  function tierColor(t) { return (model.tiers[t] || {}).color || "#6e7681"; }
+  function clusterLabel(c) {
+    if (!c) return "";
+    if (model.groups[c]) return model.groups[c].label;
+    return model.byId[c] ? model.byId[c].title : c;
+  }
 
   // ── geometry ────────────────────────────────────────────────────────────
   function anchorXY(a) {
@@ -400,6 +490,11 @@ code, .mono { font-family: var(--mono); }
     var base = DT[n.dtype] ? DT[n.dtype].r : 7;
     if (n.anchor) base += 4;
     return base + Math.min(6, Math.sqrt(n.degree || 0) * 0.9);
+  }
+  function half(c) {
+    if (c.isBox) return { w: c.w / 2, h: c.h / 2 };
+    var r = c.r || 8;
+    return { w: Math.max(r, c.lw || 0), h: r + 18 };
   }
   function target(n) {
     if (n.anchor) return anchorXY(n.anchor);
@@ -417,11 +512,45 @@ code, .mono { font-family: var(--mono); }
     return inZone ? t : { x: t.x, y: zc.y };
   }
   function clampNode(n) {
-    var r = n.r || 8;
-    if (n.ring === "boundary") { n.y = Z.boundary.y; }
-    else if (n.ring === "user") n.y = Math.max(Z.user.y0 + r + 4, Math.min(Z.user.y0 + Z.user.h - r - 4, n.y));
-    else n.y = Math.max(Z.kernel.y0 + r + 4, Math.min(Z.kernel.y0 + Z.kernel.h - r - 4, n.y));
-    n.x = Math.max(r + 4, Math.min(W - r - 4, n.x));
+    var hx = half(n), pad = 4;
+    if (n.ring === "boundary" && !n.isBox) { n.y = Z.boundary.y; }
+    else if (n.ring === "user") n.y = Math.max(Z.user.y0 + hx.h + pad, Math.min(Z.user.y0 + Z.user.h - hx.h - pad, n.y));
+    else n.y = Math.max(Z.kernel.y0 + hx.h + pad, Math.min(Z.kernel.y0 + Z.kernel.h - hx.h - pad, n.y));
+    n.x = Math.max(hx.w + pad, Math.min(W - hx.w - pad, n.x));
+  }
+  /** resize the zones and carry every position along proportionally */
+  function setZones(w, uh, kh) {
+    var oW = W, oZ = { user: Z.user, boundary: Z.boundary, kernel: Z.kernel };
+    W = w; Z = { user: { y0: 0, h: uh }, boundary: { y: uh + 50 }, kernel: { y0: uh + 100, h: kh } };
+    H = Z.kernel.y0 + Z.kernel.h;
+    function mapY(y) {
+      if (y == null) return y;
+      if (y < oZ.boundary.y - 20) return Z.user.y0 + (y - oZ.user.y0) / oZ.user.h * Z.user.h;
+      if (y > oZ.boundary.y + 20) return Z.kernel.y0 + (y - oZ.kernel.y0) / oZ.kernel.h * Z.kernel.h;
+      return Z.boundary.y;
+    }
+    function remap(o) {
+      if (o.x != null) { o.x = o.x * W / oW; o.y = mapY(o.y); }
+      if (o.fx != null) { o.fx = o.fx * W / oW; o.fy = mapY(o.fy); }
+    }
+    model.nodes.forEach(function (n) { if (!n.box) remap(n); });
+    Object.keys(boxState).forEach(function (k) { remap(boxState[k]); });
+    drawZones();
+  }
+  function drawZones() {
+    gZones.selectAll("*").remove();
+    var zones = gZones;
+    zones.append("rect").attr("class", "zone-rect zone-user").attr("x", 0).attr("y", Z.user.y0).attr("width", W).attr("height", Z.user.h).attr("rx", 18);
+    zones.append("rect").attr("class", "zone-rect zone-kernel").attr("x", 0).attr("y", Z.kernel.y0).attr("width", W).attr("height", Z.kernel.h).attr("rx", 18);
+    zones.append("rect").attr("class", "boundary-band").attr("x", 0).attr("y", Z.user.y0 + Z.user.h).attr("width", W)
+      .attr("height", Z.kernel.y0 - Z.user.y0 - Z.user.h);
+    zones.append("line").attr("class", "boundary-line").attr("x1", 0).attr("x2", W).attr("y1", Z.boundary.y).attr("y2", Z.boundary.y);
+    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.user.y0 + 40).attr("fill", "#58a6ff").text("USER MODE · RING 3");
+    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.user.y0 + 62).text("프로세스별 가상 주소 공간 · Win32 API → ntdll 스텁");
+    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.kernel.y0 + 40).attr("fill", "#ff7b72").text("KERNEL MODE · RING 0");
+    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.kernel.y0 + 62).text("모든 프로세스가 공유하는 시스템 주소 공간 · ntoskrnl.exe + 드라이버");
+    zones.append("text").attr("class", "boundary-text").attr("x", W - 24).attr("y", Z.boundary.y - 10).attr("text-anchor", "end")
+      .text("SYSCALL ↓  /  SYSRET ↑   ·   PreviousMode = UserMode 기록");
   }
 
   // ── model ───────────────────────────────────────────────────────────────
@@ -437,6 +566,7 @@ code, .mono { font-family: var(--mono); }
     });
     model.nodes.forEach(function (n) {
       n.r = radius(n);
+      n.lw = tw(n.title, 11) / 2 + 2;
       var o = old && old.byId[n.id];
       if (o && o.x != null) { n.x = o.x; n.y = o.y; n.vx = 0; n.vy = 0; if (o.fx != null && n.anchor) { n.fx = o.fx; n.fy = o.fy; } }
     });
@@ -461,10 +591,10 @@ code, .mono { font-family: var(--mono); }
     renderScenarioOptions();
   }
   function seedPosition(n) {
-    if (n.x != null) return;
+    if (n.x != null || n.box) return;
     var t = target(n) || zoneCenter(n.ring === "user" ? "user" : "kernel");
-    n.x = t.x + (Math.random() - 0.5) * 120;
-    n.y = t.y + (Math.random() - 0.5) * 120;
+    n.x = t.x + jitter(n.id, "x") * 120;
+    n.y = t.y + jitter(n.id, "y") * 120;
     clampNode(n);
   }
   function showNodes(ids) {
@@ -472,12 +602,14 @@ code, .mono { font-family: var(--mono); }
     ids.forEach(function (id) {
       if (!model.byId[id] || visible.has(id)) return;
       var n = model.byId[id];
-      if (n.x == null || !isFinite(n.x)) {
+      if (!n.box && (n.x == null || !isFinite(n.x))) {
         var near = adj[id].map(function (a) { return model.byId[a.other]; }).filter(function (m) { return visible.has(m.id) && m.x != null; })[0];
-        if (near) { n.x = near.x + (Math.random() - 0.5) * 60; n.y = near.y + (Math.random() - 0.5) * 60; clampNode(n); }
+        if (near) { n.x = near.x + jitter(id, "x") * 60; n.y = near.y + jitter(id, "y") * 60; clampNode(n); }
         else seedPosition(n);
       }
-      if (hiddenTypes[n.dtype]) { hiddenTypes[n.dtype] = false; }
+      if (hiddenTypes[n.dtype]) hiddenTypes[n.dtype] = false;
+      var t = tierOf(n);
+      if (t && hiddenTiers[t]) hiddenTiers[t] = false;
       visible.add(id); added++;
     });
     return added;
@@ -485,7 +617,103 @@ code, .mono { font-family: var(--mono); }
   function neighborIds(id, limit) {
     return adj[id].map(function (a) { return a.other; }).slice(0, limit || 1e9);
   }
-  function isShown(n) { return visible.has(n.id) && !hiddenTypes[n.dtype]; }
+  function isShown(n) {
+    if (!visible.has(n.id) || hiddenTypes[n.dtype]) return false;
+    var t = tierOf(n);
+    return !(t && hiddenTiers[t]);
+  }
+  function containerOf(n) { return n.box ? boxState[n.box] : n; }
+
+  // ── declaration boxes ───────────────────────────────────────────────────
+  function sectionOf(n) { return n.dtype === "field" ? "struct" : n.dtype; }
+  /** rows of one box: section labels, then entries; fields indented under their struct */
+  function layoutBox(c) {
+    var members = c.box.members.map(function (id) { return model.byId[id]; }).filter(isShown);
+    var inBox = new Set(members.map(function (n) { return n.id; }));
+    var kids = {};
+    members.forEach(function (n) {
+      if (n.parent && inBox.has(n.parent)) (kids[n.parent] = kids[n.parent] || []).push(n);
+    });
+    var byTitle = function (a, b) { return a.title.localeCompare(b.title); };
+    var secs = {};
+    members.forEach(function (n) {
+      if (n.parent && inBox.has(n.parent)) return;
+      (secs[sectionOf(n)] = secs[sectionOf(n)] || []).push(n);
+    });
+    var used = SECTIONS.filter(function (s) { return secs[s[0]]; });
+    Object.keys(secs).forEach(function (k) { if (!SECTIONS.some(function (s) { return s[0] === k; })) used.push([k, (DT[k] || {}).label || k]); });
+    var rows = [];
+    function push(n, depth) {
+      var label = n.title;
+      var p = n.parent && model.byId[n.parent];
+      if (depth && p && label.indexOf(p.title + ".") === 0) label = "." + label.slice(p.title.length + 1);
+      rows.push({ node: n, depth: depth, label: label });
+      (kids[n.id] || []).sort(byTitle).forEach(function (k) { push(k, depth + 1); });
+    }
+    used.forEach(function (s) {
+      if (used.length > 1) rows.push({ sec: s[1] });
+      secs[s[0]].sort(byTitle).forEach(function (n) { push(n, 0); });
+    });
+    var colW = 0;
+    rows.forEach(function (r) { if (r.node) colW = Math.max(colW, 16 + r.depth * 12 + textW(r.label, "row")); });
+    colW = Math.max(110, colW + 14);
+    var ncol = rows.length > MAX_ROWS ? Math.ceil(rows.length / MAX_ROWS) : 1;
+    var per = Math.ceil(rows.length / ncol);
+    var col = 0, y = 0, cnt = 0, maxY = 0;
+    rows.forEach(function (r, i) {
+      var lastInCol = cnt >= per || (r.sec && cnt >= per - 1);
+      if (lastInCol && col < ncol - 1 && i > 0) { col++; y = 0; cnt = 0; }
+      var h = r.sec ? SEC_H : ROW_H;
+      r.x = 12 + col * colW + (r.depth || 0) * 12;
+      r.y = HEAD_H + y + h / 2 + (r.sec ? 2 : 0);
+      y += h; cnt++; maxY = Math.max(maxY, y);
+    });
+    c.rows = rows;
+    c.count = members.length;
+    c.total = c.box.members.length;
+    c.src = model.sources[c.box.source];
+    c.tier = c.src.tier;
+    c.sub = (clusterLabel(c.box.cluster) || "소속 없음") + (c.box.ring === "user" ? " · 유저 모드" : "");
+    var countText = String(c.total) + " / " + c.total;
+    var headW = Math.max(textW(c.src.label, "title") + textW(countText, "count") + 34, textW("◎ " + c.sub, "sub") + 26);
+    c.w = Math.ceil(Math.max(headW, ncol * colW + 12));
+    c.h = Math.ceil(HEAD_H + maxY + 10);
+  }
+  function placeMembers(c) {
+    var x0 = c.x - c.w / 2, y0 = c.y - c.h / 2;
+    c.rows.forEach(function (r) { if (r.node) { r.node.x = x0 + r.x; r.node.y = y0 + r.y; } });
+  }
+  function buildContainers() {
+    var list = [];
+    model.nodes.forEach(function (n) { if (!n.box && isShown(n)) list.push(n); });
+    Object.keys(model.boxes).forEach(function (id) {
+      var b = model.boxes[id];
+      var c = boxState[id] || (boxState[id] = { id: id, isBox: true });
+      c.box = b; c.ring = b.ring === "user" ? "user" : "kernel"; c.cluster = b.cluster;
+      layoutBox(c);
+      if (!c.count) return;
+      if (c.x == null) {
+        var t = target(c) || zoneCenter(c.ring);
+        c.x = t.x + jitter(id, "x") * 260; c.y = t.y + jitter(id, "y") * 200;
+      }
+      clampNode(c);
+      list.push(c);
+    });
+    return list;
+  }
+  /** grow the world so the boxes fit (area-based), shrink back when they disappear */
+  function fitZones(list) {
+    var area = { user: 0, kernel: 0 };
+    list.forEach(function (c) {
+      var h = half(c), a = (2 * h.w + 40) * (2 * h.h + 40);
+      area[c.ring === "user" ? "user" : "kernel"] += a;
+    });
+    var s = Math.max(1, Math.sqrt(area.kernel * 2.2 / (2000 * 1160)));
+    var w = Math.round(2000 * s), kh = Math.round(1160 * s);
+    var tallestUser = d3.max(list.filter(function (c) { return c.ring === "user"; }), function (c) { return 2 * half(c).h; }) || 0;
+    var uh = Math.round(Math.max(360, area.user * 2.4 / w + 120, tallestUser + 140));
+    if (Math.abs(w - W) / W > 0.04 || Math.abs(uh - Z.user.h) > 20 || Math.abs(kh - Z.kernel.h) / Z.kernel.h > 0.04) setZones(w, uh, kh);
+  }
 
   // ── drawing ─────────────────────────────────────────────────────────────
   function setupSvg() {
@@ -497,30 +725,21 @@ code, .mono { font-family: var(--mono); }
         .append("path").attr("d", "M0,-4.5L10,0L0,4.5Z").attr("fill", m[1]);
     });
     root = svg.append("g").attr("class", "world");
-    var zones = root.append("g").attr("class", "zones");
-    zones.append("rect").attr("class", "zone-rect zone-user").attr("x", 0).attr("y", Z.user.y0).attr("width", W).attr("height", Z.user.h).attr("rx", 18);
-    zones.append("rect").attr("class", "zone-rect zone-kernel").attr("x", 0).attr("y", Z.kernel.y0).attr("width", W).attr("height", Z.kernel.h).attr("rx", 18);
-    zones.append("rect").attr("class", "boundary-band").attr("x", 0).attr("y", Z.user.y0 + Z.user.h).attr("width", W)
-      .attr("height", Z.kernel.y0 - Z.user.y0 - Z.user.h);
-    zones.append("line").attr("class", "boundary-line").attr("x1", 0).attr("x2", W).attr("y1", Z.boundary.y).attr("y2", Z.boundary.y);
-    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.user.y0 + 40).attr("fill", "#58a6ff").text("USER MODE · RING 3");
-    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.user.y0 + 62).text("프로세스별 가상 주소 공간 · Win32 API → ntdll 스텁");
-    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.kernel.y0 + 40).attr("fill", "#ff7b72").text("KERNEL MODE · RING 0");
-    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.kernel.y0 + 62).text("모든 프로세스가 공유하는 시스템 주소 공간 · ntoskrnl.exe + 드라이버");
-    zones.append("text").attr("class", "boundary-text").attr("x", W - 24).attr("y", Z.boundary.y - 10).attr("text-anchor", "end")
-      .text("SYSCALL ↓  /  SYSRET ↑   ·   PreviousMode = UserMode 기록");
+    gZones = root.append("g").attr("class", "zones");
+    drawZones();
     gGroups = root.append("g").attr("class", "groups");
+    gBoxes = root.append("g").attr("class", "boxes");
     gEdges = root.append("g").attr("class", "edges");
     gLabels = root.append("g").attr("class", "edge-labels");
     gNodes = root.append("g").attr("class", "nodes");
 
-    zoom = d3.zoom().scaleExtent([0.15, 5]).on("zoom", function (ev) {
+    zoom = d3.zoom().scaleExtent([0.08, 5]).on("zoom", function (ev) {
       transform = ev.transform;
       root.attr("transform", transform);
       updateLod();
     });
     svg.call(zoom).on("dblclick.zoom", null);
-    svg.on("mousemove", function (ev) { if (hoverState && !ev.target.closest("g.node")) onHover(null); })
+    svg.on("mousemove", function (ev) { if (hoverState && !ev.target.closest("g.node, g.row")) onHover(null); })
       .on("mouseleave", function () { if (hoverState) onHover(null); });
     svg.on("click", function (ev) {
       if (ev.target === svg.node() || ev.target.closest(".zones")) clearPinned(true);
@@ -528,19 +747,79 @@ code, .mono { font-family: var(--mono); }
 
     sim = d3.forceSimulation()
       .force("link", d3.forceLink().id(function (d) { return d.id; })
-        .distance(function (l) { return l.e.type === "flow" ? 105 : l.e.type === "member" ? 40 : 120; })
-        .strength(function (l) { return l.e.type === "flow" ? 0.18 : l.e.type === "member" ? 0.4 : 0.01; }))
-      .force("charge", d3.forceManyBody().strength(function (d) { return d.anchor ? -420 : view === "core" ? -160 : -70; }).distanceMax(360))
-      .force("collide", d3.forceCollide().radius(function (d) { return d.r + (view === "core" ? 16 : 6); }).iterations(2))
+        .distance(function (l) { return l.d; }).strength(function (l) { return l.s; }))
+      .force("charge", d3.forceManyBody().strength(function (c) { return c.anchor ? -360 : c.isBox ? -180 : -120; }).distanceMax(520))
+      .force("rect", function () { rectCollide(0.5); rectCollide(0.5); rectCollide(0.5); })
       .force("cluster", clusterForce)
-      .alphaDecay(0.028)
-      .on("tick", ticked);
+      .alphaDecay(0.03)
+      .velocityDecay(0.45)
+      .on("tick", ticked)
+      .on("end", function () { repairOverlaps(); ticked(); });
+  }
+  /** after the forces settle: move any box that still overlaps to the nearest free spot (spiral search).
+   *  Pinned boxes and bubbles stay; larger boxes are placed first. */
+  function repairOverlaps() {
+    var m = 12, cs = sim.nodes();
+    var placed = cs.filter(function (c) { return !c.isBox || c.fx != null; });
+    var todo = cs.filter(function (c) { return c.isBox && c.fx == null; })
+      .sort(function (a, b) { return b.w * b.h - a.w * a.h; });
+    function hits(c, x, y) {
+      var hc = half(c);
+      for (var i = 0; i < placed.length; i++) {
+        var o = placed[i];
+        if ((o.ring === "user") !== (c.ring === "user")) continue;
+        var ho = half(o);
+        if (Math.abs(o.x - x) < hc.w + ho.w + m && Math.abs(o.y - y) < hc.h + ho.h + m) return true;
+      }
+      return false;
+    }
+    todo.forEach(function (c) {
+      if (hits(c, c.x, c.y)) {
+        var best = null;
+        for (var r = 14; r < 1600 && !best; r += 14) {
+          var steps = Math.max(12, Math.round(r / 9));
+          for (var s = 0; s < steps; s++) {
+            var a = s / steps * Math.PI * 2;
+            var p = { x: c.x + Math.cos(a) * r * 1.4, y: c.y + Math.sin(a) * r, w: c.w, h: c.h, isBox: true, ring: c.ring };
+            clampNode(p);
+            if (!hits(c, p.x, p.y)) { best = p; break; }
+          }
+        }
+        if (best) { c.x = best.x; c.y = best.y; }
+      }
+      c.vx = 0; c.vy = 0;
+      placed.push(c);
+    });
+  }
+  /** axis-aligned collision between boxes and bubbles (bubbles as squares) */
+  function rectCollide(k, sideways) {
+    var cs = sim.nodes(), m = 16;
+    for (var i = 0; i < cs.length; i++) {
+      var a = cs[i], ha = half(a);
+      for (var j = i + 1; j < cs.length; j++) {
+        var b = cs[j];
+        if ((a.ring === "user") !== (b.ring === "user")) continue;
+        var hb = half(b), dx = b.x - a.x, dy = b.y - a.y;
+        var ox = ha.w + hb.w + m - Math.abs(dx), oy = ha.h + hb.h + m - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        var fa = a.fx != null ? 0 : 1, fb = b.fx != null ? 0 : 1;
+        if (!fa && !fb) continue;
+        var tot = fa + fb;
+        if (ox < oy || sideways) {
+          var sx = (dx < 0 ? -1 : 1) * ox * k;
+          a.x -= sx * fa / tot; b.x += sx * fb / tot;
+        } else {
+          var sy = (dy < 0 ? -1 : 1) * oy * k;
+          a.y -= sy * fa / tot; b.y += sy * fb / tot;
+        }
+      }
+    }
   }
   function clusterForce(alpha) {
     sim.nodes().forEach(function (n) {
       if (n.fx != null) return;
       var t = target(n);
-      var k = t ? (view === "core" ? 0.035 : 0.07) : 0.012;
+      var k = t ? (n.isBox ? 0.06 : 0.05) : 0.012;
       if (!t) t = zoneCenter(n.ring === "user" ? "user" : "kernel");
       n.vx += (t.x - n.x) * k * alpha;
       n.vy += (t.y - n.y) * k * alpha;
@@ -557,90 +836,185 @@ code, .mono { font-family: var(--mono); }
         return model.nodes.some(function (n) { return n.cluster === g.id && isShown(n); }) ? null : "none";
       });
   }
+  function onNodeClick(ev, n) {
+    // manual double-click: selecting re-renders/raises, which swallows native dblclick
+    ev.stopPropagation();
+    var now = Date.now();
+    if (lastClick.id === n.id && now - lastClick.t < 380) { lastClick = { id: null, t: 0 }; expand(n.id); return; }
+    lastClick = { id: n.id, t: now };
+    selectNode(n.id, false);
+  }
+  function nodeClass(n) {
+    return (n.source === "user" ? " custom" : "") + (n.dtype === "field" || n.dtype === "data" ? " minor" : "");
+  }
 
   function update(reheat) {
-    var shownNodes = model.nodes.filter(isShown);
-    var shownIds = new Set(shownNodes.map(function (n) { return n.id; }));
-    var shownEdges = model.edges.filter(function (e) { return shownIds.has(e.source) && shownIds.has(e.target); });
-    simEdges = shownEdges.map(function (e) { return { e: e, source: model.byId[e.source], target: model.byId[e.target] }; });
+    var containers = buildContainers();
+    fitZones(containers);
+    containers.forEach(function (c) { clampNode(c); if (c.isBox) placeMembers(c); });
+    var boxes = containers.filter(function (c) { return c.isBox; });
+    var bubbles = containers.filter(function (c) { return !c.isBox; });
 
+    var shownIds = new Set(model.nodes.filter(isShown).map(function (n) { return n.id; }));
+    var shownEdges = model.edges.filter(function (e) { return shownIds.has(e.source) && shownIds.has(e.target); });
+    simEdges = shownEdges.map(function (e) {
+      var s = model.byId[e.source], t = model.byId[e.target];
+      return { e: e, source: s, target: t, inbox: !!(s.box && s.box === t.box) };
+    });
+
+    // container links: flows between different containers pull them together a little
+    var agg = {};
+    simEdges.forEach(function (l) {
+      if (l.e.type !== "flow" && l.e.type !== "member") return;
+      var a = containerOf(l.source), b = containerOf(l.target);
+      if (!a || !b || a === b) return;
+      var k = a.id < b.id ? a.id + "|" + b.id : b.id + "|" + a.id;
+      if (!agg[k]) agg[k] = { source: a, target: b, n: 0 };
+      agg[k].n++;
+    });
+    var cLinks = Object.keys(agg).map(function (k) {
+      var l = agg[k], ha = half(l.source), hb = half(l.target);
+      l.d = Math.max(ha.w, ha.h) + Math.max(hb.w, hb.h) + 70;
+      l.s = Math.min(0.12, 0.03 * l.n);
+      return l;
+    });
+
+    // boxes
+    boxSel = gBoxes.selectAll("g.box").data(boxes, function (c) { return c.id; });
+    boxSel.exit().remove();
+    var be = boxSel.enter().append("g").attr("class", "box")
+      .on("click", function (ev, c) { ev.stopPropagation(); selectBox(c.id); })
+      .call(d3.drag().on("start", dragStart).on("drag", dragged).on("end", dragEnd));
+    be.append("rect").attr("class", "box-bg").attr("rx", 7);
+    be.append("rect").attr("class", "box-head");
+    be.append("rect").attr("class", "box-stripe").attr("width", 4).attr("rx", 2);
+    be.append("text").attr("class", "box-title").attr("x", 12).attr("y", 16);
+    be.append("text").attr("class", "box-count").attr("y", 16);
+    be.append("text").attr("class", "box-sub").attr("x", 12).attr("y", 30);
+    be.append("g").attr("class", "rows");
+    be.append("text").attr("class", "box-big");
+    boxSel = be.merge(boxSel);
+    boxSel.each(function (c) {
+      var g = d3.select(this), col = tierColor(c.tier);
+      g.style("--tc", col);
+      g.select(".box-bg").attr("width", c.w).attr("height", c.h);
+      g.select(".box-head").attr("width", c.w).attr("height", HEAD_H - 4).attr("fill", col);
+      g.select(".box-stripe").attr("height", c.h);
+      g.select(".box-title").text(c.src.label);
+      g.select(".box-count").attr("x", c.w - 10).text(c.count < c.total ? c.count + " / " + c.total : String(c.total));
+      g.select(".box-sub").text("◎ " + c.sub);
+      g.select(".box-big").attr("x", c.w / 2).attr("y", c.h / 2).text(c.src.short);
+      var secs = g.select(".rows").selectAll("text.sec").data(c.rows.filter(function (r) { return r.sec; }), function (r) { return r.sec; });
+      secs.exit().remove();
+      secs.enter().append("text").attr("class", "sec").merge(secs)
+        .attr("x", function (r) { return r.x; }).attr("y", function (r) { return r.y; }).attr("dy", ".35em").text(function (r) { return r.sec; });
+      var rs = g.select(".rows").selectAll("g.row").data(c.rows.filter(function (r) { return r.node; }), function (r) { return r.node.id; });
+      rs.exit().remove();
+      var re = rs.enter().append("g").attr("class", "row")
+        .on("mouseenter", function (ev, r) { onHover(r.node); })
+        .on("mouseleave", function () { onHover(null); })
+        .on("click", function (ev, r) { onNodeClick(ev, r.node); });
+      re.append("rect").attr("class", "row-hit").attr("x", -8).attr("y", -ROW_H / 2).attr("height", ROW_H);
+      re.append("circle").attr("r", 4);
+      re.append("text").attr("x", 9).attr("dy", ".35em");
+      re.merge(rs)
+        .attr("class", function (r) { return "row" + nodeClass(r.node); })
+        .attr("transform", function (r) { return "translate(" + r.x + "," + r.y + ")"; })
+        .each(function (r) {
+          var rg = d3.select(this), col2 = DT[r.node.dtype].color;
+          rg.select("circle").attr("fill", col2).attr("stroke", d3.color(col2).brighter(0.7).formatHex());
+          rg.select("text").text(r.label);
+          rg.select(".row-hit").attr("width", 18 + textW(r.label, "row"));
+        });
+    });
+    rowSel = gBoxes.selectAll("g.row");
+
+    // edges: flows always; note links and struct→field membership only while highlighted
     edgeSel = gEdges.selectAll("path").data(simEdges, function (l) { return l.e.key + ":" + l.e.type; });
     edgeSel.exit().remove();
     edgeSel = edgeSel.enter().append("path").merge(edgeSel)
-      .attr("class", function (l) { return "edge " + l.e.type + (l.e.origin === "user" ? " user" : ""); });
+      .attr("class", function (l) { return "edge " + l.e.type + (l.e.origin === "user" ? " user" : "") + (l.inbox ? " inbox" : ""); });
 
-    nodeSel = gNodes.selectAll("g.node").data(shownNodes, function (n) { return n.id; });
+    // bubbles: modules, kernel components, anchors
+    nodeSel = gNodes.selectAll("g.node").data(bubbles, function (n) { return n.id; });
     nodeSel.exit().remove();
     var enter = nodeSel.enter().append("g").attr("class", "node")
       .on("mouseenter", function (ev, n) { onHover(n); })
       .on("mouseleave", function () { onHover(null); })
-      .on("click", function (ev, n) {
-        // manual double-click: selecting raises the node in the DOM, which swallows native dblclick
-        ev.stopPropagation();
-        var now = Date.now();
-        if (lastClick.id === n.id && now - lastClick.t < 380) { lastClick = { id: null, t: 0 }; expand(n.id); return; }
-        lastClick = { id: n.id, t: now };
-        selectNode(n.id, false);
-      })
+      .on("click", onNodeClick)
       .call(d3.drag().on("start", dragStart).on("drag", dragged).on("end", dragEnd));
     enter.append("circle");
     enter.append("text");
     nodeSel = enter.merge(nodeSel);
-    nodeSel.attr("class", function (n) {
-      return "node" + (n.dtype === "module" || n.dtype === "component" || n.anchor ? " imp" : "") +
-        (n.anchor ? " anchor" : "") + (n.source === "user" ? " custom" : "") +
-        (n.dtype === "field" || n.dtype === "data" ? " minor" : "");
-    });
+    nodeSel.attr("class", function (n) { return "node" + (n.anchor || n.dtype === "component" ? " imp anchor-ish" : " mod") + (n.anchor ? " anchor" : "") + nodeClass(n); });
     nodeSel.select("circle").attr("r", function (n) { return n.r; })
       .attr("fill", function (n) { return d3.color(DT[n.dtype].color).darker(n.anchor ? 0.2 : 0.5).formatHex(); })
       .attr("stroke", function (n) { return d3.color(DT[n.dtype].color).brighter(0.6).formatHex(); });
     nodeSel.select("text").attr("y", function (n) { return n.r; }).attr("dy", "1.05em").text(function (n) { return n.title; });
-    nodeSel.each(function (n) { n.el = this; });
 
-    sim.nodes(shownNodes);
-    sim.force("link").links(simEdges);
+    sim.nodes(containers);
+    sim.force("link").links(cLinks);
     sim.alpha(reheat == null ? 0.6 : reheat).restart();
+    ticked();
     drawGroups();
     renderLegendCounts();
     refreshHighlight();
     updateLod();
   }
 
+  function edgePath(l) {
+    var s = l.source, t = l.target;
+    var off = t.box ? 6 : t.r + 3;
+    if (l.inbox) {
+      // same box: bow out to the left of the rows
+      var cx = Math.min(s.x, t.x) - 26 - Math.abs(t.y - s.y) * 0.12, cy = (s.y + t.y) / 2;
+      var ux = t.x - cx, uy = t.y - cy, ud = Math.sqrt(ux * ux + uy * uy) || 1;
+      return "M" + (s.x - 5) + "," + s.y + "Q" + cx + "," + cy + " " + (t.x - ux / ud * off) + "," + (t.y - uy / ud * off);
+    }
+    var dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    return "M" + s.x + "," + s.y + "L" + (t.x - dx / d * off) + "," + (t.y - dy / d * off);
+  }
   function ticked() {
-    sim.nodes().forEach(clampNode);
-    edgeSel.attr("d", function (l) {
-      var s = l.source, t = l.target, dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var off = t.r + (l.e.type === "flow" || l.hl ? 3 : 0);
-      return "M" + s.x + "," + s.y + "L" + (t.x - dx / d * off) + "," + (t.y - dy / d * off);
-    });
-    nodeSel.attr("transform", function (n) { return "translate(" + n.x + "," + n.y + ")"; });
+    var cs = sim.nodes();
+    cs.forEach(clampNode);
+    cs.forEach(function (c) { if (c.isBox) placeMembers(c); });
+    if (boxSel) boxSel.attr("transform", function (c) { return "translate(" + (c.x - c.w / 2) + "," + (c.y - c.h / 2) + ")"; });
+    if (edgeSel) edgeSel.filter(function (l) { return l.e.type === "flow" || (l.hl && !l.inbox); }).attr("d", edgePath);
+    if (nodeSel) nodeSel.attr("transform", function (n) { return "translate(" + n.x + "," + n.y + ")"; });
     gLabels.selectAll("text").attr("x", function (l) { return (l.source.x + l.target.x) / 2; })
       .attr("y", function (l) { return (l.source.y + l.target.y) / 2 - 4; });
   }
 
   function updateLod() {
     var k = transform.k;
-    var lod = view === "core" ? (k < 0.38 ? 0 : k < 0.6 ? 1 : 2) : (k < 0.75 ? 0 : k < 1.4 ? 1 : 2);
+    var lod = k < 0.7 ? 0 : k < 1 ? 1 : 2;
     svg.attr("class", "lod-" + lod);
     svg.classed("focus", !!(hoverState || pinned));
     var el = svg.node();
     el.style.setProperty("--nfs", (11 / k).toFixed(2) + "px");
+    el.style.setProperty("--mfs", (11 / Math.max(k, 0.8)).toFixed(2) + "px");
     el.style.setProperty("--ifs", (13 / Math.max(k, 0.35)).toFixed(2) + "px");
-    el.style.setProperty("--efs", (10.5 / k).toFixed(2) + "px");
+    el.style.setProperty("--efs", (10.5 / Math.max(k, 0.5)).toFixed(2) + "px");
     el.style.setProperty("--gfs", (14 / Math.max(k, 0.3)).toFixed(2) + "px");
+    el.style.setProperty("--bfs", Math.min(60, 11.5 / k).toFixed(2) + "px");
+    el.style.setProperty("--rfs", (10.5 / k).toFixed(2) + "px");
   }
 
   function dragStart(ev, n) {
-    if (!ev.active) sim.alphaTarget(0.25).restart();
+    if (!ev.active) sim.alphaTarget(0.2).restart();
+    n._moved = false; n._was = n.fx != null;
     n.fx = n.x; n.fy = n.y;
   }
   function dragged(ev, n) {
-    n.fx = ev.x; n.fy = n.ring === "boundary" ? Z.boundary.y : ev.y;
-    var tmp = { x: n.fx, y: n.fy, r: n.r, ring: n.ring }; clampNode(tmp); n.fx = tmp.x; n.fy = tmp.y;
+    n._moved = true;
+    n.fx = ev.x; n.fy = n.ring === "boundary" && !n.isBox ? Z.boundary.y : ev.y;
+    var tmp = { x: n.fx, y: n.fy, r: n.r, w: n.w, h: n.h, isBox: n.isBox, ring: n.ring }; clampNode(tmp); n.fx = tmp.x; n.fy = tmp.y;
   }
   function dragEnd(ev, n) {
     if (!ev.active) sim.alphaTarget(0);
-    if (!n.anchor) { n.fx = null; n.fy = null; }
+    // a dragged box stays where it was put (초기화 releases it); bubbles spring back unless anchored
+    if (n.anchor) return;
+    if (n.isBox ? (!n._moved && !n._was) : true) { n.fx = null; n.fy = null; }
   }
 
   // ── highlight ───────────────────────────────────────────────────────────
@@ -664,20 +1038,27 @@ code, .mono { font-family: var(--mono); }
       .transition().duration(220).ease(d3.easeBackOut).attr("r", function (d) { return d.r * 1.5; });
     nodeSel.filter(function (d) { return !n || d.id !== n.id; }).select("circle")
       .transition().duration(220).attr("r", function (d) { return d.r; });
+    rowSel.select("circle").interrupt().attr("r", function (r) { return n && r.node.id === n.id ? 6.5 : 4; });
     refreshHighlight();
   }
   function refreshHighlight() {
     if (!nodeSel) return;
     var st = hoverState || pinned;
     svg.classed("focus", !!st);
-    nodeSel.classed("hl", function (n) { return !!st && st.nodes.has(n.id); })
-      .classed("primary", function (n) { return !!st && (st.primary === n.id || (st.primaries && st.primaries.has(n.id))); })
-      .classed("trail", function (n) { return !!(pinned && pinned.trail && pinned.trail.has(n.id)); });
+    var isHl = function (n) { return !!st && st.nodes.has(n.id); };
+    var isPrimary = function (n) { return !!st && (st.primary === n.id || !!(st.primaries && st.primaries.has(n.id))); };
+    var isTrail = function (n) { return !!(pinned && pinned.trail && pinned.trail.has(n.id)); };
+    nodeSel.classed("hl", isHl).classed("primary", isPrimary).classed("trail", isTrail);
+    rowSel.classed("hl", function (r) { return isHl(r.node); })
+      .classed("primary", function (r) { return isPrimary(r.node); })
+      .classed("trail", function (r) { return isTrail(r.node); });
+    boxSel.classed("hl", function (c) {
+      return !!st && (st.box === c.id || c.rows.some(function (r) { return r.node && (st.nodes.has(r.node.id) || isTrail(r.node)); }));
+    }).classed("sel", function (c) { return !!(pinned && pinned.box === c.id); });
     edgeSel.each(function (l) { l.hl = !!st && st.edges.has(l.e.key + ":" + l.e.type); })
       .classed("hl", function (l) { return l.hl; });
-    if (st) edgeSel.filter(function (l) { return l.hl; }).raise();
-    var labeled = st ? simEdges.filter(function (l) { return l.hl && l.e.type !== "link"; }) : [];
-    if (labeled.length > 60) labeled = labeled.filter(function (l) { return l.e.type === "flow"; });
+    if (st) edgeSel.filter(function (l) { return l.hl; }).attr("d", edgePath).raise();
+    var labeled = st ? simEdges.filter(function (l) { return l.hl && l.e.type === "flow"; }) : [];
     var ls = gLabels.selectAll("text").data(labeled, function (l) { return l.e.key + ":" + l.e.type; });
     ls.exit().remove();
     ls.enter().append("text").attr("class", "edge-label").merge(ls)
@@ -728,6 +1109,17 @@ code, .mono { font-family: var(--mono); }
     update(0.5);
     selectNode(id, false);
     toast(added ? model.byId[id].title + ": 이웃 " + added + "개 펼침" : "이미 모든 이웃이 보입니다");
+  }
+  function selectBox(id) {
+    var c = boxState[id];
+    if (!c || !c.box) return;
+    if (scenario) closeScenario(true);
+    regionFocus = null; selected = null;
+    var set = new Set(), regs = {};
+    c.rows.forEach(function (r) { if (r.node) { set.add(r.node.id); r.node.regions.forEach(function (x) { regs[x] = true; }); } });
+    pinned = { nodes: set, edges: edgesAmong(set), primary: null, regions: Object.keys(regs), slotNodes: set, box: id };
+    refreshHighlight();
+    showBoxDetail(c);
   }
   function focusRegion(rid) {
     if (scenario) closeScenario(true);
@@ -794,6 +1186,8 @@ code, .mono { font-family: var(--mono); }
       '<div class="badges"><span class="badge">' + esc(DT[n.dtype].label) + (n.kindLabel && n.kindLabel !== DT[n.dtype].label ? " · " + esc(n.kindLabel) : "") + "</span>" +
       '<span class="badge ring-' + n.ring + '">' + RING_LABEL[n.ring] + "</span>" +
       (cl ? '<span class="badge">◎ ' + esc(cl) + "</span>" : "") +
+      (n.decl ? '<span class="badge decl" data-box="' + esc(n.box) + '" style="--tc:' + tierColor(tierOf(n)) + '" title="같은 선언 상자 보기">선언 · ' +
+        esc(srcOf(n).label) + "</span>" : "") +
       (n.source === "glossary" ? (n.status === "checked" ? '<span class="badge ok">확인됨</span>' : '<span class="badge">초안</span>') : "") +
       (src ? '<span class="badge">' + src + "</span>" : "") + "</div>" +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
@@ -818,6 +1212,7 @@ code, .mono { font-family: var(--mono); }
     el.querySelector(".x").onclick = function () { el.hidden = true; clearPinned(false); };
     el.querySelectorAll("[data-node]").forEach(function (c) { c.onclick = function () { selectNode(c.getAttribute("data-node"), true); }; });
     el.querySelectorAll("[data-region]").forEach(function (c) { c.onclick = function () { focusRegion(c.getAttribute("data-region")); }; });
+    el.querySelectorAll("[data-box]").forEach(function (c) { c.onclick = function () { selectBox(c.getAttribute("data-box")); flyToBox(c.getAttribute("data-box")); }; });
     el.querySelectorAll(".body a[data-gl]").forEach(function (a) {
       a.onclick = function (ev) {
         var id = a.getAttribute("data-gl");
@@ -833,6 +1228,64 @@ code, .mono { font-family: var(--mono); }
     });
     act("delete", function () { removeAddition(n); });
   }
+  function flyToBox(id) {
+    var c = boxState[id];
+    if (!c || c.x == null) return;
+    flyTo([{ x: c.x - c.w / 2 + 60, y: c.y - c.h / 2 + 40 }, { x: c.x + c.w / 2 - 60, y: c.y + c.h / 2 - 40 }]);
+  }
+  function showBoxDetail(c) {
+    var el = $("km-detail"), tier = model.tiers[c.tier] || {}, col = tierColor(c.tier);
+    var all = c.box.members.map(function (id) { return model.byId[id]; });
+    var hidden = all.filter(function (n) { return !isShown(n); });
+    var groups = {};
+    all.forEach(function (n) { (groups[sectionOf(n)] = groups[sectionOf(n)] || []).push(n); });
+    var others = model.nodes.filter(function (n) { return n.decl === c.box.source && n.box !== c.id; });
+    var otherBoxes = {};
+    others.forEach(function (n) { otherBoxes[n.box] = (otherBoxes[n.box] || 0) + 1; });
+    var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
+      '<h2><span class="dot" style="background:' + col + ';width:12px;height:12px;border-radius:3px"></span>' + esc(c.src.label) + "</h2>" +
+      '<div class="ko">' + esc(tier.label || c.tier) + "</div>" +
+      '<div class="badges"><span class="badge" style="color:' + col + ';border-color:' + col + '">선언 상자</span>' +
+      '<span class="badge ring-' + c.box.ring + '">' + RING_LABEL[c.box.ring] + "</span>" +
+      '<span class="badge">◎ ' + esc(clusterLabel(c.box.cluster) || "소속 없음") + "</span>" +
+      '<span class="badge">' + all.length + "개" + (hidden.length ? " · " + hidden.length + "개 숨김" : "") + "</span></div>" +
+      '<p class="summary" style="font-size:12.5px;color:var(--muted)">' + esc(TIER_NOTE[c.tier] || "") + "</p>" +
+      SECTIONS.concat([["module", "모듈"], ["component", "구성요소"]]).filter(function (s) { return groups[s[0]]; }).map(function (s) {
+        return "<h4>" + esc(s[1]) + " (" + groups[s[0]].length + ")</h4><div class=\"chips\">" + groups[s[0]].sort(function (a, b) {
+          return a.title.localeCompare(b.title); }).map(function (n) { return chip(n.id, isShown(n) ? "" : "숨김"); }).join("") + "</div>";
+      }).join("") +
+      (Object.keys(otherBoxes).length ? "<h4>같은 출처의 다른 상자</h4><div class=\"chips\">" + Object.keys(otherBoxes).map(function (b) {
+        return '<span class="chip" data-box="' + esc(b) + '">◎ ' + esc(clusterLabel(model.boxes[b].cluster) || "소속 없음") +
+          ' <span class="lbl">' + otherBoxes[b] + "</span></span>"; }).join("") + "</div>" : "") +
+      '<div class="actions">' + (hidden.length ? '<button type="button" class="km-btn" data-act="showall">숨은 ' + hidden.length + "개 모두 표시</button>" : "") +
+      '<button type="button" class="km-btn" data-act="unpin">상자 위치 고정 해제</button></div>';
+    el.innerHTML = h;
+    el.hidden = false;
+    el.scrollTop = 0;
+    el.querySelector(".x").onclick = function () { el.hidden = true; clearPinned(false); };
+    el.querySelectorAll("[data-node]").forEach(function (x) { x.onclick = function () { selectNode(x.getAttribute("data-node"), true); }; });
+    el.querySelectorAll("[data-box]").forEach(function (x) {
+      x.onclick = function () {
+        var b = x.getAttribute("data-box");
+        if (!boxState[b] || !boxState[b].count) { showNodes(model.boxes[b].members); update(0.4); }
+        selectBox(b); flyToBox(b);
+      };
+    });
+    var act = function (name, fn) { var b = el.querySelector('[data-act="' + name + '"]'); if (b) b.onclick = fn; };
+    act("showall", function () { showNodes(c.box.members); update(0.4); selectBox(c.id); flyToBox(c.id); });
+    act("unpin", function () { c.fx = null; c.fy = null; sim.alpha(0.3).restart(); toast("상자 고정 해제"); });
+  }
+  var TIER_NOTE = {
+    wdk: "WDK 헤더에 공개 선언된 것. 드라이버가 #include 해서 그대로 쓸 수 있고 MS 문서가 있다.",
+    sdk: "Windows SDK(유저 모드) 헤더에 공개 선언된 Win32 API·형식.",
+    native: "ntdll의 Nt*/Zw* 시스템 서비스와 winternl.h처럼 일부만 공개된 선언. 커널 쪽 Zw*는 상당수가 wdm.h/ntifs.h에도 있다.",
+    "private": "공개 헤더에 없다. 심볼(PDB)·리버싱·디컴파일로만 보이는 내부 함수·구조체 — 빌드마다 바뀔 수 있다.",
+    sample: "MS 드라이버 샘플(Echo KMDF)에 정의된 이름. 샘플 코드 안에서만 의미가 있다.",
+    cpu: "CPU 아키텍처(Intel SDM / AMD APM)가 정의하는 레지스터·명령·구조.",
+    registry: "레지스트리 키·값 이름. 헤더 선언이 아니라 설정 데이터.",
+    concept: "선언이 없는 개념·기법·취약점 분류.",
+    unknown: "노트의 defined_in에서 출처를 판단하지 못했다. 노트 frontmatter에 decl: wdm 같은 식으로 적으면 옮겨진다.",
+  };
   function copyText(text, msg) {
     var done = function () { toast(msg); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
@@ -848,11 +1301,25 @@ code, .mono { font-family: var(--mono); }
   // ── legend ──────────────────────────────────────────────────────────────
   function renderLegend() {
     var box = $("km-legend-items");
-    box.innerHTML = Object.keys(DT).map(function (k) {
+    var tiersUsed = {};
+    model.nodes.forEach(function (n) { var t = tierOf(n); if (t) tiersUsed[t] = true; });
+    box.innerHTML = '<div class="lg-sec">선언 출처 (상자)</div>' + Object.keys(model.tiers).filter(function (t) { return tiersUsed[t]; }).map(function (t) {
+      return '<button type="button" data-tier="' + t + '" aria-pressed="' + String(!hiddenTiers[t]) + '"><span class="dot sq" style="background:' +
+        tierColor(t) + '"></span>' + esc(model.tiers[t].label) + '<span class="n" data-tcount="' + t + '"></span></button>';
+    }).join("") + '<details class="lg-types"' + (typesOpen ? " open" : "") + '><summary class="lg-sec">항목 타입 (점 색)</summary>' + Object.keys(DT).map(function (k) {
       return '<button type="button" data-type="' + k + '" aria-pressed="' + String(!hiddenTypes[k]) + '"><span class="dot" style="background:' +
         DT[k].color + '"></span>' + esc(DT[k].label) + '<span class="n" data-count="' + k + '"></span></button>';
-    }).join("");
-    box.querySelectorAll("button").forEach(function (b) {
+    }).join("") + "</details>";
+    box.querySelector(".lg-types").ontoggle = function () { typesOpen = this.open; };
+    box.querySelectorAll("button[data-tier]").forEach(function (b) {
+      b.onclick = function () {
+        var t = b.getAttribute("data-tier");
+        hiddenTiers[t] = !hiddenTiers[t];
+        b.setAttribute("aria-pressed", String(!hiddenTiers[t]));
+        update(0.3);
+      };
+    });
+    box.querySelectorAll("button[data-type]").forEach(function (b) {
       b.onclick = function () {
         var k = b.getAttribute("data-type");
         hiddenTypes[k] = !hiddenTypes[k];
@@ -862,8 +1329,17 @@ code, .mono { font-family: var(--mono); }
     });
   }
   function renderLegendCounts() {
-    var counts = {};
-    model.nodes.forEach(function (n) { if (visible.has(n.id)) counts[n.dtype] = (counts[n.dtype] || 0) + 1; });
+    var counts = {}, tcounts = {};
+    model.nodes.forEach(function (n) {
+      if (!visible.has(n.id)) return;
+      counts[n.dtype] = (counts[n.dtype] || 0) + 1;
+      var t = tierOf(n); if (t) tcounts[t] = (tcounts[t] || 0) + 1;
+    });
+    document.querySelectorAll("#km-legend [data-tcount]").forEach(function (s) {
+      var t = s.getAttribute("data-tcount");
+      s.textContent = tcounts[t] || 0;
+      s.parentNode.setAttribute("aria-pressed", String(!hiddenTiers[t]));
+    });
     document.querySelectorAll("#km-legend [data-count]").forEach(function (s) {
       var k = s.getAttribute("data-count");
       s.textContent = counts[k] || 0;
@@ -936,7 +1412,8 @@ code, .mono { font-family: var(--mono); }
     ul.innerHTML = results.map(function (n, i) {
       return '<li role="option" data-i="' + i + '" aria-selected="' + String(i === resIdx) + '"><span class="dot" style="background:' + DT[n.dtype].color + '"></span>' +
         '<span class="t">' + esc(n.title) + (n.ko ? ' <span style="color:var(--muted)">' + esc(n.ko) + "</span>" : "") + "</span>" +
-        '<span class="k">' + esc(DT[n.dtype].label) + " · " + (n.ring === "user" ? "U" : n.ring === "boundary" ? "B" : "K") + "</span>" +
+        '<span class="k">' + esc(DT[n.dtype].label) + " · " + (n.ring === "user" ? "U" : n.ring === "boundary" ? "B" : "K") +
+          (n.decl && tierOf(n) !== "concept" ? ' · <span style="color:' + tierColor(tierOf(n)) + '">' + esc(srcOf(n).short) + "</span>" : "") + "</span>" +
         '<span class="s">' + esc(n.summary || n.definedIn) + "</span></li>";
     }).join("");
     ul.hidden = false;
@@ -1019,6 +1496,10 @@ code, .mono { font-family: var(--mono); }
     });
     model.nodes.forEach(function (n) { if (n.dtype === "module" && !n.anchor) cl.push('<option value="' + esc(n.title) + '">'); });
     $("km-dl-clusters").innerHTML = cl.join("");
+    $("km-add-decl").innerHTML = '<option value="">(자동 · defined_in 규칙)</option>' + Object.keys(model.sources).map(function (k) {
+      var sc = model.sources[k];
+      return '<option value="' + esc(/^h:/.test(k) ? sc.label : k) + '">' + esc(sc.label) + " — " + esc((model.tiers[sc.tier] || {}).label || sc.tier) + "</option>";
+    }).join("");
     $("km-add-type").innerHTML = Object.keys(DT).map(function (k) {
       return '<option value="' + k + '"' + (k === "function" ? " selected" : "") + ">" + esc(DT[k].label) + "</option>"; }).join("");
   }
@@ -1046,19 +1527,20 @@ code, .mono { font-family: var(--mono); }
       if (tgt && !tid) { toast("대상 노드 '" + tgt + "'를 찾을 수 없습니다"); return; }
       if (!existing) {
         additions.nodes.push({ name: name, type: f.type.value, ring: f.ring.value, cluster: clusterRef(f.cluster.value),
-          memory: f.memory.value ? [f.memory.value] : [], summary: f.summary.value.trim() });
-      } else if (f.cluster.value || f.memory.value) {
+          memory: f.memory.value ? [f.memory.value] : [], summary: f.summary.value.trim(), decl: f.decl.value });
+      } else if (f.cluster.value || f.memory.value || f.decl.value) {
         var en = model.byId[existing];
         var spec = { name: en.title };
         if (f.cluster.value) spec.cluster = clusterRef(f.cluster.value);
         if (f.memory.value) spec.memory = en.regions.concat([f.memory.value]);
+        if (f.decl.value) spec.decl = f.decl.value;
         additions.nodes.push(spec);
       }
       if (tid) {
         var label = f.label.value.trim() || "관련";
         additions.edges.push(f.dir.value === "out" ? [name, model.byId[tid].title, label] : [model.byId[tid].title, name, label]);
       }
-      if (existing && !tid && !f.cluster.value && !f.memory.value) { toast("이미 있는 노드입니다. 연결 대상을 넣으면 연결만 추가됩니다"); return; }
+      if (existing && !tid && !f.cluster.value && !f.memory.value && !f.decl.value) { toast("이미 있는 노드입니다. 연결 대상을 넣으면 연결만 추가됩니다"); return; }
       saveAdditions();
       rebuild(true);
       var id = model.lookup.resolve(name);
@@ -1097,7 +1579,8 @@ code, .mono { font-family: var(--mono); }
       this.setAttribute("aria-expanded", String(!lg.classList.contains("closed")));
     };
     $("km-reset").onclick = function () {
-      hiddenTypes = {};
+      hiddenTypes = {}; hiddenTiers = {};
+      Object.keys(boxState).forEach(function (k) { boxState[k].fx = null; boxState[k].fy = null; });
       closeScenario(true); clearPinned(true);
       setView("core"); renderLegend(); renderLegendCounts(); fitAll();
     };

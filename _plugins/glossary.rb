@@ -44,7 +44,7 @@ module Glossary
     toc-solo-trigger toc-wrapper topbar topbar-title topbar-wrapper gl-app gl-search gl-intro
   ).freeze
   # Optional front matter read by the kernel map viewer (see _glossary/_가이드.md).
-  MAP_KEYS = %w(ring module memory edges).freeze
+  MAP_KEYS = %w(ring module memory edges decl).freeze
   INLINE = %r{(?<code>(?<ticks>`+).+?\k<ticks>)|\[\[(?<target>[^\[\]|]+?)(?:\|(?<label>[^\[\]]+?))?\]\]}.freeze
   FENCE_OPEN = %r{\A {0,3}(`{3,}|~{3,})}.freeze
 

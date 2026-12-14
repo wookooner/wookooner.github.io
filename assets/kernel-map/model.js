@@ -33,6 +33,21 @@
 
   var RINGS = ["user", "boundary", "kernel"];
 
+  // Not declarations: these dtypes get a box of their own kind instead of a header.
+  var NON_DECL = { concept: "concept", mitigation: "mitigation", bugclass: "bugclass" };
+  var BUBBLE_DTYPES = { module: true, component: true };
+  var DEFAULT_TIERS = {
+    wdk: { label: "WDK 공개 헤더", color: "#3fb950" },
+    sdk: { label: "Windows SDK 공개", color: "#58a6ff" },
+    native: { label: "Native API · 부분 공개", color: "#39c5cf" },
+    "private": { label: "비공개 · 문서화 안 됨", color: "#ff7b72" },
+    sample: { label: "샘플 코드", color: "#b392f0" },
+    cpu: { label: "CPU 아키텍처", color: "#d18b47" },
+    registry: { label: "레지스트리 경로·값", color: "#a371f7" },
+    concept: { label: "개념 (선언 없음)", color: "#8b949e" },
+    unknown: { label: "출처 미기재", color: "#6e7681" },
+  };
+
   /** "[[Name|label]]" / "Name#heading" / " Name " → "name" */
   function norm(value) {
     var s = String(value == null ? "" : value).trim();
@@ -162,6 +177,7 @@
       if (spec.ring) n.set.ring = spec.ring;
       if (spec.cluster) n.set.cluster = spec.cluster;
       if (spec.memory) n.set.memory = list(spec.memory);
+      if (spec.decl) n.set.decl = String(spec.decl);
       if (spec.type && DTYPES[spec.type] && n.source !== "glossary") n.dtype = spec.type;
       if (source === "user") n.userEdited = true;
     }
@@ -174,6 +190,7 @@
       if (m.ring) n.set.ring = m.ring;
       if (m.module) n.set.cluster = m.module;
       if (m.memory) n.set.memory = list(m.memory);
+      if (m.decl) n.set.decl = m.decl;
     });
 
     // 4. anchors and groups
@@ -206,6 +223,15 @@
       for (var k = parts.length - 1; k >= 1; k--) {
         var pid = lookup.resolve(parts.slice(0, k).join("."));
         if (pid && pid !== n.id) { n.parent = pid; break; }
+      }
+      // "IRP의 필드 (…)" / "IO_STACK_LOCATION.Parameters.DeviceIoControl의 필드"
+      var m = !n.parent && String(n.definedIn || "").match(/^\s*([A-Za-z_][\w.]*)\s*의 필드/);
+      if (m) {
+        var ps = m[1].split(".");
+        for (var j = ps.length; j >= 1; j--) {
+          var qid = lookup.resolve(ps.slice(0, j).join("."));
+          if (qid && qid !== n.id) { n.parent = qid; break; }
+        }
       }
     });
 
@@ -346,7 +372,72 @@
       n.links.forEach(function (to) { if (byId[to]) addEdge(n.id, to, "링크", "link", "note"); });
     });
 
-    // 10. scenarios
+    // 10. declaration source → header-style boxes (source × cluster × ring)
+    var decl = overlay.declarations || {};
+    var tiers = {};
+    Object.keys(DEFAULT_TIERS).forEach(function (k) { tiers[k] = DEFAULT_TIERS[k]; });
+    Object.keys(decl.tiers || {}).forEach(function (k) { tiers[k] = decl.tiers[k]; });
+    var sources = {};
+    function addSource(id, label, tier, short) {
+      if (!sources[id]) sources[id] = { id: id, label: label || id, short: short || label || id, tier: tiers[tier] ? tier : "unknown" };
+      return id;
+    }
+    (decl.sources || []).forEach(function (sc) { addSource(sc.id, sc.label, sc.tier, sc.short); });
+    addSource("concept", "개념", "concept");
+    addSource("mitigation", "보호 기법", "concept");
+    addSource("bugclass", "취약점·익스플로잇", "concept");
+    addSource("registry", "레지스트리 경로·값", "registry");
+    addSource("unknown", "출처 미기재", "unknown");
+    var declRules = (decl.rules || []).map(function (r) {
+      return { field: r.name ? "name" : "defined_in", re: regexOrNull(r.name || r.defined_in), source: r.source };
+    });
+    var sdkHeaders = list(decl.sdk_headers).map(function (h) { return h.toLowerCase(); });
+    function sourceOf(n) {
+      if (n.set.decl) {
+        var sid = n.set.decl.trim();
+        if (sources[sid]) return sid;
+        if (/\.h$/i.test(sid)) return addSource("h:" + sid.toLowerCase(), sid, sdkHeaders.indexOf(sid.toLowerCase()) >= 0 ? "sdk" : "wdk");
+        warnings.push(n.title + ": 선언 출처 '" + sid + "' 없음");
+      }
+      if (NON_DECL[n.dtype]) return NON_DECL[n.dtype];
+      for (var i = 0; i < declRules.length; i++) {
+        var r = declRules[i];
+        var text = r.field === "name" ? n.title : n.definedIn;
+        if (r.re && text && r.re.test(text) && sources[r.source]) return r.source;
+      }
+      var h = String(n.definedIn || "").match(/\b([A-Za-z0-9_]+\.h)\b/);
+      if (h) {
+        var name = h[1];
+        return addSource("h:" + name.toLowerCase(), name, sdkHeaders.indexOf(name.toLowerCase()) >= 0 ? "sdk" : "wdk");
+      }
+      if (n.dtype === "registry") return "registry";
+      if (n.dtype === "concept") return "concept";
+      return "unknown";
+    }
+    var boxes = {};
+    nodes.forEach(function (n) {
+      n.decl = null; n.box = null;
+      if (n.anchor || BUBBLE_DTYPES[n.dtype]) return;
+      if (n.parent && byId[n.parent] && !n.set.decl) return; // fields: decided by their struct below
+      n.decl = sourceOf(n);
+    });
+    nodes.forEach(function (n) {
+      if (n.anchor || BUBBLE_DTYPES[n.dtype] || n.decl) return;
+      var p = byId[n.parent];
+      n.decl = p && p.decl ? p.decl : sourceOf(n);
+    });
+    nodes.forEach(function (n) {
+      if (!n.decl) return;
+      var p = n.parent && byId[n.parent];
+      var cluster = p && p.decl === n.decl ? p.cluster : n.cluster;
+      var ring = p && p.decl === n.decl ? p.ring : n.ring;
+      var key = n.decl + "|" + (cluster || "-") + "|" + ring;
+      if (!boxes[key]) boxes[key] = { id: key, source: n.decl, tier: sources[n.decl].tier, cluster: cluster, ring: ring, members: [] };
+      boxes[key].members.push(n.id);
+      n.box = key;
+    });
+
+    // 11. scenarios
     var scenarios = (overlay.scenarios || []).map(function (s) {
       return {
         id: s.id, title: s.title,
@@ -359,7 +450,7 @@
       };
     });
 
-    // 11. core view
+    // 12. core view
     var core = {};
     list(overlay.core).forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; });
     edges.forEach(function (e) { if (e.type === "flow") { core[e.source] = true; core[e.target] = true; } });
@@ -375,6 +466,7 @@
     return {
       nodes: nodes, byId: byId, edges: edges, regions: regions, groups: groups, anchors: anchors,
       scenarios: scenarios, warnings: warnings, lookup: lookup, glossaryUrl: data.glossary_url || "",
+      boxes: boxes, sources: sources, tiers: tiers,
     };
   }
 
@@ -432,6 +524,7 @@
       "module: " + (cluster ? q(cluster) : ""),
       "memory: [" + (node.regions || []).join(", ") + "]",
       "edges: [" + edgeLines.join(", ") + "]",
+    ].concat(node.set && node.set.decl ? ["decl: " + node.set.decl] : []).concat([
       "---",
       "",
       "## 어떻게 쓰이나",
@@ -446,11 +539,12 @@
       "",
       "- ",
       "",
-    ].join("\n");
+    ]).join("\n");
   }
 
   var api = {
     DTYPES: DTYPES, KIND_TO_DTYPE: KIND_TO_DTYPE, DTYPE_TO_KIND: DTYPE_TO_KIND,
+    NON_DECL: NON_DECL, BUBBLE_DTYPES: BUBBLE_DTYPES,
     norm: norm, slug: slug, parseEdge: parseEdge, buildModel: buildModel, search: search,
     noteMarkdown: noteMarkdown,
   };

@@ -111,6 +111,58 @@ rules:
   # 이 kind의 노트는 기본 타입 묶음으로 (폴더 규칙보다 먼저)
   type_kinds: [type]
 
+# ── 선언 출처 (그래프의 상자) ───────────────────────────────────────────────────
+# 함수·구조체·타입·상수·변수는 "어디에 선언돼 있나"로 상자에 모인다. 상자 = 출처 × 소속 구성요소.
+# 모듈·드라이버·커널 구성요소는 상자 없이 버블로 남는다. 필드는 부모 구조체 아래에 들여 쓴다.
+# 정하는 순서: 노트 frontmatter `decl:` → 아래 nodes의 decl → rules(위에서부터) → defined_in 속 "xxx.h"
+#   → 레지스트리·개념 → "출처 미기재". 노트의 defined_in에 헤더 이름을 적어 주면 자동으로 맞는 상자에 들어간다.
+declarations:
+  tiers:
+    wdk: { label: "WDK 공개 헤더", color: "#3fb950" }
+    sdk: { label: "Windows SDK 공개 (Win32)", color: "#58a6ff" }
+    native: { label: "Native API · 부분 공개", color: "#39c5cf" }
+    private: { label: "비공개 · 문서화 안 됨", color: "#ff7b72" }
+    sample: { label: "샘플 코드", color: "#b392f0" }
+    cpu: { label: "CPU 아키텍처", color: "#d18b47" }
+  sources:
+    - { id: wdm, label: "wdm.h", tier: wdk }
+    - { id: ntddk, label: "ntddk.h", tier: wdk }
+    - { id: ntifs, label: "ntifs.h", tier: wdk }
+    - { id: fltkernel, label: "fltKernel.h", tier: wdk }
+    - { id: ndis, label: "ndis.h", tier: wdk }
+    - { id: wdf, label: "wdf*.h (KMDF)", tier: wdk }
+    - { id: basetypes, label: "기본 형식 (ntdef.h · ntstatus.h)", short: "기본 형식", tier: wdk }
+    - { id: wdk_misc, label: "WDK 공개 (헤더 미기재)", short: "WDK 공개", tier: wdk }
+    - { id: driver_impl, label: "드라이버가 구현 (프로토타입: wdm.h)", short: "드라이버 구현", tier: wdk }
+    - { id: win32, label: "Win32 API (kernel32·advapi32·ws2_32)", short: "Win32 API", tier: sdk }
+    - { id: native, label: "Native API (Nt*/Zw* 시스템 서비스)", short: "Native API", tier: native }
+    - { id: winternl, label: "winternl.h (부분 공개)", short: "winternl.h", tier: native }
+    - { id: private, label: "비공개 내부", short: "비공개", tier: private }
+    - { id: echo, label: "Echo KMDF 샘플", short: "Echo 샘플", tier: sample }
+    - { id: cpu, label: "CPU 아키텍처 (Intel/AMD 매뉴얼)", short: "CPU", tier: cpu }
+  # defined_in(또는 name) 정규식 → 출처. 위에서부터 처음 맞는 것.
+  rules:
+    - { defined_in: "Echo", source: echo }
+    - { defined_in: "비공개|내부|문서화되지|IDA|정적 분석|디컴파일", source: private }
+    - { defined_in: "^(kernel32|kernelbase|advapi32|user32|ws2_32|mswsock)|Win32 API|레지스트리 API", source: win32 }
+    - { defined_in: "시스템 서비스|NT 레지스트리 서비스|NT 파일 서비스", source: native }
+    - { defined_in: "각 드라이버가 구현", source: driver_impl }
+    - { defined_in: "fltKernel|필터 관리자|fltmgr", source: fltkernel }
+    - { defined_in: "ndis\\.h|NDIS|NET_BUFFER", source: ndis }
+    - { defined_in: "WDF|wdf\\w*\\.h|KMDF", source: wdf }
+    - { defined_in: "ntifs\\.h", source: ntifs }
+    - { defined_in: "ntddk\\.h", source: ntddk }
+    - { defined_in: "wdm\\.h|WDM|IRP 구조체의 멤버|DEVICE_OBJECT 구조체의 멤버", source: wdm }
+    - { defined_in: "ntdef\\.h|ntstatus\\.h|기본 형식|자료형|NTSTATUS", source: basetypes }
+    - { defined_in: "CPU|x86|x64|프로세서", source: cpu }
+    - { name: "^(Nt|Zw)[A-Z]", source: native }
+    - { name: "^(Wdf|WDF|Evt|PWDF)", source: wdf }
+    - { name: "^(Ndis|NDIS|Filter[A-Z]|NET_BUFFER)", source: ndis }
+    - { name: "^(Flt|FLT_)", source: fltkernel }
+    - { defined_in: "WDK 헤더|익스포트", source: wdk_misc }
+  # defined_in의 "xxx.h" 중 SDK(유저 모드) 헤더로 볼 것. 나머지 헤더는 WDK.
+  sdk_headers: [winnt.h, winbase.h, winreg.h, minwindef.h, handleapi.h, winsock2.h, processthreadsapi.h, fileapi.h, ioapiset.h]
+
 # ── 노드: 맵 전용 노드 추가 + 노트 노드 배치 덮어쓰기 ─────────────────────────────
 # name이 노트와 같으면 그 노트의 배치만 바꾼다. 없으면 맵 전용 노드를 만든다
 #   (type: module | component | function | struct | registry | concept | data).
@@ -312,6 +364,45 @@ nodes:
     aliases: [Start 값, Type 값]
     summary: "서비스 키의 REG_DWORD 값. Type 1 = 커널 드라이버, 2 = 파일 시스템 드라이버. Start 0 boot / 1 system / 2 auto / 3 demand / 4 disabled."
     defined_in: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\<이름>"
+
+  # 선언 헤더 지정 (노트의 defined_in에 헤더가 없어 자동 분류가 안 되는 것 중 확실한 것만)
+  - { name: KEVENT, decl: wdm }
+  - { name: ERESOURCE, decl: wdm }
+  - { name: FILE_OBJECT, decl: wdm }
+  - { name: IO_CSQ, decl: wdm }
+  - { name: ACCESS_STATE, decl: wdm }
+  - { name: KPROCESSOR_MODE, decl: wdm }
+  - { name: APC_LEVEL, decl: wdm }
+  - { name: DISPATCH_LEVEL, decl: wdm }
+  - { name: PASSIVE_LEVEL, decl: wdm }
+  - { name: ExAllocatePool3, decl: wdm }
+  - { name: ExAllocatePoolWithTag, decl: wdm }
+  - { name: RtlMoveMemory, decl: wdm }
+  - { name: RtlZeroMemory, decl: wdm }
+  - { name: RtlInitUnicodeString, decl: wdm }
+  - { name: IoAllocateMdl, decl: wdm }
+  - { name: MmProbeAndLockPages, decl: wdm }
+  - { name: ObReferenceObject, decl: wdm }
+  - { name: ExGetPreviousMode, decl: wdm }
+  - { name: AccessMode, decl: concept }
+  - { name: 버그체크 코드, decl: concept }
+  - { name: CloseHandle, decl: win32 }
+  - { name: PEB, decl: winternl }
+  - { name: TEB, decl: winternl }
+  - { name: CONTEXT, decl: winnt.h }
+  - { name: HANDLE, decl: winnt.h }
+  - { name: ACL, decl: winnt.h }
+  - { name: ACE, decl: winnt.h }
+  - { name: MAXIMUM_ALLOWED, decl: winnt.h }
+  - { name: READ_CONTROL, decl: winnt.h }
+  - { name: MEM_COMMIT, decl: winnt.h }
+  - { name: MEM_RESERVE, decl: winnt.h }
+  - { name: PAGE_NOACCESS, decl: winnt.h }
+  - { name: PAGE_READONLY, decl: winnt.h }
+  - { name: PAGE_READWRITE, decl: winnt.h }
+  - { name: FILE_SHARE_READ, decl: winnt.h }
+  - { name: FILE_SHARE_WRITE, decl: winnt.h }
+  - { name: FILE_SHARE_DELETE, decl: winnt.h }
 
   # 메모리 영역 지정 (슬롯 외 추가)
   - { name: Nonpaged pool, memory: [nonpaged] }

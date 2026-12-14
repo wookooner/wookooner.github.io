@@ -171,3 +171,91 @@ test("noteMarkdown produces a glossary note with the map fields", () => {
   assert.match(md, /\nkind: function\n/);
   assert.match(md, /\nring: kernel\nmodule: "\[\[afd\.sys\]\]"\nmemory: \[nonpaged\]\nedges: \["읽기 \[\[IRP\]\]"\]\n---\n/);
 });
+
+// ── declaration boxes ──────────────────────────────────────────────────────
+const DECL = {
+  declarations: {
+    sources: [
+      { id: "wdm", label: "wdm.h", tier: "wdk" },
+      { id: "win32", label: "Win32 API", tier: "sdk" },
+      { id: "native", label: "Native API", tier: "native" },
+      { id: "private", label: "비공개 내부", tier: "private" },
+    ],
+    rules: [
+      { defined_in: "비공개|내부", source: "private" },
+      { defined_in: "^(kernel32|kernelbase)", source: "win32" },
+      { defined_in: "wdm\\.h", source: "wdm" },
+      { name: "^(Nt|Zw)[A-Z]", source: "native" },
+    ],
+    sdk_headers: ["winnt.h"],
+  },
+};
+
+test("declaration source: rules, header capture, set.decl, non-declarations", () => {
+  const m = sample(Object.assign({}, DECL, { nodes: [
+    { name: "IRP", decl: "wdm" },                 // explicit source id
+    { name: "ULONG", decl: "winnt.h" },           // explicit header → SDK tier
+    { name: "AfdDispatch", decl: "private" },
+  ] }));
+  const by = (t) => m.nodes.find((n) => n.title === t);
+  assert.equal(by("IRP").decl, "wdm");
+  assert.equal(by("DeviceIoControl").decl, "win32");
+  assert.equal(by("NtOpenFile").decl, "native");          // name rule
+  assert.equal(by("AfdDispatch").decl, "private");
+  assert.equal(by("ULONG").decl, "h:winnt.h");
+  assert.equal(m.sources["h:winnt.h"].tier, "sdk");
+  assert.equal(by("ImagePath").decl, "registry");
+  // modules and anchors stay bubbles: no declaration, no box
+  assert.equal(by("ntoskrnl.exe").decl, null);
+  assert.equal(by("afd.sys").box, null);
+  assert.deepEqual(m.warnings.filter((w) => /선언 출처/.test(w)), []);
+});
+
+test("declaration source: header in defined_in; unknown source warns", () => {
+  const m = sample(Object.assign({}, DECL, { nodes: [{ name: "IoCallDriver", decl: "nope" }] }));
+  const mdl = m.nodes.find((n) => n.title === "MDL");
+  assert.equal(mdl.decl, "unknown");
+  assert.ok(m.warnings.some((w) => /IoCallDriver.*nope/.test(w)));
+  const m2 = sample(DECL);
+  // a defined_in that names a header it has no rule for → its own WDK box
+  const data = { terms: [term("x", "KeFoo", "function", { defined_in: "ntddk.h 선언" })], overlay: Object.assign(base(), DECL) };
+  const m3 = M.buildModel(data, {});
+  const kf = m3.nodes.find((n) => n.title === "KeFoo");
+  assert.equal(kf.decl, "h:ntddk.h");
+  assert.equal(m3.sources["h:ntddk.h"].tier, "wdk");
+  assert.ok(m2.tiers.private && m2.tiers.unknown);
+});
+
+test("boxes: source × cluster × ring; fields follow their struct", () => {
+  const m = sample(Object.assign({}, DECL, { nodes: [{ name: "IRP", decl: "wdm" }] }));
+  const irp = m.nodes.find((n) => n.title === "IRP");
+  const fld = m.nodes.find((n) => n.title === "IRP.MdlAddress");
+  assert.equal(fld.parent, irp.id);
+  assert.equal(fld.decl, "wdm");
+  assert.equal(fld.box, irp.box);
+  const box = m.boxes[irp.box];
+  assert.equal(box.source, "wdm");
+  assert.equal(box.tier, "wdk");
+  assert.equal(box.ring, "kernel");
+  assert.ok(box.members.includes(irp.id) && box.members.includes(fld.id));
+  // every boxed node is in exactly the box it names
+  m.nodes.forEach((n) => { if (n.box) assert.ok(m.boxes[n.box].members.includes(n.id)); });
+  const dic = m.nodes.find((n) => n.title === "DeviceIoControl");
+  assert.equal(m.boxes[dic.box].ring, "user");
+});
+
+test("field parent from prose: \"X의 필드\"", () => {
+  const data = {
+    terms: [term("irp", "IRP", "struct"), term("sb", "SystemBuffer", "field", { defined_in: "IRP의 필드 (AssociatedIrp union)" })],
+    overlay: base(),
+  };
+  const m = M.buildModel(data, {});
+  assert.equal(m.byId.sb.parent, "irp");
+});
+
+test("additions carry decl, and noteMarkdown writes it", () => {
+  const m = sample(DECL, { nodes: [{ name: "AfdNew", type: "function", cluster: "afd.sys", decl: "private" }], edges: [] });
+  const n = m.nodes.find((x) => x.title === "AfdNew");
+  assert.equal(n.decl, "private");
+  assert.match(M.noteMarkdown(n, [], m.byId), /^decl: private$/m);
+});
