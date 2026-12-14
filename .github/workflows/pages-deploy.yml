@@ -50,10 +50,19 @@ jobs:
         env:
           JEKYLL_ENV: "production"
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build standalone single-file kernel map
+        run: node tools/kernel-map-standalone.cjs "_site${{ steps.pages.outputs.base_path }}" "_site${{ steps.pages.outputs.base_path }}/kernel-map/standalone.html"
+
       - name: Test site
         run: |
           bundle exec htmlproofer _site \
             \-\-disable-external \
+            \-\-ignore-files "/kernel-map\/standalone\.html/" \
             \-\-ignore-urls "/^http:\/\/127.0.0.1/,/^http:\/\/0.0.0.0/,/^http:\/\/localhost/"
 
       - name: Upload site artifact
