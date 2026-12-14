@@ -65,10 +65,11 @@ code, .mono { font-family: var(--mono); }
 .km-divider::before { content: ""; position: absolute; inset: 0 -5px; }
 .km-divider:hover, .km-divider.drag { background: var(--accent); }
 body.km-coldrag { cursor: col-resize; user-select: none; }
-.km-graph { position: relative; overflow: hidden; border-right: 1px solid var(--border); }
-#km-svg { width: 100%; height: 100%; display: block; background:
+.km-graph { position: relative; overflow: hidden; border-right: 1px solid var(--border); background: var(--bg); }
+#km-svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 0 0; background:
   radial-gradient(circle at 1px 1px, rgba(125,139,171,.08) 1px, transparent 0) 0 0 / 26px 26px, var(--bg); }
 
+svg.km-preview { will-change: transform; }
 /* sticky column headers over the table */
 .km-colhead { position: absolute; top: 0; left: 0; right: 0; height: 30px; overflow: hidden; pointer-events: none;
   background: linear-gradient(var(--bg2), rgba(11,16,32,.75)); border-bottom: 1px solid var(--border); z-index: 4; }
@@ -107,7 +108,9 @@ body.km-coldrag { cursor: col-resize; user-select: none; }
 /* smoother interactions */
 .km-btn, .km-tab, .km-seg button, .km-legend button, .region, .slot, .chip, .badge, .km-link { transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .07s ease; }
 .km-btn:active, .km-seg button:active, .km-tab:active { transform: scale(.97); }
-.node, .row, .cell-bg, .edge, .pipe-path, .edge-label, .lay-bg, .row-band { transition: opacity .22s ease; }
+/* opacity fades only on deliberate changes (click/clear); hover sweeps are instant — per-element
+   transitions on thousands of nodes were 63% of hover style cost */
+svg.km-fade .node, svg.km-fade .row, svg.km-fade .cell, svg.km-fade .edge, svg.km-fade .pipe-path { transition: opacity .2s ease; }
 .km-mem, .km-pane-ins { transition: opacity .2s ease; }
 .km-detail { animation: km-fade .22s ease; }
 @keyframes km-fade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
@@ -139,12 +142,14 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .lod-0 .cell-sub, .lod-0 .row:not(.hl) text { display: none; }
 .lod-0 .row.hl text { font-size: var(--rfs, 11px); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .lod-0 .row.hl circle { r: 6px; }
+.lod-0 .node.hl text { font-size: var(--rfs, 11px); }   /* the strip's chips (ntdll.dll, SSDT…) stay readable too */
 .focus.lod-0 .cell.hl .cell-big { opacity: .25; }
 
 /* representative block→block pipes (rule 2) */
 .pipes { pointer-events: none; }
 .pipe-path { fill: none; stroke: #3b5680; opacity: .5; marker-end: url(#pipe-arrow); stroke-linecap: round; }
 .focus .pipe-path { opacity: .18; }
+svg.tracing .pipe-path { opacity: 0; }
 .lod-0 .pipe-path { opacity: .6; }
 
 /* edges */
@@ -261,8 +266,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .fm-play:hover { filter: brightness(1.08); }
 .fm-play.on { background: #ff6b6b; color: #fff; box-shadow: 0 1px 6px rgba(255,107,107,.45); }
 .ins-hint { margin-left: auto; font: 400 10px var(--mono); color: var(--dim); }
-.ins-sec h3 .fm-play + .ins-hint { margin-left: auto; }
-.km-flowmini { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin: 6px 0 2px; }
+.km-flowmini { overflow: auto; resize: vertical; height: 300px; min-height: 120px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin: 6px 0 2px; }
 .km-flowmini svg { display: block; margin: 0 auto; }
 .fm-node { cursor: pointer; }
 .fm-node rect { fill: var(--panel); stroke: var(--border2); }
@@ -273,14 +277,56 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .fm-node.end rect { stroke: #f85149; }
 .fm-edge { fill: none; stroke: #6b7fa8; stroke-width: 1.4; marker-end: url(#fm-arrow); }
 .fm-el { fill: #ffe9a8; font: 9px var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--panel2); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.km-packet { fill: #ffd166; stroke: #fff6d8; stroke-width: 1.5; filter: drop-shadow(0 0 7px rgba(255,209,102,.9)); }
-.km-packet.tail { fill: rgba(255,209,102,.5); filter: none; }
-.edge.flowing { display: inline !important; stroke: #ffd166 !important; stroke-width: 2.6 !important; opacity: 1 !important; marker-end: url(#arrow-flow) !important; }
-.node.flowing circle, .row.flowing circle { stroke: #ffd166; stroke-width: 3; }
-/* when a flow trace is pinned, keep its lines readable but calm */
-svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
-.fm-node.flowing rect { stroke: #ffd166; stroke-width: 2.4; }
-.fm-edge.flowing { stroke: #ffd166; stroke-width: 2.4; }
+/* ── pinned trace: calm lines, with a degree-of-interest hierarchy ── */
+svg.tracing .edge.hl { stroke: #5d6f96; stroke-width: 1.2; opacity: .45; marker-end: url(#arrow); }
+svg.tracing .edge.hl.near { stroke: #c9d6f2; stroke-width: 1.9; opacity: .95; marker-end: url(#arrow-hl); }
+svg.tracing .node.hl.far, svg.tracing .row.hl.far { opacity: .55; }
+/* ── playback: cyan = data coming in to the selection, amber = going out ── */
+svg.playing .edge.hl:not(.flowing) { opacity: .2; }
+.edge.flowing { display: inline !important; stroke-width: 2.8 !important; opacity: 1 !important; }
+.edge.flowing.in { stroke: #4cc9f0 !important; marker-end: url(#arrow-in) !important; }
+.edge.flowing.out { stroke: #ffb547 !important; marker-end: url(#arrow-out) !important; }
+.node.flowing.in circle, .row.flowing.in circle { stroke: #4cc9f0; stroke-width: 3; }
+.node.flowing.out circle, .row.flowing.out circle { stroke: #ffb547; stroke-width: 3; }
+.row.flowing text { fill: #fff; font-weight: 700; }
+svg.tracing .node.flowing, svg.tracing .row.flowing { opacity: 1; }
+.edge-label.live { font-weight: 700; font-size: calc(var(--efs, 10px) * 1.1); }
+.edge-label.live.in { fill: #a8ecff; }
+.edge-label.live.out { fill: #ffd9a0; }
+#km-packets { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.km-pk { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; will-change: transform; }
+.km-pk.in { background: #4cc9f0; box-shadow: 0 0 0 2px rgba(10,20,40,.85), 0 0 12px 3px rgba(76,201,240,.8); }
+.km-pk.out { background: #ffb547; box-shadow: 0 0 0 2px rgba(10,20,40,.85), 0 0 12px 3px rgba(255,181,71,.8); }
+.km-pk.tail { box-shadow: none; }
+.km-pk.t1 { left: -4.5px; top: -4.5px; width: 9px; height: 9px; opacity: .55; }
+.km-pk.t2 { left: -3.5px; top: -3.5px; width: 7px; height: 7px; opacity: .35; }
+.km-pk.t3 { left: -2.5px; top: -2.5px; width: 5px; height: 5px; opacity: .2; }
+/* ── inspector flow panel ── */
+.fm-bar { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; flex-wrap: wrap; }
+.fm-legend { display: inline-flex; align-items: center; gap: 3px; font: 10.5px var(--sans); color: var(--muted); }
+.fm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 5px; }
+.fm-legend i.in { background: #4cc9f0; } .fm-legend i.out { background: #ffb547; }
+.fm-zoom { margin-left: auto; display: inline-flex; border: 1px solid var(--border2); border-radius: 999px; overflow: hidden; }
+.fm-zoom button { all: unset; cursor: pointer; padding: 1px 9px; font: 600 11px var(--sans); color: var(--muted); }
+.fm-zoom button + button { border-left: 1px solid var(--border2); }
+.fm-zoom button:hover { background: var(--panel2); color: var(--hl); }
+.fm-entries { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0 4px; font: 10.5px var(--sans); color: var(--dim); }
+.fm-entries > span { margin-right: 2px; }
+.fm-entry { all: unset; cursor: pointer; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted);
+  font: 10.5px var(--mono); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fm-entry:hover { color: var(--hl); border-color: var(--accent); }
+.fm-entry.on { background: rgba(76,201,240,.14); border-color: #4cc9f0; color: #c8f1ff; }
+.fm-cap { font: 11.5px var(--sans); color: var(--text); background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; margin: 4px 0; }
+.fm-cap b { color: var(--hl); } .fm-cap em { font-style: normal; color: #d6def0; }
+.fm-cap .in { color: #7fdcff; } .fm-cap .out { color: #ffc46e; }
+.fm-cap-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font: 11px var(--mono); }
+.fm-cap-list i { font-style: normal; color: var(--muted); }
+.fm-tip { margin: 3px 0 0; font: 10px var(--sans); color: var(--dim); }
+.fm-step { font: 600 10px var(--sans); fill: var(--muted); letter-spacing: .02em; }
+.fm-stepline { stroke: var(--border); stroke-width: 1; }
+.fm-edge.in { stroke: rgba(76,201,240,.5); } .fm-edge.out { stroke: rgba(255,181,71,.5); }
+.fm-edge.flowing { stroke-width: 2.2; opacity: .6; } .fm-edge.flowing.now { stroke-width: 3; opacity: 1; } .fm-edge.flowing.in { stroke: #4cc9f0; } .fm-edge.flowing.out { stroke: #ffb547; }
+.fm-node.flowing.in rect { stroke: #4cc9f0; stroke-width: 2.4; } .fm-node.flowing.out rect { stroke: #ffb547; stroke-width: 2.4; }
 .ins-na { margin: 2px 0 4px; font-size: 11.5px; color: var(--dim); }
 .ins-na .hint { color: var(--muted); }
 .ins-check { margin: 4px 0 2px; padding-left: 16px; font-size: 12px; color: var(--text); }
@@ -513,7 +559,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
   var hoverState = null;
   var scenario = null, stepIdx = 0;
   var regionFocus = null;
-  var svg, root, gBg, gPipes, gCells, gEdges, gLabels, gHeads, gPacket, zoom;
+  var svg, root, gBg, gPipes, gCells, gEdges, gLabels, gHeads, gPacket, zoom, zhost;
   var playing = false, playRAF = 0, playId = null;
   var transform = d3.zoomIdentity;
   var nodeSel = null, rowSel = null, cellSel = null, edgeSel = null, simEdges = [];
@@ -583,7 +629,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
 
   // ── model ───────────────────────────────────────────────────────────────
   function rebuild(keepView) {
-    model = M.buildModel(data, additions);
+    model = M.buildModel(data, additions); edgeChains = null;
     if (model.warnings.length && window.console) console.info("[kernel-map]", model.warnings);
     adj = {};
     model.nodes.forEach(function (n) { adj[n.id] = []; });
@@ -736,7 +782,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
   function setupSvg() {
     svg = d3.select("#km-svg");
     var defs = svg.append("defs");
-    [["arrow", "#8b9bc4", 7], ["arrow-hl", "#f0f6ff", 7], ["arrow-flow", "#ffd166", 8], ["pipe-arrow", "#3b5680", 9]].forEach(function (m) {
+    [["arrow", "#8b9bc4", 7], ["arrow-hl", "#f0f6ff", 7], ["arrow-in", "#4cc9f0", 8], ["arrow-out", "#ffb547", 8], ["pipe-arrow", "#3b5680", 9]].forEach(function (m) {
       defs.append("marker").attr("id", m[0]).attr("viewBox", "0 -5 10 10").attr("refX", 9).attr("refY", 0)
         .attr("markerWidth", m[2]).attr("markerHeight", m[2]).attr("orient", "auto")
         .append("path").attr("d", "M0,-4.5L10,0L0,4.5Z").attr("fill", m[1]);
@@ -750,24 +796,31 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     gLabels = root.append("g").attr("class", "edge-labels");
     gPacket = root.append("g").attr("class", "packets");
 
-    // wheel = scroll (like a document); ctrl/⌘ + wheel or pinch = zoom
+    // wheel = scroll (like a document); ctrl/⌘ + wheel or pinch = zoom.
+    // The zoom listener lives on the untransformed .km-graph box: during a gesture the <svg> itself is
+    // moved by a compositor-only CSS transform (no SVG layout, no restyle) and the real <g> transform is
+    // committed when the gesture idles (or every ~220ms while it keeps going). getScreenCTM() includes
+    // CSS transforms, so the listener must not sit on the element we transform.
+    zhost = d3.select(svg.node().parentNode);
     zoom = d3.zoom().scaleExtent([0.08, 3])
       .wheelDelta(function (ev) { return -ev.deltaY * (ev.deltaMode === 1 ? 0.025 : ev.deltaMode ? 0.5 : 0.0012); })
-      .filter(function (ev) { return (ev.type !== "wheel" || ev.ctrlKey || ev.metaKey) && !ev.button; })
+      .filter(function (ev) {
+        return (ev.type !== "wheel" || ev.ctrlKey || ev.metaKey) && !ev.button &&
+          !!(ev.target && ev.target.closest && ev.target.closest("#km-svg"));
+      })
       .on("zoom", function (ev) {
         transform = ev.transform;
-        root.attr("transform", transform);
-        updateLod();
+        previewTransform();
         updateColHead();
         updateZoomPct();
       });
-    svg.call(zoom).on("dblclick.zoom", null);
+    zhost.call(zoom).on("dblclick.zoom", null);
     svg.node().addEventListener("wheel", function (ev) {
       if (ev.ctrlKey || ev.metaKey) return;
       ev.preventDefault();
       var dx = ev.shiftKey ? ev.deltaY : ev.deltaX, dy = ev.shiftKey ? 0 : ev.deltaY;
       if (ev.deltaMode === 1) { dx *= 16; dy *= 16; }
-      zoom.translateBy(svg, -dx / transform.k, -dy / transform.k);
+      zoom.translateBy(zhost, -dx / transform.k, -dy / transform.k);
     }, { passive: false });
     svg.on("mousemove", function (ev) { if (hoverState && !ev.target.closest("g.node, g.row")) onHover(null); })
       .on("mouseleave", function () { if (hoverState) onHover(null); });
@@ -865,8 +918,8 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       var rs = g.select(".items").selectAll("g.row").data(c.rows.filter(function (r) { return r.node; }), function (r) { return r.node.id; });
       rs.exit().remove();
       var re = rs.enter().append("g").attr("class", "row")
-        .on("mouseenter", function (ev, r) { onHover(r.node); })
-        .on("mouseleave", function () { onHover(null); })
+        .on("mouseenter", function (ev, r) { hoverEnter(r.node); })
+        .on("mouseleave", hoverLeave)
         .on("click", function (ev, r) { onNodeClick(ev, r.node); });
       re.append("rect").attr("class", "row-hit").attr("x", -9).attr("y", -ROW_H / 2).attr("height", ROW_H);
       re.append("circle").attr("r", 4);
@@ -887,8 +940,8 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     nodeSel = gHeads.selectAll("g.node").data(L.chips, function (n) { return n.id; });
     nodeSel.exit().remove();
     var ne = nodeSel.enter().append("g").attr("class", "node")
-      .on("mouseenter", function (ev, n) { onHover(n); })
-      .on("mouseleave", function () { onHover(null); })
+      .on("mouseenter", function (ev, n) { hoverEnter(n); })
+      .on("mouseleave", hoverLeave)
       .on("click", onNodeClick);
     ne.append("circle");
     ne.append("text").attr("x", 11).attr("dy", ".35em");
@@ -910,6 +963,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       .attr("class", function (l) { return "edge " + l.e.type + (l.e.origin === "user" ? " user" : ""); })
       .attr("d", edgePath);
 
+    indexElements();
     renderColHead();
     renderLegendCounts();
     refreshHighlight();
@@ -978,16 +1032,52 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       el.style.width = Math.max(0, w * k) + "px";
     });
   }
-  function updateLod() {
-    var k = transform.k;
-    svg.attr("class", "lod-" + (k < 0.55 ? 0 : 2) + (showFlows ? " show-flows" : ""));
-    svg.classed("focus", !!(hoverState || pinned));
-    var el = svg.node();
-    el.style.setProperty("--efs", (10.5 / Math.max(k, 0.6)).toFixed(2) + "px");
-    el.style.setProperty("--bfs", Math.min(44, 12 / k).toFixed(2) + "px");
-    el.style.setProperty("--rfs", (10.5 / k).toFixed(2) + "px");
-    el.style.setProperty("--lfs", Math.max(13, Math.min(40, 12 / k)).toFixed(2) + "px");
+  // committed transform = what the world <g> actually carries; preview = CSS transform on the <svg>
+  var committedT = d3.zoomIdentity, commitTimer = 0, lastCommit = 0, previewing = false, lodKey = null, fontStep = null;
+  function previewTransform() {
+    var now = performance.now();
+    if (!previewing && now - lastCommit > 260) { commitTransform(true); return; }   // isolated step (button, first event): commit now
+    var r = transform.k / committedT.k, el = svg.node();
+    el.style.transform = "translate(" + (transform.x - committedT.x * r) + "px," + (transform.y - committedT.y * r) + "px) scale(" + r + ")";
+    if (!previewing) { previewing = true; el.classList.add("km-preview"); }
+    clearTimeout(commitTimer);
+    if (now - lastCommit > (elCount > 9000 ? 480 : 220)) commitTransform(false);   // long gestures: refresh geometry periodically (labels keep their size)
+    commitTimer = setTimeout(function () { commitTransform(true); }, 130);   // idle → crisp commit + label sizes
   }
+  function commitTransform(final) {
+    if (final) { clearTimeout(commitTimer); commitTimer = 0; }
+    lastCommit = performance.now();
+    committedT = transform;
+    root.attr("transform", transform);
+    var el = svg.node();
+    if (final) {
+      if (previewing) { el.style.transform = ""; el.classList.remove("km-preview"); previewing = false; }
+      updateLod();
+      if (gLabels && hlApplied) placeLabels(gLabels.selectAll("text"));
+    } else {
+      el.style.transform = "";   // geometry is now in the <g>; stay in preview mode for the rest of the gesture
+    }
+  }
+  function updateLod() {
+    var k = transform.k, el = svg.node(), cl = el.classList;
+    var key = (k < 0.55 ? 0 : 2) + (showFlows ? "f" : "");
+    if (key !== lodKey) {
+      lodKey = key;
+      cl.toggle("lod-0", k < 0.55); cl.toggle("lod-2", k >= 0.55); cl.toggle("show-flows", showFlows);
+    }
+    var st = !!(hoverState || pinned);
+    if (cl.contains("focus") !== st) cl.toggle("focus", st);
+    // the inherited font-size vars restyle every text node — only rewrite them when zoom moved >4%
+    var step = Math.round(Math.log(k) / Math.log(1.04));
+    if (step !== fontStep) {
+      fontStep = step;
+      el.style.setProperty("--efs", (10.5 / Math.max(k, 0.6)).toFixed(2) + "px");
+      el.style.setProperty("--bfs", Math.min(44, 12 / k).toFixed(2) + "px");
+      el.style.setProperty("--rfs", (10.5 / k).toFixed(2) + "px");
+      el.style.setProperty("--lfs", Math.max(13, Math.min(40, 12 / k)).toFixed(2) + "px");
+    }
+  }
+
 
   // ── highlight ───────────────────────────────────────────────────────────
   function neighborhood(id) {
@@ -1004,22 +1094,53 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     return out;
   }
   // full directed flow chain through a node (upstream to the start + downstream to the end)
+  // Which documented scenarios (the "시나리오" list) each flow edge belongs to: both ends named in the same
+  // scenario. Shared hubs such as ntdll.dll or SSDT sit on several chains; a trace that came in on one chain
+  // must not leave on another (DeviceIoControl → ntdll.dll must not continue to the registry's NtOpenKey).
+  var edgeChains = null;
+  function chainsOf(e) {
+    if (!edgeChains) {
+      edgeChains = {};
+      var sets = model.scenarios.map(function (s) { var m = new Set(); s.steps.forEach(function (st) { st.nodes.forEach(function (x) { m.add(x); }); }); return m; });
+      model.edges.forEach(function (ed) {
+        if (ed.type !== "flow") return;
+        var c = []; sets.forEach(function (m, i) { if (m.has(ed.source) && m.has(ed.target)) c.push(i); });
+        edgeChains[ed.key] = c;
+      });
+    }
+    return edgeChains[e.key] || [];
+  }
   function flowTrace(id) {
-    var ids = new Set([id]), eseen = {}, edges = [];
+    var ids = new Set([id]), eseen = {}, edges = [], side = {};   // side[key] = "in" (feeds the selection) | "out"
     function walk(dir) {
-      var seen = new Set([id]), stack = [id];
+      // state = (node, chains still possible on the path so far); null = not narrowed yet (untagged edges keep it)
+      var seen = {}, stack = [[id, null]];
+      seen[id + "|*"] = 1;
       while (stack.length) {
-        var x = stack.pop();
+        var cur = stack.pop(), x = cur[0], ch = cur[1];
         adj[x].forEach(function (a) {
           if (a.e.type !== "flow" || a.dir !== dir) return;
+          var t = chainsOf(a.e), nch = ch;
+          if (t.length) {
+            nch = ch ? ch.filter(function (c) { return t.indexOf(c) >= 0; }) : t;
+            if (!nch.length) return;   // the edge belongs to a different chain than the one we came in on
+          }
           ids.add(a.other);
-          if (!eseen[a.e.key]) { eseen[a.e.key] = 1; edges.push(a.e); }
-          if (!seen.has(a.other)) { seen.add(a.other); stack.push(a.other); }
+          if (!eseen[a.e.key]) { eseen[a.e.key] = 1; edges.push(a.e); side[a.e.key] = dir === "in" ? "in" : "out"; }
+          var sk = a.other + "|" + (nch ? nch.join(",") : "*");
+          if (!seen[sk]) { seen[sk] = 1; stack.push([a.other, nch]); }
         });
       }
     }
     walk("out"); walk("in");
-    return { ids: ids, edges: edges };
+    return { ids: ids, edges: edges, side: side };
+  }
+  // hop distance from the selection inside its trace (undirected), for degree-of-interest dimming
+  function traceDistances(id, tr) {
+    var nb = {}, dist = new Map([[id, 0]]), q = [id];
+    tr.edges.forEach(function (e) { (nb[e.source] = nb[e.source] || []).push(e.target); (nb[e.target] = nb[e.target] || []).push(e.source); });
+    while (q.length) { var x = q.shift(); (nb[x] || []).forEach(function (y) { if (!dist.has(y)) { dist.set(y, dist.get(x) + 1); q.push(y); } }); }
+    return dist;
   }
   // isolated sub-diagram (its own SVG) of ONLY what the selected node interacts with, laid start -> end
   function interactionSection(id) {
@@ -1029,29 +1150,33 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     var indeg = {}, outE = {};
     ids.forEach(function (x) { indeg[x] = 0; outE[x] = []; });
     tr.edges.forEach(function (e) { indeg[e.target]++; outE[e.source].push(e); });
-    var level = {}, deg2 = {}, q = [];
-    ids.forEach(function (x) { deg2[x] = indeg[x]; if (!indeg[x]) { level[x] = 0; q.push(x); } });
-    var guard = 0;
-    while (q.length && guard++ < 4000) {
-      var x = q.shift();
-      outE[x].forEach(function (e) {
-        level[e.target] = Math.max(level[e.target] || 0, (level[x] || 0) + 1);
-        if (--deg2[e.target] <= 0) q.push(e.target);
-      });
-    }
-    ids.forEach(function (x) { if (level[x] == null) level[x] = 0; });
-    var maxL = 0; ids.forEach(function (x) { maxL = Math.max(maxL, level[x]); });
-    var byLevel = []; for (var i = 0; i <= maxL; i++) byLevel[i] = [];
+    // same stage numbering as playback: a group = the nodes that send in that step (sinks: "도착")
+    var fw = flowWaves(id, tr, null), level = {};
     ids.sort(function (a, b) { return model.byId[a].title.localeCompare(model.byId[b].title); });
-    ids.forEach(function (x) { byLevel[level[x]].push(x); });
-    var NW = 134, NH = 28, HG = 16, VG = 48, PD = 12, rowMax = 1;
-    byLevel.forEach(function (g) { rowMax = Math.max(rowMax, g.length); });
-    var W = PD * 2 + rowMax * (NW + HG) - HG, H = PD * 2 + (maxL + 1) * (NH + VG) - VG;
-    var pos = {};
-    byLevel.forEach(function (g, L) {
-      var rowW = g.length * (NW + HG) - HG, sx = (W - rowW) / 2;
-      g.forEach(function (x, i) { pos[x] = { x: sx + i * (NW + HG), y: PD + L * (NH + VG) }; });
+    ids.forEach(function (x) { level[x] = fw.level[x] != null ? fw.level[x] : 0; });
+    var raws = Array.from(new Set(ids.map(function (x) { return level[x]; }))).sort(function (a, b) { return a - b; });
+    var byLevel = raws.map(function (r) { return ids.filter(function (x) { return level[x] === r; }); });
+    // wrap each stage into as many lines as the inspector is wide (a 15-wide stage used to be 2,400px wide)
+    var NW = 134, NH = 28, HG = 14, SG = 10, VG = 30, PD = 12, HH = 18;
+    var avail = Math.max(300, (($("km-detail") && $("km-detail").clientWidth) || 420) - 36);
+    var cols = Math.max(2, Math.floor((avail - PD * 2 + HG) / (NW + HG))), rowMax = 1;
+    byLevel.forEach(function (g) { rowMax = Math.max(rowMax, Math.min(cols, g.length)); });
+    var W = PD * 2 + rowMax * (NW + HG) - HG, pos = {}, y = PD, heads = "";
+    byLevel.forEach(function (g, gi) {
+      var k = fw.step[raws[gi]], n = k != null ? fw.waves[k].length : 0;
+      var t = k != null ? "단계 " + (k + 1) + (n > 1 ? " \xB7 " + n + "개 동시" : "") : "도착";
+      if (g.indexOf(id) >= 0) t += " \xB7 선택";
+      heads += '<text class="fm-step" x="' + PD + '" y="' + (y + 11) + '">' + t + '</text>' +
+        '<line class="fm-stepline" x1="' + PD + '" x2="' + (W - PD) + '" y1="' + (y + 15) + '" y2="' + (y + 15) + '"></line>';
+      y += HH;
+      for (var r0 = 0; r0 < g.length; r0 += cols) {
+        var line = g.slice(r0, r0 + cols), rowW = line.length * (NW + HG) - HG, sx = (W - rowW) / 2;
+        line.forEach(function (x, i) { pos[x] = { x: sx + i * (NW + HG), y: y }; });
+        y += NH + SG;
+      }
+      y += VG - SG;
     });
+    var H = y - VG + PD;
     var showLabels = ids.length <= 16;
     var paths = tr.edges.map(function (e) {
       var sp = pos[e.source], tp = pos[e.target];
@@ -1059,7 +1184,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       var d = "M" + x1 + "," + y1 + "C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2;
       var ttl = esc(model.byId[e.source].title + " \u2192 " + model.byId[e.target].title + (e.label ? " (" + e.label + ")" : ""));
       var lbl = showLabels && e.label ? '<text class="fm-el" x="' + ((x1 + x2) / 2) + '" y="' + (my - 1) + '">' + esc(e.label) + "</text>" : "";
-      return '<path class="fm-edge" d="' + d + '"><title>' + ttl + "</title></path>" + lbl;
+      return '<path class="fm-edge ' + (tr.side[e.key] || "out") + '" data-k="' + esc(e.key) + '" d="' + d + '"><title>' + ttl + "</title></path>" + lbl;
     }).join("");
     var nodes = ids.map(function (x) {
       var n = model.byId[x], pp = pos[x];
@@ -1070,45 +1195,196 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
         '<circle cx="12" cy="' + (NH / 2) + '" r="4" fill="' + DT[n.dtype].color + '"></circle>' +
         '<text x="23" y="' + (NH / 2 + 4) + '">' + esc(label) + "</text><title>" + esc(n.title) + "</title></g>";
     }).join("");
-    return '<section class="ins-sec"><h3><b>\u21c4</b> \uCC98\uB9AC \uACBD\uB85C \xB7 \uC0C1\uD638\uC791\uC6A9' +
-      '<button type="button" class="fm-play" data-flow="' + esc(id) + '" title="\uBA54\uC778 \uD45C\uC5D0\uC11C \uD328\uD0B7\uC774 \uC120\uC744 \uB530\uB77C \uC21C\uC11C\uB300\uB85C \uD750\uB985\uB2C8\uB2E4">\u25B6 \uC7AC\uC0DD</button>' +
-      '<span class="ins-hint">\uC2DC\uC791(\u25CB\uCD08\uB85D) \u2192 \uB05D(\u25CB\uBE68\uAC15) \xB7 ' + ids.length + '\uAC1C \xB7 \uD074\uB9AD=\uC774\uB3D9</span></h3>' +
-      '<div class="km-flowmini"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="\uC120\uD0DD \uB178\uB4DC\uC758 \uCC98\uB9AC \uACBD\uB85C">' +
+    var srcs = flowSources(tr), entries = "";
+    if (srcs.length > 1) {
+      entries = '<div class="fm-entries"><span>진입점</span><button type="button" class="fm-entry' + (playEntry ? "" : " on") + '" data-entry="">전체 ' + srcs.length + '</button>' +
+        srcs.map(function (x) {
+          return '<button type="button" class="fm-entry' + (playEntry === x ? " on" : "") + '" data-entry="' + esc(x) + '" title="' + esc(model.byId[x].title) + '에서 시작하는 경로만 재생">' + esc(model.byId[x].title) + '</button>';
+        }).join("") + "</div>";
+    }
+    return '<section class="ins-sec fm-sec"><h3><b>⇄</b> 처리 경로 \xB7 상호작용' +
+      '<span class="ins-hint">' + ids.length + '개 \xB7 노드 클릭=이동</span></h3>' +
+      '<div class="fm-bar"><button type="button" class="fm-play" data-flow="' + esc(id) + '" title="순서가 있는 흐름은 단계대로, 독립적인 흐름은 함께 보냅니다">▶ 재생</button>' +
+      '<span class="fm-legend"><i class="in"></i>들어옴 <i class="out"></i>나감</span>' +
+      '<span class="fm-zoom" role="group" aria-label="미니 그래프 크기"><button type="button" data-fz="out" title="축소">−</button><button type="button" data-fz="fit" title="폭에 맞춤">맞춤</button><button type="button" data-fz="in" title="확대">+</button></span></div>' +
+      entries + '<div class="fm-cap" hidden></div>' +
+      '<div class="km-flowmini"><svg data-w="' + W + '" data-h="' + H + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="선택 노드의 처리 경로">' +
       '<defs><marker id="fm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6b7fa8"></path></marker></defs>' +
-      paths + nodes + "</svg></div></section>";
+      heads + paths + nodes + "</svg></div>" +
+      '<p class="fm-tip">아래 모서리를 끌어 높이 조절 \xB7 Ctrl+휠 = 확대/축소</p></section>';
+  }
+  // ── hover: leave is deferred one frame so row→row moves never drop focus in between ──
+  var leaveRAF = 0, hoverId = null;
+  // once something is clicked its connections stay pinned: hovering other items changes nothing
+  // until Esc / a click on empty space (or another item) — before any click, hover previews as before
+  function hoverEnter(n) { if (leaveRAF) { cancelAnimationFrame(leaveRAF); leaveRAF = 0; } if (!pinned) onHover(n); }
+  function hoverLeave() { if (!pinned && !leaveRAF) leaveRAF = requestAnimationFrame(function () { leaveRAF = 0; onHover(null); }); }
+  function setHoverRadius(id, on) {
+    if (!id) return;
+    var ne = elNode[id];
+    if (ne) ne.firstChild.setAttribute("r", (ne.__data__.anchor ? 7 : 5.5) * (on ? 1.45 : 1));
+    (elRows[id] || []).forEach(function (re) { re.querySelector("circle").setAttribute("r", on ? 6.5 : 4); });
   }
   function onHover(n) {
+    var id = n ? n.id : null;
+    if (id === hoverId) return;
+    setHoverRadius(hoverId, false); setHoverRadius(id, true);
+    hoverId = id;
     hoverState = n ? neighborhood(n.id) : null;
-    nodeSel.select("circle").attr("r", function (d) { return (d.anchor ? 7 : 5.5) * (n && d.id === n.id ? 1.45 : 1); });
-    rowSel.select("circle").attr("r", function (r) { return n && r.node.id === n.id ? 6.5 : 4; });
     refreshHighlight();
+  }
+
+  // ── highlight engine: touch only the elements whose state changes ──────────
+  // (a d3 .classed(fn) over the whole selection rewrites every element's class
+  //  attribute and invalidates style for all of them — measured as the #1 hover cost)
+  var elNode = {}, elRows = {}, elCell = {}, elEdge = {}, cellsOf = {};
+  var hlApplied = null, lastPinnedRef = null, fadeTimer = 0, flowLabelKeys = new Set(), elCount = 0;
+  var EMPTY = new Set();
+  function indexElements() {
+    elNode = {}; elRows = {}; elCell = {}; elEdge = {}; cellsOf = {};
+    nodeSel.each(function (n) { elNode[n.id] = this; });
+    rowSel.each(function (r) { (elRows[r.node.id] = elRows[r.node.id] || []).push(this); });
+    cellSel.each(function (c) {
+      elCell[c.id] = this;
+      c.members.forEach(function (n) { (cellsOf[n.id] = cellsOf[n.id] || []).push(c.id); });
+    });
+    edgeSel.each(function (l) { elEdge[l.e.key + ":" + l.e.type] = this; });
+    elCount = rowSel.size() + nodeSel.size() + edgeSel.size();
+    hlApplied = null;          // elements were (re)built: next refresh does one full, write-free-if-equal sync
+    hoverId = null;
+  }
+  function nodeEls(id) { var a = (elRows[id] || []).slice(); if (elNode[id]) a.push(elNode[id]); return a; }
+  function wantedHighlight(st) {
+    var W = { hl: new Set(), primary: new Set(), trail: new Set(), far: new Set(), cell: new Set(), csel: new Set(), edge: new Set(), near: new Set() };
+    if (!st) return W;
+    st.nodes.forEach(function (id) { W.hl.add(id); });
+    if (st.primary) W.primary.add(st.primary);
+    if (st.primaries) st.primaries.forEach(function (id) { W.primary.add(id); });
+    var trail = pinned && pinned.trail ? pinned.trail : EMPTY;
+    trail.forEach(function (id) { W.trail.add(id); });
+    if (st.cell) W.cell.add(st.cell);
+    if (pinned && pinned.cell) W.csel.add(pinned.cell);
+    [st.nodes, trail].forEach(function (set) { set.forEach(function (id) { (cellsOf[id] || []).forEach(function (c) { W.cell.add(c); }); }); });
+    st.edges.forEach(function (k) { if (elEdge[k]) W.edge.add(k); });
+    if (st.trace && st.dist) {   // degree of interest inside a pinned trace: far = 2+ hops from the selection
+      st.dist.forEach(function (d, id) { if (d >= 2) W.far.add(id); });
+      W.edge.forEach(function (k) { var l = elEdge[k].__data__; if (l.e.source === st.primary || l.e.target === st.primary) W.near.add(k); });
+    }
+    return W;
+  }
+  function syncSet(prev, next, els, cls) {
+    if (prev) {
+      prev.forEach(function (id) { if (!next.has(id)) els(id).forEach(function (el) { el.classList.remove(cls); }); });
+      next.forEach(function (id) { if (!prev.has(id)) els(id).forEach(function (el) { el.classList.add(cls); }); });
+    } else {   // full sync after a rebuild: still write only where the class differs
+      els(null).forEach(function (pair) { var on = next.has(pair[0]); if (pair[1].classList.contains(cls) !== on) pair[1].classList.toggle(cls, on); });
+    }
+  }
+  function allPairs(map, multi) {
+    var out = [];
+    Object.keys(map).forEach(function (id) { (multi ? map[id] : [map[id]]).forEach(function (el) { out.push([id, el]); }); });
+    return out;
   }
   function refreshHighlight() {
     if (!nodeSel) return;
+    if (pinned && hoverState) { setHoverRadius(hoverId, false); hoverId = null; hoverState = null; }
     var st = hoverState || pinned;
-    svg.classed("focus", !!st);
-    svg.classed("tracing", !!(pinned && pinned.trace) && !hoverState);
-    var isHl = function (n) { return !!st && st.nodes.has(n.id); };
-    var isPrimary = function (n) { return !!st && (st.primary === n.id || !!(st.primaries && st.primaries.has(n.id))); };
-    var isTrail = function (n) { return !!(pinned && pinned.trail && pinned.trail.has(n.id)); };
-    nodeSel.classed("hl", isHl).classed("primary", isPrimary).classed("trail", isTrail);
-    rowSel.classed("hl", function (r) { return isHl(r.node); })
-      .classed("primary", function (r) { return isPrimary(r.node); })
-      .classed("trail", function (r) { return isTrail(r.node); });
-    cellSel.classed("hl", function (c) {
-      return !!st && (st.cell === c.id || c.members.some(function (n) { return st.nodes.has(n.id) || isTrail(n); }));
-    }).classed("sel", function (c) { return !!(pinned && pinned.cell === c.id); });
-    edgeSel.each(function (l) { l.hl = !!st && st.edges.has(l.e.key + ":" + l.e.type); })
-      .classed("hl", function (l) { return l.hl; });
-    if (st) edgeSel.filter(function (l) { return l.hl; }).raise();
-    var labeled = st ? simEdges.filter(function (l) { return l.hl && l.e.type === "flow"; }) : [];
+    var trace = !!(pinned && pinned.trace) && !hoverState;
+    var el = svg.node(), cl = el.classList;
+    // a short opacity fade only for deliberate (click) changes, never for hover sweeps
+    if (pinned !== lastPinnedRef && !hoverState && elCount < 4000) {
+      cl.add("km-fade"); clearTimeout(fadeTimer); fadeTimer = setTimeout(function () { cl.remove("km-fade"); }, 260);
+    }
+    lastPinnedRef = pinned;
+    if (cl.contains("focus") !== !!st) cl.toggle("focus", !!st);
+    if (cl.contains("tracing") !== trace) cl.toggle("tracing", trace);
+    var W = wantedHighlight(st), P = hlApplied;
+    var nEls = function (id) { return id === null ? allPairs(elRows, true).concat(allPairs(elNode, false)) : nodeEls(id); };
+    var cEls = function (id) { return id === null ? allPairs(elCell, false) : (elCell[id] ? [elCell[id]] : []); };
+    var eEls = function (id) { return id === null ? allPairs(elEdge, false) : (elEdge[id] ? [elEdge[id]] : []); };
+    syncSet(P && P.hl, W.hl, nEls, "hl");
+    syncSet(P && P.primary, W.primary, nEls, "primary");
+    syncSet(P && P.trail, W.trail, nEls, "trail");
+    syncSet(P && P.far, W.far, nEls, "far");
+    syncSet(P && P.cell, W.cell, cEls, "hl");
+    syncSet(P && P.csel, W.csel, cEls, "sel");
+    syncSet(P && P.edge, W.edge, eEls, "hl");
+    syncSet(P && P.near, W.near, eEls, "near");
+    // keep newly lit edges above the dim flow layer (raise only what was added)
+    W.edge.forEach(function (k) { if (!P || !P.edge.has(k)) elEdge[k].parentNode.appendChild(elEdge[k]); });
+    hlApplied = W;
+    refreshLabels();
+    glowRegions(st);
+  }
+  // label policy: hover = the hovered node's flows; pinned trace = only edges touching the selection
+  // plus whatever the packet is currently travelling on. (all 44 IRP labels at once overlap 19 pairs)
+  function refreshLabels() {
+    var W = hlApplied, keys = [];
+    if (W && !playing) {
+      var trace = !!(pinned && pinned.trace) && !hoverState;
+      W.edge.forEach(function (k) {
+        var l = elEdge[k].__data__;
+        if (l.e.type !== "flow" || !l.e.label) return;
+        if (!trace || W.near.has(k) || flowLabelKeys.has(k)) keys.push(k);
+      });
+    }
+    flowLabelKeys.forEach(function (k) { if (keys.indexOf(k) < 0 && elEdge[k]) keys.push(k); });
+    var labeled = keys.map(function (k) { return elEdge[k].__data__; });
     var ls = gLabels.selectAll("text").data(labeled, function (l) { return l.e.key + ":" + l.e.type; });
     ls.exit().remove();
     ls.enter().append("text").attr("class", "edge-label").merge(ls)
-      .text(function (l) { return l.e.label; })
-      .attr("x", function (l) { return l.mx; })
-      .attr("y", function (l) { return l.my - 4; });
-    glowRegions(st);
+      .classed("live", function (l) { return flowLabelKeys.has(l.e.key + ":" + l.e.type); })
+      .classed("in", function (l) { var e = elEdge[l.e.key + ":" + l.e.type]; return !!(e && playing && e.classList.contains("in")); })
+      .classed("out", function (l) { var e = elEdge[l.e.key + ":" + l.e.type]; return !!(e && playing && e.classList.contains("out")); })
+      .text(function (l) { return l.e.label; });
+    placeLabels(gLabels.selectAll("text"));
+  }
+  // Put each label somewhere along its own line where it overlaps neither another label nor an item name;
+  // if there is no such spot it is hidden (an unreadable pile helps nobody — the caption still lists it).
+  // Boxes are computed analytically in world units, so this never forces a layout.
+  var HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/;
+  function labelHalfW(text, fs) { var w = 0; for (var i = 0; i < text.length; i++) w += HANGUL.test(text[i]) ? fs : fs * 0.62; return w / 2 + 3; }
+  function placeLabels(sel) {
+    var items = [];
+    sel.each(function (l) { items.push({ el: this, l: l, k: l.e.key + ":" + l.e.type, live: flowLabelKeys.has(l.e.key + ":" + l.e.type) }); });
+    if (!items.length) return;
+    var fs0 = 10.5 / Math.max(committedT.k, 0.6), boxes = [];
+    // far zoom draws highlighted item names with --rfs (10.5/k) instead of 11px — scale their boxes to match
+    var rowScale = committedT.k < 0.55 ? (10.5 / committedT.k) / 11 : 1;
+    // obstacles: names of the highlighted items
+    var ids = hlApplied ? Array.from(hlApplied.hl).slice(0, 120) : [];
+    ids.forEach(function (id) {
+      (elRows[id] || []).forEach(function (re) {
+        var r = re.__data__, c = re.parentNode && re.parentNode.parentNode && re.parentNode.parentNode.__data__;
+        if (!c || c.x == null) return;
+        var x = c.x + r.x, y = c.y + r.y;
+        boxes.push([x - 6, y - 8 * rowScale, x + 11 + textW(r.label, "row") * rowScale, y + 8 * rowScale]);
+      });
+      var ne = elNode[id];
+      if (ne) { var n = ne.__data__; boxes.push([n.x - 7, n.y - 8 * rowScale, n.x + 13 + textW(n.title, "chip") * rowScale, n.y + 8 * rowScale]); }
+    });
+    items.sort(function (a, b) { return (b.live - a.live); });
+    var TS0 = [0.5, 0.4, 0.6, 0.31, 0.69, 0.22, 0.78];
+    // lines that fan out of one node (or into one) are bunched at that end: put their labels toward the
+    // end where they spread apart, or they stack on top of each other next to the shared node
+    var TS_OUT = [0.64, 0.74, 0.54, 0.82, 0.44, 0.88, 0.34], TS_IN = [0.36, 0.26, 0.46, 0.18, 0.56, 0.12, 0.66];
+    var srcN = {}, tgtN = {};
+    items.forEach(function (it) { if (it.live) { srcN[it.l.e.source] = (srcN[it.l.e.source] || 0) + 1; tgtN[it.l.e.target] = (tgtN[it.l.e.target] || 0) + 1; } });
+    items.forEach(function (it) {
+      var path = elEdge[it.k], text = it.l.e.label || "", fs = it.live ? fs0 * 1.1 : fs0, hw = labelHalfW(text, fs), placed = null;
+      var TS = !it.live ? TS0 : srcN[it.l.e.source] > 1 ? TS_OUT : tgtN[it.l.e.target] > 1 ? TS_IN : TS0;
+      var len = 0; try { len = path.getTotalLength(); } catch (e) { len = 0; }
+      for (var i = 0; i < TS.length && !placed; i++) {
+        var pt = len ? path.getPointAtLength(len * TS[i]) : { x: it.l.mx, y: it.l.my };
+        var bx = [pt.x - hw, pt.y - 4 - fs, pt.x + hw, pt.y - 4 + fs * 0.3];
+        var hit = boxes.some(function (o) { return bx[0] < o[2] && o[0] < bx[2] && bx[1] < o[3] && o[1] < bx[3]; });
+        if (!hit) placed = { x: pt.x, y: pt.y - 4, b: bx };
+      }
+      if (placed) {
+        boxes.push(placed.b);
+        it.el.setAttribute("x", placed.x); it.el.setAttribute("y", placed.y); it.el.removeAttribute("visibility");
+      } else it.el.setAttribute("visibility", "hidden");
+    });
   }
   function glowRegions(st) {
     var regs = st ? new Set(st.regions || []) : new Set();
@@ -1134,33 +1410,108 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     refreshHighlight();
   }
 
-  // ── flow playback: 선택 노드의 흐름 체인을 따라 패킷을 순서대로 날린다 ─────
-  // Kahn 위상정렬로 간선을 "앞에서 뒤로" 순서화한다(상류→하류). interactionSection 과 같은 논리.
-  function orderedFlowEdges(tr) {
-    var ids = Array.from(tr.ids), indeg = {}, outE = {};
-    ids.forEach(function (x) { indeg[x] = 0; outE[x] = []; });
-    tr.edges.forEach(function (e) { indeg[e.target]++; outE[e.source].push(e); });
-    var lo = {}; model.layers.forEach(function (l, i) { lo[l.id] = i; });
-    var cmp = function (a, b) {
-      var A = model.byId[a], B = model.byId[b];
-      return (lo[A.layer] || 0) - (lo[B.layer] || 0) || A.title.localeCompare(B.title);
-    };
-    var deg = {}; ids.forEach(function (x) { deg[x] = indeg[x]; });
-    var q = ids.filter(function (x) { return !indeg[x]; }).sort(cmp);
-    var out = [], emitted = {}, seen = {}, guard = 0;
-    while (q.length && guard++ < 6000) {
-      var x = q.shift(); if (seen[x]) continue; seen[x] = 1;
-      outE[x].sort(function (a, b) { return cmp(a.target, b.target); }).forEach(function (e) {
-        if (!emitted[e.key]) { emitted[e.key] = 1; out.push(e); }
-        if (--deg[e.target] <= 0 && !seen[e.target]) { q.push(e.target); q.sort(cmp); }
-      });
-    }
-    tr.edges.forEach(function (e) { if (!emitted[e.key]) { emitted[e.key] = 1; out.push(e); } }); // 사이클 잔여
-    return out;
+  // ── flow playback ──────────────────────────────────────────────────────
+  // Waves, not a single file: edges that don't depend on each other move at the same time.
+  //  • ordered chains go step by step; independent flows (e.g. separate user-mode callers) start
+  //    in the same wave and travel together.
+  //  • the selection forwards (outgoing side) only once all of its inputs have arrived.
+  // Packets are HTML dots over the graph (no SVG layout per frame), cyan = incoming, amber = outgoing.
+  var playEntry = null, playLit = [], playKeys = [];
+  function flowSources(tr) {
+    var indeg = {}; tr.ids.forEach(function (x) { indeg[x] = 0; });
+    tr.edges.forEach(function (e) { indeg[e.target]++; });
+    return Array.from(tr.ids).filter(function (x) { return !indeg[x]; })
+      .sort(function (a, b) { return model.byId[a].title.localeCompare(model.byId[b].title); });
   }
-  function setFlowingNode(id, on) {
-    if (nodeSel) nodeSel.filter(function (n) { return n.id === id; }).classed("flowing", on);
-    if (rowSel) rowSel.filter(function (r) { return r.node.id === id; }).classed("flowing", on);
+  function flowWaves(id, tr, entry) {
+    var edges = tr.edges;
+    if (entry) {   // only what is reachable from the chosen entry point
+      var out = {}, seen = new Set([entry]), q = [entry];
+      edges.forEach(function (e) { (out[e.source] = out[e.source] || []).push(e); });
+      var keep = [];
+      while (q.length) { var x = q.shift(); (out[x] || []).forEach(function (e) { keep.push(e); if (!seen.has(e.target)) { seen.add(e.target); q.push(e.target); } }); }
+      edges = keep;
+    }
+    var upIn = {}, downOut = {}, ups = [], downs = [];
+    edges.forEach(function (e) {
+      if (tr.side[e.key] === "in") { ups.push(e); (upIn[e.target] = upIn[e.target] || []).push(e); }
+      else { downs.push(e); (downOut[e.source] = downOut[e.source] || []).push(e); }
+    });
+    // Cycles exist in the data (e.g. IoCompleteRequest → back to the caller). A DFS from the selection
+    // marks the edges that close a cycle; longest paths are then taken over the remaining DAG, so a
+    // completion can never be pulled in front of the call that causes it.
+    function dfs(next, roots) {   // iterative DFS from id, then from any node not reached yet; post-order + cycle-closing edges
+      var state = {}, post = [], back = new Set(), stack = [];
+      [id].concat(roots).forEach(function (r) {
+        if (state[r]) return;
+        state[r] = 1; stack.push([r, 0]);
+        while (stack.length) {
+          var top = stack[stack.length - 1], list = next(top[0]) || [];
+          if (top[1] < list.length) {
+            var it = list[top[1]++];
+            if (state[it.w] === 1) back.add(it.e.key);
+            else if (!state[it.w]) { state[it.w] = 1; stack.push([it.w, 0]); }
+          } else { state[top[0]] = 2; post.push(top[0]); stack.pop(); }
+        }
+      });
+      return { post: post, back: back };
+    }
+    // incoming side: walk against the arrows; that post-order lists every ancestor before its descendants
+    // In a cycle, an edge on the way in can be claimed by the outgoing side (flowTrace walks out first), which
+    // cuts some incoming chains off from the selection: start the walk from their ends too, or they would all
+    // count as sources and fly in step 1.
+    var U = dfs(function (v) { return (upIn[v] || []).map(function (e) { return { e: e, w: e.source }; }); },
+      ups.map(function (e) { return e.target; }));
+    var a = {};
+    U.post.forEach(function (v) {
+      a[v] = a[v] || 0;
+      (upIn[v] || []).forEach(function (e) { if (!U.back.has(e.key)) a[v] = Math.max(a[v], (a[e.source] || 0) + 1); });
+    });
+    // outgoing side: reverse post-order is a topological order starting at the selection
+    var Dn = dfs(function (v) { return (downOut[v] || []).map(function (e) { return { e: e, w: e.target }; }); },
+      downs.map(function (e) { return e.source; }));
+    var d = {}; d[id] = 0;
+    Dn.post.slice().reverse().forEach(function (v) {
+      (downOut[v] || []).forEach(function (e) {
+        if (Dn.back.has(e.key)) return;
+        d[e.target] = Math.max(d[e.target] || 0, (d[v] || 0) + 1);
+      });
+    });
+    function A(v) { return a[v] || 0; }
+    function D(v) { return d[v] || 0; }
+    var base = A(id), raw = [], upNodes = new Set([id]);   // the selection forwards only after all of its inputs have arrived
+    ups.forEach(function (e) { upNodes.add(e.source); upNodes.add(e.target); });
+    // A shortcut ("DeviceIoControl → NtDeviceIoControlFile, 논리 경로") restates a longer chain that is also in
+    // the trace. Flying it in step 1 would show the kernel being reached before the syscall happens, so it
+    // stays lit but sends no packet of its own.
+    function shortcuts(list, back) {
+      var out = {}, cut = new Set();
+      list.forEach(function (e) { if (!back.has(e.key)) (out[e.source] = out[e.source] || []).push(e); });
+      list.forEach(function (e) {
+        if (back.has(e.key)) return;
+        var seen = new Set([e.source]), q = [e.source];
+        while (q.length) {
+          var v = q.pop();
+          (out[v] || []).forEach(function (f) {
+            if (f === e || seen.has(f.target)) return;
+            if (f.target === e.target) { cut.add(e.key); q.length = 0; return; }
+            seen.add(f.target); q.push(f.target);
+          });
+        }
+      });
+      return cut;
+    }
+    var cutUp = shortcuts(ups, U.back), cutDown = shortcuts(downs, Dn.back);
+    ups.forEach(function (e) { if (cutUp.has(e.key)) return; var w = A(e.source); (raw[w] = raw[w] || []).push(e); });
+    downs.forEach(function (e) { if (cutDown.has(e.key)) return; var w = base + D(e.source); (raw[w] = raw[w] || []).push(e); });
+    var step = {}, waves = [];
+    raw.forEach(function (w, i) { if (w) { step[i] = waves.length; waves.push(w); } });
+    var level = {};   // raw level of every node = the wave in which it sends (sinks: where they receive)
+    edges.forEach(function (e) {
+      [e.source, e.target].forEach(function (v) { if (level[v] == null) level[v] = upNodes.has(v) ? A(v) : base + D(v); });
+    });
+    if (level[id] == null) level[id] = base;
+    return { waves: waves, level: level, step: step };
   }
   function setPlayBtn(on) {
     document.querySelectorAll(".fm-play").forEach(function (b) {
@@ -1168,59 +1519,145 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       b.classList.toggle("on", on);
     });
   }
+  function setCaption(html) {
+    var c = document.querySelector(".fm-cap");
+    if (!c) return;
+    c.hidden = !html; c.innerHTML = html || "";
+  }
+  function packetLayer() {
+    var lay = document.getElementById("km-packets");
+    if (!lay) { lay = document.createElement("div"); lay.id = "km-packets"; svg.node().parentNode.appendChild(lay); }
+    return lay;
+  }
+  function clearLit() {
+    playLit.forEach(function (el) { el.classList.remove("flowing", "in", "out"); });
+    playLit = [];
+    document.querySelectorAll(".km-flowmini .flowing").forEach(function (el) { el.classList.remove("flowing", "in", "out", "now"); });
+  }
+  function lightEl(el, side) { if (!el) return; el.classList.add("flowing", side); playLit.push(el); }
+  function lightNode(nid, side) {
+    nodeEls(nid).forEach(function (el) { lightEl(el, side); });
+    var m = document.querySelector('.km-flowmini [data-node="' + (window.CSS && CSS.escape ? CSS.escape(nid) : nid) + '"]');
+    if (m) m.classList.add("flowing", side);
+  }
   function stopFlow() {
     playing = false; playId = null;
     if (playRAF) { cancelAnimationFrame(playRAF); playRAF = 0; }
-    if (gPacket) gPacket.selectAll("*").remove();
-    if (edgeSel) edgeSel.classed("flowing", false);
-    if (nodeSel) nodeSel.classed("flowing", false);
-    if (rowSel) rowSel.classed("flowing", false);
-    setPlayBtn(false);
+    clearTimeout(stopFlow.t);
+    var lay = document.getElementById("km-packets"); if (lay) lay.innerHTML = "";
+    clearLit();
+    playKeys.forEach(function (k) { var el = elEdge[k]; if (el) el.classList.remove("flowing", "in", "out"); });
+    playKeys = []; flowLabelKeys = new Set();
+    if (svg) svg.node().classList.remove("playing");
+    refreshLabels();
+    setPlayBtn(false); setCaption("");
   }
-  function toggleFlow(id) { if (playing && playId === id) stopFlow(); else playFlow(id); }
-  function playFlow(id) {
+  function toggleFlow(id) { if (playing && playId === id) stopFlow(); else playFlow(id, playEntry); }
+  function playFlow(id, entry) {
     stopFlow();
     if (selected !== id) selectNode(id, false);
     var tr = flowTrace(id);
     if (!tr.edges.length) { toast("이 노드에는 데이터 흐름이 없습니다"); return; }
-    var map = {}; simEdges.forEach(function (l) { map[l.e.key] = l; });
-    var seq = orderedFlowEdges(tr).map(function (e) { return map[e.key]; }).filter(Boolean);
-    if (!seq.length) return;
-    flyTo(Array.from(tr.ids).map(function (x) { return model.byId[x]; }).filter(Boolean));
+    if (entry && !tr.ids.has(entry)) entry = null;
+    playEntry = entry || null;
+    document.querySelectorAll(".fm-entry").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-entry") || null) === playEntry); });
+    var waves = flowWaves(id, tr, playEntry).waves.map(function (w) {
+      return w.map(function (e) { var k = e.key + ":" + e.type; return elEdge[k] ? { e: e, k: k, el: elEdge[k], l: elEdge[k].__data__, side: tr.side[e.key] } : null; }).filter(Boolean);
+    }).filter(function (w) { return w.length; });
+    if (!waves.length) return;
+    // Follow camera: a user→kernel path is taller than the screen, and fitting all of it shrinks the text
+    // below reading size. Each step instead moves the view to that step's lines, only when they are off-screen
+    // or too small to read; the whole path stays visible in the inspector's diagram.
+    function follow(wave) {
+      var box = $("km-svg").parentNode.getBoundingClientRect(), aw = availWidth(), pts = [];
+      wave.forEach(function (x) { [x.e.source, x.e.target].forEach(function (v) { var n = model.byId[v]; if (n && isFinite(n.x) && isShown(n)) pts.push(n); }); });
+      if (!pts.length) return 0;
+      // highlighted names keep their on-screen size when zoomed out, so seeing both ends of every line
+      // matters more than the zoom level; still zoom back in when the step is small enough
+      var t = fitTransform(pts, 0.3);
+      if (!t) return 0;
+      var inView = transform.k >= t.k * 0.7 && pts.every(function (n) {
+        var a = transform.apply([n.x, n.y]);
+        return a[0] > 30 && a[0] < aw - 140 && a[1] > 60 && a[1] < box.height - 70;
+      });
+      if (inView) return 0;
+      zhost.transition().duration(480).call(zoom.transform, t);
+      return 520;
+    }
     playing = true; playId = id; setPlayBtn(true);
-    var packet = gPacket.append("circle").attr("class", "km-packet").attr("r", 5.5);
+    svg.node().classList.add("playing");
+    var lay = packetLayer(), wi = 0, cycle = 0;
     var tmp = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    var i = 0;
-    function runEdge() {
+    var WAVE_MS = 950, GAP_MS = 260, LOOP_MS = 1100;
+    function runWave() {
       if (!playing) return;
-      if (i >= seq.length) {  // 한 바퀴 끝 → 잠깐 쉬고 반복
-        edgeSel.classed("flowing", false);
-        playRAF = requestAnimationFrame(function () {
-          setTimeout(function () { if (playing) { i = 0; runEdge(); } }, 650);
-        });
+      if (wi >= waves.length) {   // end of a pass: hold the lit path briefly, then replay
+        setCaption('<b>완료</b> \xB7 ' + waves.length + '단계 \xB7 잠시 후 다시 재생');
+        stopFlow.t = setTimeout(function () { if (!playing) return; clearLit(); wi = 0; cycle++; runWave(); }, LOOP_MS);
         return;
       }
-      var l = seq[i], d = edgePath(l);
-      tmp.setAttribute("d", d);
-      var len = tmp.getTotalLength(), dur = Math.min(900, Math.max(320, len * 1.25)), t0 = 0;
-      edgeSel.classed("flowing", false);
-      edgeSel.filter(function (e) { return e === l; }).classed("flowing", true).raise();
-      setFlowingNode(l.source.id, true);
+      var wave = waves[wi], wait = follow(wave);
+      if (wait) { stopFlow.t = setTimeout(function () { if (playing) sendWave(wave); }, wait); return; }
+      sendWave(wave);
+    }
+    function sendWave(wave) {
+      // the main graph shows labels only on the lines that are sending right now
+      playKeys.forEach(function (k) { var el = elEdge[k]; if (el) el.classList.remove("flowing", "in", "out"); });
+      document.querySelectorAll(".km-flowmini .now").forEach(function (el) { el.classList.remove("now"); });
+      playKeys = wave.map(function (x) { return x.k; });
+      flowLabelKeys = new Set(playKeys);
+      wave.forEach(function (x) {
+        x.el.classList.add("flowing", x.side); x.el.parentNode.appendChild(x.el);
+        lightNode(x.e.source, x.side);
+        var mini = document.querySelector('.km-flowmini [data-k="' + x.e.key + '"]'); if (mini) mini.classList.add("flowing", x.side, "now");
+      });
+      // keep the inspector's diagram on the step being sent (it is taller than its box)
+      var box = document.querySelector(".km-flowmini"), cur = box && box.querySelector(".fm-edge.now");
+      if (cur) {
+        var br = box.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+        if (cr.top < br.top + 20 || cr.bottom > br.bottom - 20 || cr.left < br.left || cr.right > br.right)
+          box.scrollTo({ top: box.scrollTop + cr.top - br.top - box.clientHeight / 3, left: box.scrollLeft + cr.left - br.left - box.clientWidth / 3, behavior: "smooth" });
+      }
+      refreshLabels();
+      var ins = wave.filter(function (x) { return x.side === "in"; }).length;
+      var list = wave.slice(0, 3).map(function (x) {
+        return '<span class="' + x.side + '">' + esc(model.byId[x.e.source].title) + ' → ' + esc(model.byId[x.e.target].title) +
+          (x.e.label ? ' <i>' + esc(x.e.label) + '</i>' : '') + '</span>';
+      }).join("");
+      setCaption('<b>' + (wi + 1) + '/' + waves.length + '단계</b>' +
+        (wave.length > 1 ? ' \xB7 <em>' + wave.length + '개 동시</em>' : '') +
+        (ins ? ' \xB7 <span class="in">들어옴 ' + ins + '</span>' : '') +
+        (wave.length - ins ? ' \xB7 <span class="out">나감 ' + (wave.length - ins) + '</span>' : '') +
+        '<div class="fm-cap-list">' + list + (wave.length > 3 ? '<span>+' + (wave.length - 3) + '</span>' : '') + '</div>');
+      // one dot (+ fading tail) per edge, all travelling together
+      lay.innerHTML = "";
+      var pk = wave.map(function (x) {
+        tmp.setAttribute("d", edgePath(x.l));
+        var path = tmp.cloneNode(), len = tmp.getTotalLength(), dots = [];
+        for (var t = 0; t < 4; t++) { var dv = document.createElement("i"); dv.className = "km-pk " + x.side + (t ? " tail t" + t : ""); lay.appendChild(dv); dots.push(dv); }
+        return { path: path, len: len, dots: dots, x: x };
+      });
+      var t0 = 0;
       function frame(now) {
         if (!playing) return;
         if (!t0) t0 = now;
-        var pr = Math.min(1, (now - t0) / dur), pt = tmp.getPointAtLength(pr * len);
-        packet.attr("cx", pt.x).attr("cy", pt.y);
-        if (pr < 1) { playRAF = requestAnimationFrame(frame); }
-        else {
-          setFlowingNode(l.target.id, true);
-          i++;
-          playRAF = requestAnimationFrame(function () { setTimeout(runEdge, 120); });
-        }
+        var p = Math.min(1, (now - t0) / WAVE_MS), ease = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        pk.forEach(function (o) {
+          o.dots.forEach(function (dv, j) {
+            var q = Math.max(0, ease - j * 0.035), pt = o.path.getPointAtLength(q * o.len), sc = transform.apply([pt.x, pt.y]);
+            dv.style.transform = "translate3d(" + sc[0].toFixed(1) + "px," + sc[1].toFixed(1) + "px,0)";
+          });
+        });
+        if (p < 1) { playRAF = requestAnimationFrame(frame); return; }
+        wave.forEach(function (x) { lightNode(x.e.target, x.side); });
+        wi++;
+        stopFlow.t = setTimeout(function () { lay.innerHTML = ""; runWave(); }, GAP_MS);
       }
       playRAF = requestAnimationFrame(frame);
     }
-    runEdge();
+    // the camera moves before a step starts (see follow): packets flying while the view moves read as noise
+    setCaption('<b>\uC7AC\uC0DD \uC900\uBE44</b> \xB7 ' + waves.length + '\uB2E8\uACC4 \xB7 \uC21C\uC11C\uAC00 \uC788\uC73C\uBA74 \uCC28\uB840\uB300\uB85C, \uB3C5\uB9BD\uC801\uC774\uBA74 \uD568\uAED8');
+    runWave();
   }
 
   // ── actions ─────────────────────────────────────────────────────────────
@@ -1234,6 +1671,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     var n = model.byId[id];
     if (!n) return;
     if (playing) stopFlow();
+    if (id !== selected) playEntry = null;
     if (scenario) closeScenario(true);
     regionFocus = null;
     var tr = flowTrace(id);
@@ -1244,7 +1682,7 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
       tr.ids.forEach(function (x) { var m = model.byId[x]; if (m) m.regions.forEach(function (r) { regs[r] = true; }); });
       var eset = new Set();
       tr.edges.forEach(function (e) { eset.add(e.key + ":" + e.type); });
-      pinned = { nodes: tr.ids, edges: eset, primary: id, trail: tr.ids, regions: Object.keys(regs), slotNodes: new Set([id]), trace: true };
+      pinned = { nodes: tr.ids, edges: eset, primary: id, trail: tr.ids, regions: Object.keys(regs), slotNodes: new Set([id]), trace: true, dist: traceDistances(id, tr) };
     } else {
       if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(); }
       pinned = neighborhood(id); pinned.edges = new Set();  // 흐름이 없는 노드는 메인 표를 어지럽히지 않는다
@@ -1330,35 +1768,39 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     toast((r ? r.name : rid) + ": 노드 " + ids.length + "개" + (added ? " (" + added + "개 새로 표시)" : ""));
     flyTo(ids.map(function (id) { return model.byId[id]; }));
   }
-  function availWidth() { return $("km-svg").getBoundingClientRect().width; }
+  function availWidth() { return $("km-svg").parentNode.getBoundingClientRect().width; }
   /** bring nodes into view, keeping text readable (zoom never drops below .75) */
-  function flyTo(nodes) {
-    nodes = nodes.filter(function (n) { return n && n.x != null && isFinite(n.x); });
-    if (!nodes.length) return;
-    var box = $("km-svg").getBoundingClientRect(), aw = availWidth();  // eslint-disable-line
+  function flyTo(nodes, minK, dur) {
+    var t = fitTransform(nodes, minK);
+    if (t) zhost.transition().duration(dur || 550).call(zoom.transform, t);
+  }
+  function fitTransform(nodes, minK) {
+    nodes = nodes.filter(function (n) { return n && n.x != null && isFinite(n.x) && (!n.id || isShown(n)); });
+    if (!nodes.length) return null;
+    var box = $("km-svg").parentNode.getBoundingClientRect(), aw = availWidth();  // eslint-disable-line
     var x0 = d3.min(nodes, function (n) { return n.x; }) - 60, x1 = d3.max(nodes, function (n) { return n.x; }) + 220;
     var y0 = d3.min(nodes, function (n) { return n.y; }) - 60, y1 = d3.max(nodes, function (n) { return n.y; }) + 60;
-    var k = Math.min(1.3, Math.max(0.75, Math.min(aw / (x1 - x0), (box.height - 40) / (y1 - y0))));
+    var k = Math.min(1.3, Math.max(minK || 0.75, Math.min(aw / (x1 - x0), (box.height - 40) / (y1 - y0))));
     var t = d3.zoomIdentity.translate(aw / 2 - k * (x0 + x1) / 2, 20 + (box.height - 20) / 2 - k * (y0 + y1) / 2).scale(k);
-    svg.transition().duration(550).call(zoom.transform, t);
+    return t;
   }
   /** fit the table's width; scroll (wheel) for the rest */
   function fitAll() {
     if (!L) return;
-    var box = $("km-svg").getBoundingClientRect();
+    var box = $("km-svg").parentNode.getBoundingClientRect();
     var k = Math.min(1.15, Math.max(0.3, (box.width - 16) / L.W));
     var ty = L.H * k < box.height ? (box.height - L.H * k) / 2 : 0;
-    svg.transition().duration(450).ease(d3.easeCubicOut).call(zoom.transform, d3.zoomIdentity.translate((box.width - k * L.W) / 2, ty).scale(k));
+    zhost.transition().duration(450).ease(d3.easeCubicOut).call(zoom.transform, d3.zoomIdentity.translate((box.width - k * L.W) / 2, ty).scale(k));
   }
   /** zoom out to show the whole diagram at once */
   function fitWhole() {
     if (!L) return;
-    var box = $("km-svg").getBoundingClientRect(), pad = 48, top = 42;
+    var box = $("km-svg").parentNode.getBoundingClientRect(), pad = 48, top = 42;
     var k = Math.min((box.width - pad) / L.W, (box.height - pad - top) / L.H);
     k = Math.max(0.08, Math.min(k, 1.15));
     var tx = (box.width - k * L.W) / 2;
     var ty = (k * L.H < box.height - top) ? top + (box.height - top - k * L.H) / 2 : top;
-    svg.transition().duration(520).ease(d3.easeCubicInOut).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
+    zhost.transition().duration(520).ease(d3.easeCubicInOut).call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
   }
   function updateZoomPct() {
     var el = document.getElementById("km-zpct");
@@ -1466,6 +1908,37 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     });
     act("delete", function () { removeAddition(n); });
   }
+  // inspector mini diagram: drag the corner to change its height, −/맞춤/+ or Ctrl+wheel to scale (remembered)
+  var MINI_STORE = "kernel-map.mini.v1";
+  function miniPrefs() { try { return JSON.parse(localStorage.getItem(MINI_STORE) || "{}") || {}; } catch (e) { return {}; } }
+  function saveMini(pr) { try { localStorage.setItem(MINI_STORE, JSON.stringify(pr)); } catch (e) {} }
+  function setupMini(box, scope) {
+    var sv = box.querySelector("svg"), W = +sv.getAttribute("data-w"), H = +sv.getAttribute("data-h"), pr = miniPrefs();
+    if (pr.h) box.style.height = pr.h + "px";
+    function apply(sc) {
+      sc = Math.max(0.35, Math.min(3, sc || 1)); pr.s = sc;
+      sv.setAttribute("width", Math.round(W * sc)); sv.setAttribute("height", Math.round(H * sc));
+    }
+    apply(pr.s || 1);
+    scope.querySelectorAll("[data-fz]").forEach(function (b) {
+      b.onclick = function () {
+        var m = b.getAttribute("data-fz");
+        if (m === "fit") apply((box.clientWidth - 8) / W); else apply(pr.s * (m === "in" ? 1.25 : 0.8));   // fit the width; scroll vertically
+        saveMini(pr);
+      };
+    });
+    box.addEventListener("wheel", function (ev) {
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      ev.preventDefault(); apply(pr.s * Math.exp(-ev.deltaY * 0.0015)); saveMini(pr);
+    }, { passive: false });
+    if (window.ResizeObserver) {
+      var t = 0;
+      new ResizeObserver(function () {
+        clearTimeout(t);
+        t = setTimeout(function () { if (box.isConnected && box.style.height) { pr.h = box.offsetHeight; saveMini(pr); } }, 250);
+      }).observe(box);
+    }
+  }
   function openInspector(html) {
     var el = $("km-detail");
     el.innerHTML = html;
@@ -1473,6 +1946,10 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     showTab("inspector");
     el.querySelector(".x").onclick = function () { showTab("mem"); clearPinned(false); };
     el.querySelectorAll(".fm-play").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); toggleFlow(b.getAttribute("data-flow")); }; });
+    el.querySelectorAll(".fm-entry").forEach(function (b) {
+      b.onclick = function () { var pb = el.querySelector(".fm-play"); if (pb) playFlow(pb.getAttribute("data-flow"), b.getAttribute("data-entry") || null); };
+    });
+    var mini = el.querySelector(".km-flowmini"); if (mini) setupMini(mini, el);
     el.querySelectorAll("[data-node]").forEach(function (x) { x.onclick = function () { selectNode(x.getAttribute("data-node"), true); }; });
     el.querySelectorAll("[data-region]").forEach(function (x) { x.onclick = function () { focusRegion(x.getAttribute("data-region")); }; });
     el.querySelectorAll("[data-cell]").forEach(function (x) { x.onclick = function () { var k = x.getAttribute("data-cell"); if (L && L.cells[k]) { selectCell(k); flyToCell(k); } }; });
@@ -1924,9 +2401,9 @@ svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
     $("km-cap-prev").onclick = function () { if (stepIdx > 0) { stepIdx--; showStep(); } };
     $("km-cap-next").onclick = function () { stepIdx = stepIdx < scenario.steps.length - 1 ? stepIdx + 1 : 0; showStep(); };
     $("km-cap-close").onclick = function () { closeScenario(); };
-    $("km-zin").onclick = function () { svg.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1.4); };
-    $("km-zout").onclick = function () { svg.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1 / 1.4); };
-    $("km-zpct").onclick = function () { svg.transition().duration(260).ease(d3.easeCubicOut).call(zoom.scaleTo, 1); };
+    $("km-zin").onclick = function () { zhost.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1.4); };
+    $("km-zout").onclick = function () { zhost.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1 / 1.4); };
+    $("km-zpct").onclick = function () { zhost.transition().duration(260).ease(d3.easeCubicOut).call(zoom.scaleTo, 1); };
     $("km-zfit").onclick = fitWhole;
     setupDivider();
     $("km-help-btn").onclick = function () { $("km-help").hidden = false; };
