@@ -31,3 +31,6 @@ _posts/2025-12-04-FSOP.md
 _glossary/.obsidian/workspace*.json
 _glossary/.obsidian/cache
 _glossary/.trash/
+
+# Kernel map standalone file (node tools/kernel-map-standalone.cjs)
+_preview/

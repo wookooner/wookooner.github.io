@@ -334,6 +334,12 @@ code, .mono { font-family: var(--mono); }
 (function () {
   "use strict";
   var M = window.KernelMapModel;
+  if (!M || !window.d3) {
+    // opened as a raw file: the {{ }} script paths were never built by Jekyll
+    document.getElementById("km-loading").textContent = "스크립트(d3·model.js)를 불러오지 못했습니다. " +
+      "Jekyll로 빌드된 사이트(/kernel-map/view/)나 단독 실행 파일(node tools/kernel-map-standalone.cjs)로 여세요.";
+    return;
+  }
   var DT = M.DTYPES;
   var STORE = "kernel-map.additions.v1";
   // world coordinates (zoomed/panned as a whole)
@@ -1135,6 +1141,8 @@ code, .mono { font-family: var(--mono); }
     window.addEventListener("hashchange", function () { fromHash(0); });
   }
 
+  // the standalone file (tools/kernel-map-standalone.cjs) inlines the data
+  if (window.KERNEL_MAP_DATA) { start(window.KERNEL_MAP_DATA); return; }
   fetch(document.body.getAttribute("data-src"))
     .then(function (r) { if (!r.ok) throw new Error(r.status + " " + r.statusText); return r.json(); })
     .then(start)
