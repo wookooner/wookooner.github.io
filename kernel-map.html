@@ -1609,9 +1609,9 @@ code, .mono { font-family: var(--mono); }
     setupSvg();
     rebuild(false);
     setupUI();
-    $("km-loading").remove();
     update(1);
     fitAll();
+    $("km-loading").remove();
     // /kernel-map/view/#IRP → open that node (glossary ids and names both work)
     function fromHash(delay) {
       var hash = "";
@@ -1625,10 +1625,18 @@ code, .mono { font-family: var(--mono); }
   }
 
   // the standalone file (tools/kernel-map-standalone.cjs) inlines the data
-  if (window.KERNEL_MAP_DATA) { start(window.KERNEL_MAP_DATA); return; }
+  function safeStart(json) {
+    try { start(json); }
+    catch (e) {
+      var l = $("km-loading");
+      if (l) l.textContent = "그래프를 그리다 오류가 났습니다: " + e.message;
+      throw e;
+    }
+  }
+  if (window.KERNEL_MAP_DATA) { safeStart(window.KERNEL_MAP_DATA); return; }
   fetch(document.body.getAttribute("data-src"))
     .then(function (r) { if (!r.ok) throw new Error(r.status + " " + r.statusText); return r.json(); })
-    .then(start)
+    .then(safeStart)
     .catch(function (e) {
       $("km-loading").textContent = "데이터를 불러오지 못했습니다: " + e.message + " (Jekyll로 빌드된 사이트에서 열어야 합니다)";
     });
