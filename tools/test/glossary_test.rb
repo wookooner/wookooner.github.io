@@ -226,6 +226,29 @@ class BuildTest < Minitest::Test
     assert_equal ["nt-vs-zw", "nt-vs-zw-2"], r["terms"].map { |t| t["id"] }.sort
   end
 
+  # htmlproofer skips the glossary tab (thousands of #id links make it crawl), so the ids the page
+  # links to are checked here: tree entries, related chips, backlinks and body links all resolve.
+  def test_every_id_the_page_links_to_exists
+    r = sample
+    ids = r["terms"].map { |t| t["id"] }
+    assert_equal ids.sort, r["by_id"].keys.sort
+    walk = ->(nodes) { nodes.flat_map { |n| n["terms"] + walk.call(n["children"]) } }
+    assert_empty walk.call(r["tree"]) - ids
+    r["terms"].each do |t|
+      assert_empty t["related"].filter_map { |x| x["id"] } - ids
+      assert_empty t["backlinks"].map { |b| b["id"] } - ids
+      assert_empty t["links"] - ids
+    end
+  end
+
+  def test_reference_folder_notes_are_marked_lazy
+    r = build([doc("Windows 커널/12 WDK 레퍼런스/01 IO 관리자/IoCallDriver.md",
+                   { "title" => "IoCallDriver", "kind" => "function", "summary" => "IRP 전송" }),
+               doc("Windows 커널/05 IO/IRP.md", { "title" => "IRP", "kind" => "struct", "summary" => "요청 패킷" })])
+    assert term(r, "iocalldriver")["lazy"]
+    refute term(r, "irp")["lazy"]
+  end
+
   def test_tree_nodes_count_terms_in_whole_subtree
     r = build([doc("W/01 A/x.md", { "title" => "x", "kind" => "concept", "summary" => "s" }),
                doc("W/01 A/y.md", { "title" => "y", "kind" => "concept", "summary" => "s" }),
