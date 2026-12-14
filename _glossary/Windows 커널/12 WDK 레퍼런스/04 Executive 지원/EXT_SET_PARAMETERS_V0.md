@@ -2,6 +2,7 @@
 title: "EXT_SET_PARAMETERS_V0"
 ko: "타이머 설정 확장 매개변수"
 kind: struct
+aliases: ["PKT2_SET_PARAMETERS", "KT2_SET_PARAMETERS"]
 summary: "EXT_SET_PARAMETERS 구조체는 ExSetTimer 루틴의 확장 매개변수 집합을 담는다."
 defined_in: "wdm.h"
 decl: wdm

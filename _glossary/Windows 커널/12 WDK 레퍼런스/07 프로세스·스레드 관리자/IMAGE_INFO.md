@@ -2,6 +2,7 @@
 title: "IMAGE_INFO"
 ko: "이미지 정보 구조체"
 kind: struct
+aliases: ["PIPAGE_INFO"]
 summary: "드라이버의 이미지 로드 루틴(PLOAD_IMAGE_NOTIFY_ROUTINE)이 이미지 정보를 지정하는 데 사용한다."
 defined_in: "ntddk.h"
 decl: ntddk

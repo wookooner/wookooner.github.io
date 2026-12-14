@@ -147,6 +147,48 @@ module Glossary
     }.tap { |r| r["by_id"] = r["terms"].to_h { |t| [t["id"], t] } } # tree.html looks terms up by id (O(1))
   end
 
+  # C declaration of a struct note, from _data/wdk_structs.json (copied from the WDK/SDK headers by
+  # tools/wdk/extract_structs.py). Matched by the note's title, then its aliases. Opaque / private structs get
+  # their symbol name only — no layout is written for them.
+  def attach_cdecl(terms, cdecl)
+    return unless cdecl.is_a?(Hash)
+
+    esc = ->(x) { CGI.escapeHTML(x.to_s) }
+    ver = cdecl["version"].to_s
+    terms.each do |t|
+      next unless t["kind"] == "struct"
+
+      names = [t["title"]] + Array(t["aliases"])
+      kind, rec = nil
+      %w(structs opaque private).each do |group|
+        key = names.find { |n| cdecl.dig(group, n) }
+        if key
+          kind, rec = group, cdecl[group][key]
+          break
+        end
+      end
+      next unless rec
+
+      sym = rec["tag"].to_s
+      meta = [rec["header"], kind == "private" ? "공개 헤더 없음" : ver].compact.reject(&:empty?).join(" · ")
+      html = +%(<section class="gl-cdecl"><h3>C 선언</h3><p class="gl-muted">#{esc.(meta)})
+      html << %( · 심볼 <code>#{esc.(sym)}</code> · WinDbg <code>dt nt!#{esc.(sym)}</code>) unless sym.empty?
+      html << "</p>"
+      case kind
+      when "structs"
+        html << %(<pre><code class="language-c">#{esc.(rec["decl"])}</code></pre>)
+      when "opaque"
+        html << %(<pre><code class="language-c">typedef struct #{esc.(sym)} *#{esc.(rec["pointer"] || "P#{sym[1..]}")};</code></pre>)
+        html << %(<p>불투명(opaque) 구조체: #{esc.(rec["header"])}는 포인터 타입만 공개하고 필드를 선언하지 않는다. ) +
+                "레이아웃은 빌드마다 달라 적지 않는다 — 디버깅 중인 커널의 공개 심볼로 확인.</p>"
+      else
+        html << "<p>공개 헤더(WDK·SDK)에 선언이 없는 비공개 커널 구조체. 필드·오프셋은 빌드마다 달라 적지 않는다 — " \
+                "공개 심볼(ntoskrnl PDB)의 형식 이름으로 디버거에서 확인.</p>"
+      end
+      t["cdecl"] = html << "</section>"
+    end
+  end
+
   def kinds_used(entries)
     counts = entries.map { |e| e["kind"] }.tally
     KINDS.filter_map do |kind, (label, color)|
@@ -233,7 +275,8 @@ module Glossary
 
   # Data for the kernel map viewer: every glossary term (with rendered body and outgoing links)
   # plus the overlay from _data/kernel_map.yml, whose node bodies are rendered the same way.
-  def kernel_map(result, overlay, markdown:, baseurl:)
+  # cdecl: _data/wdk_structs.json (tools/wdk/extract_structs.py) — struct declarations copied from the WDK/SDK headers
+  def kernel_map(result, overlay, markdown:, baseurl:, cdecl: nil)
     index = Index.new(result["terms"])
     overlay = overlay.is_a?(Hash) ? Marshal.load(Marshal.dump(overlay)) : {}
     Array(overlay["nodes"]).each do |node|
@@ -247,7 +290,8 @@ module Glossary
       "kinds" => result["kinds"],
       "overlay" => overlay,
       "glossary_url" => "#{baseurl}/glossary/",
-    }
+      "cdecl" => cdecl.is_a?(Hash) ? cdecl : nil,
+    }.compact
   end
 
   def add_backlinks(entries)
@@ -324,6 +368,7 @@ if defined?(Jekyll)
           { "path" => d.relative_path.sub(%r{\A_glossary/}, ""), "data" => Glossary.front_matter(d), "content" => d.content }
         end
         result = Glossary.build(docs, :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
+        Glossary.attach_cdecl(result["terms"], site.data["wdk_structs"])
         result["warnings"].each { |w| Jekyll.logger.warn "Glossary:", w }
         Jekyll.logger.info "Glossary:", "#{result["terms"].size}개 용어, 아직 없는 용어 #{result["missing"].size}개"
         Glossary.index = Glossary::Index.new(result["terms"])
@@ -364,7 +409,8 @@ if defined?(Jekyll)
 
       def kernel_map_page(site, result, md)
         data = Glossary.kernel_map(result, site.data["kernel_map"],
-                                   :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
+                                   :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s,
+                                   :cdecl => site.data["wdk_structs"])
         page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "data.json")
         page.content = JSON.generate(data)
         page.data["layout"] = nil
@@ -375,7 +421,7 @@ if defined?(Jekyll)
 
       def lazy_html_page(site, result)
         page = Jekyll::PageWithoutAFile.new(site, site.source, "assets", "glossary-html.json")
-        page.content = JSON.generate(result["terms"].select { |t| t["lazy"] }.to_h { |t| [t["id"], t["html"]] })
+        page.content = JSON.generate(result["terms"].select { |t| t["lazy"] }.to_h { |t| [t["id"], t["html"].to_s + t["cdecl"].to_s] })
         page.data["layout"] = nil
         page.data["render_with_liquid"] = false
         page.data["sitemap"] = false

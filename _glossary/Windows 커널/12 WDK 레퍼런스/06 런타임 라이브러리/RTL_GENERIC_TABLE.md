@@ -2,6 +2,7 @@
 title: "RTL_GENERIC_TABLE"
 ko: "제네릭 테이블 구조체"
 kind: struct
+aliases: ["PRTL_GENERIC_TABLE"]
 summary: "RTL_GENERIC_TABLE 구조체는 splay 트리에 대한 파일 시스템 전용 데이터를 담는다."
 defined_in: "ntddk.h"
 decl: ntddk

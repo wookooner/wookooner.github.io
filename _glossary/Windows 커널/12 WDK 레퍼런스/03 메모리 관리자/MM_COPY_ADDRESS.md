@@ -2,6 +2,7 @@
 title: "MM_COPY_ADDRESS"
 ko: "복사 주소 구조체"
 kind: struct
+aliases: ["PMM_COPY_ADDRESS"]
 summary: "MM_COPY_ADDRESS 구조체는 가상 메모리 주소 또는 물리 메모리 주소를 담는다."
 defined_in: "ntddk.h"
 decl: ntddk

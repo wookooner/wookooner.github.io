@@ -2,6 +2,7 @@
 title: "MEMORY_BASIC_INFORMATION"
 ko: "메모리 기본 정보"
 kind: struct
+aliases: ["MEM_FREE", "MEM_IMAGE", "MEM_MAPPED", "MEM_PRIVATE", "PAGE_EXECUTE", "PAGE_GUARD", "PAGE_NOCACHE", "PAGE_WRITECOMBINE"]
 summary: "프로세스의 가상 주소 공간 내 페이지 범위에 대한 정보를 담는다."
 defined_in: "ntifs.h"
 decl: ntifs

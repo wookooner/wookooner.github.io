@@ -6,7 +6,7 @@ summary: "ZwQueryValueKey 루틴은 레지스트리 키의 값 항목을 반환�
 defined_in: "wdm.h · NtosKrnl.exe"
 decl: wdm
 module: "[[Configuration Manager]]"
-related: ["[[ZwCreateKey]]", "[[ZwEnumerateValueKey]]", "[[ZwOpenKey]]"]
+related: ["[[KEY_VALUE_BASIC_INFORMATION]]", "[[KEY_VALUE_FULL_INFORMATION]]", "[[KEY_VALUE_PARTIAL_INFORMATION]]", "[[ZwCreateKey]]", "[[ZwEnumerateValueKey]]", "[[ZwOpenKey]]"]
 autolink: false
 status: draft
 source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-zwqueryvaluekey"

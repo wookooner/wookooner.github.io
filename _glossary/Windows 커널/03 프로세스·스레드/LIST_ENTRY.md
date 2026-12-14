@@ -2,9 +2,10 @@
 title: "LIST_ENTRY"
 ko: "이중 연결 리스트 노드"
 kind: struct
-aliases: ["_LIST_ENTRY", "CONTAINING_RECORD", "Flink", "Blink", "InitializeListHead", "RemoveEntryList"]
+aliases: ["_LIST_ENTRY", "CONTAINING_RECORD", "Flink", "Blink"]
 summary: "커널 전체에서 쓰는 이중 연결 리스트 노드(Flink, Blink). 구조체 안에 넣어서 연결한다."
 defined_in: "WDK 헤더 (ntdef.h) · 공개 구조체"
+module: "[[Run-Time Library]]"
 related: ["[[ActiveProcessLinks]]", "[[Bug check codes]]"]
 status: draft
 ---

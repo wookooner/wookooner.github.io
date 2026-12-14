@@ -2,7 +2,7 @@
 title: "ProbeForRead"
 ko: "사용자 버퍼 주소 검사"
 kind: function
-aliases: ["ProbeForWrite"]
+aliases: []
 summary: "사용자 모드 버퍼 주소 범위가 정말 사용자 영역이고 정렬이 맞는지 검사하는 함수. 실패하면 예외를 던진다."
 defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
 related: ["[[SEH]]", "[[Type3InputBuffer]]", "[[Double fetch]]", "[[PreviousMode]]"]

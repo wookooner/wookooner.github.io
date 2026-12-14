@@ -6,7 +6,7 @@ summary: "ZwEnumerateKey 루틴은 열려 있는 레지스트리 키의 하위 �
 defined_in: "wdm.h · NtosKrnl.exe"
 decl: wdm
 module: "[[Configuration Manager]]"
-related: ["[[RtlCheckRegistryKey]]", "[[RtlCreateRegistryKey]]", "[[RtlDeleteRegistryValue]]", "[[RtlQueryRegistryValues]]", "[[RtlWriteRegistryValue]]", "[[ZwCreateKey]]", "[[ZwEnumerateValueKey]]", "[[ZwOpenKey]]"]
+related: ["[[KEY_BASIC_INFORMATION]]", "[[KEY_FULL_INFORMATION]]", "[[KEY_NODE_INFORMATION]]", "[[RtlCheckRegistryKey]]", "[[RtlCreateRegistryKey]]", "[[RtlDeleteRegistryValue]]", "[[RtlQueryRegistryValues]]", "[[RtlWriteRegistryValue]]", "[[ZwCreateKey]]", "[[ZwEnumerateValueKey]]", "[[ZwOpenKey]]"]
 autolink: false
 status: draft
 source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-zwenumeratekey"

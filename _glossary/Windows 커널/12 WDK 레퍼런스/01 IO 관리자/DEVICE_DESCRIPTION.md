@@ -2,6 +2,7 @@
 title: "DEVICE_DESCRIPTION"
 ko: "DMA 장치 설명 구조체"
 kind: struct
+aliases: ["DEVICE_DESCRIPTION_VERSION", "DEVICE_DESCRIPTION_VERSION1", "DEVICE_DESCRIPTION_VERSION2", "DEVICE_DESCRIPTION_VERSION3"]
 summary: "DEVICE_DESCRIPTION 구조체는 드라이버가 DMA 어댑터를 요청하는 대상 물리 장치의 특성을 설명한다."
 defined_in: "wdm.h"
 decl: wdm

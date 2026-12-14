@@ -216,14 +216,17 @@
       return lookup.resolve(s);
     }
 
-    // 5. field → parent struct ("IRP.AssociatedIrp.MasterIrp" → IRP)
+    // 5. field → parent struct ("IRP.AssociatedIrp.MasterIrp" → IRP);
+    //    enum value → its enum ("TOKEN_TYPE.TokenPrimary" → TOKEN_TYPE), so it sits under the enum and in its row
     nodes.forEach(function (n) {
-      if (n.dtype !== "field") return;
+      var isEnumVal = n.dtype === "data" && /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(n.title);
+      if (n.dtype !== "field" && !isEnumVal) return;
       var parts = String(n.title).split(".");
       for (var k = parts.length - 1; k >= 1; k--) {
         var pid = lookup.resolve(parts.slice(0, k).join("."));
-        if (pid && pid !== n.id) { n.parent = pid; break; }
+        if (pid && pid !== n.id && (!isEnumVal || (byId[pid] && (byId[pid].dtype === "data" || byId[pid].dtype === "struct")))) { n.parent = pid; break; }
       }
+      if (isEnumVal) return;
       // "IRP의 필드 (…)" / "IO_STACK_LOCATION.Parameters.DeviceIoControl의 필드"
       var m = !n.parent && String(n.definedIn || "").match(/^\s*([A-Za-z_][\w.]*)\s*의 필드/);
       if (m) {
@@ -510,7 +513,10 @@
 
     // 12. core view
     var core = {};
-    list(overlay.core).forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; });
+    // core: a flat list, or lists grouped by area ({ "I/O 관리자": [...], ... })
+    var coreRefs = overlay.core && typeof overlay.core === "object" && !Array.isArray(overlay.core)
+      ? Object.keys(overlay.core).reduce(function (a, k) { return a.concat(list(overlay.core[k])); }, []) : list(overlay.core);
+    coreRefs.forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; else warnings.push("core: 노드 없음 " + r); });
     edges.forEach(function (e) { if (e.type === "flow" && !e.ref) { core[e.source] = true; core[e.target] = true; } });
     regions.forEach(function (r) { r.slots.forEach(function (s) { s.nodes.forEach(function (id) { core[id] = true; }); }); });
     scenarios.forEach(function (s) { if (!s.section) s.steps.forEach(function (st) { st.nodes.forEach(function (id) { core[id] = true; }); }); });

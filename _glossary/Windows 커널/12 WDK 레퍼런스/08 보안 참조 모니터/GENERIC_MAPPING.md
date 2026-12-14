@@ -2,7 +2,6 @@
 title: "GENERIC_MAPPING"
 ko: "일반 접근 권한 매핑"
 kind: struct
-aliases: ["PGENERIC_MAPPING"]
 summary: "각 일반(generic) 접근 권한에 대응하는 특정 접근 권한의 ACCESS_MASK 값을 기술하는 구조체."
 defined_in: "wdm.h"
 decl: wdm

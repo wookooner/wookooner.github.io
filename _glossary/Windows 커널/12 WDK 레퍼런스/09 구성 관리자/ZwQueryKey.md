@@ -6,7 +6,7 @@ summary: "ZwQueryKey 루틴은 레지스트리 키의 클래스와 하위 키의
 defined_in: "wdm.h · NtosKrnl.exe"
 decl: wdm
 module: "[[Configuration Manager]]"
-related: ["[[ZwClose]]", "[[ZwEnumerateKey]]", "[[ZwOpenKey]]", "[[ZwCreateKey]]"]
+related: ["[[KEY_BASIC_INFORMATION]]", "[[KEY_CACHED_INFORMATION]]", "[[KEY_FULL_INFORMATION]]", "[[KEY_NAME_INFORMATION]]", "[[KEY_NODE_INFORMATION]]", "[[KEY_VIRTUALIZATION_INFORMATION]]", "[[ZwClose]]", "[[ZwEnumerateKey]]", "[[ZwOpenKey]]", "[[ZwCreateKey]]"]
 autolink: false
 status: draft
 source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-zwquerykey"

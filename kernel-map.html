@@ -144,6 +144,15 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 
 /* far zoom: hide item text, show one big cell label */
 .lod-0 .cell-big { display: block; }
+/* topic blocks inside big cells */
+.fam-bg { fill: color-mix(in srgb, var(--tc) 5%, transparent); stroke: color-mix(in srgb, var(--tc) 16%, transparent); stroke-width: .8; pointer-events: none; }
+.fam-bg.alt { fill: color-mix(in srgb, var(--tc) 9%, transparent); }
+.fam-h { font-family: var(--sans); font-weight: 700; font-size: 11px; fill: color-mix(in srgb, var(--tc) 55%, #fff); pointer-events: none;
+  paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; dominant-baseline: central; }
+.lod-0 .fam-h { stroke-width: 5px; fill: #f0f6ff; }
+.lod-0 .cell.has-fams .cell-big { display: none; }
+.lod-0 .fam-bg { fill: color-mix(in srgb, var(--tc) 12%, transparent); }
+.lod-0 .fam-bg.alt { fill: color-mix(in srgb, var(--tc) 20%, transparent); }
 .lod-0 .cell-sub, .lod-0 .row:not(.hl) text { display: none; }
 .lod-0 .row.hl text { font-size: var(--rfs, 11px); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .lod-0 .row.hl circle { r: 6px; }
@@ -199,6 +208,31 @@ svg.tracing .pipe-path { opacity: 0; }
 .badge.decl { color: var(--tc); border-color: var(--tc); cursor: pointer; }
 .km-legend .hint { margin: 6px 2px 0; color: var(--dim); font-size: 11px; line-height: 1.4; }
 
+/* minimap: the whole table in a corner, the current view as a box; click or drag to move */
+/* focus layout: only the involved nodes, re-laid out in the same rows × columns */
+.km-focusbar { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px;
+  background: rgba(11,16,32,.94); border: 1px solid #3b82f6; border-radius: 999px; padding: 4px 6px 4px 14px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.km-focusbar[hidden] { display: none; }
+.km-focusbar > span { color: #7aa2ff; font-weight: 700; letter-spacing: .04em; }
+.km-focusbar b { color: var(--text); font-weight: 600; max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-focusbar i { color: var(--dim); font-style: normal; }
+.km-focusbar .km-btn { padding: 2px 10px; border-radius: 999px; }
+#km-svg.km-flip g.row, #km-svg.km-flip g.node { transition: transform .62s cubic-bezier(.2,.75,.25,1); }
+#km-svg.km-flip .km-new { animation: km-in .5s ease-out both .25s; }
+#km-svg.km-flip g.bg, #km-svg.km-flip g.bg-text, #km-svg.km-flip .cell-bg, #km-svg.km-flip .cell-stripe, #km-svg.km-flip .fam-bg, #km-svg.km-flip .fam-h, #km-svg.km-flip .cell-sub { animation: km-in .45s ease-out both; }
+#km-svg.km-flip g.edges, #km-svg.km-flip g.pipes, #km-svg.km-flip g.edge-labels { opacity: 0; }
+#km-svg g.edges, #km-svg g.pipes, #km-svg g.edge-labels { transition: opacity .3s ease; }
+@keyframes km-in { from { opacity: 0; } to { opacity: 1; } }
+.km-mini { position: absolute; right: 12px; bottom: 62px; width: 216px; background: rgba(11,16,32,.9); border: 1px solid var(--border2);
+  border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.4); overflow: hidden; z-index: 5; user-select: none; }
+.km-mini .mm-h { display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 9px; font: 10.5px var(--mono); color: var(--muted); border-bottom: 1px solid var(--border); }
+.km-mini .mm-h span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.km-mini .mm-h b { color: var(--hl); font-weight: 600; }
+.km-mini .mm-h button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 3px; }
+.km-mini .mm-body { position: relative; padding: 4px; cursor: crosshair; }
+.km-mini canvas { display: block; }
+.km-mini .mm-vp { position: absolute; border: 1.5px solid #f0f6ff; background: rgba(240,246,255,.08); border-radius: 2px; pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.km-mini.closed .mm-body { display: none; }
 .km-zoomctl { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 4px; background: rgba(17,26,46,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--border2); border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.4); }
 .km-zoomctl button { height: 32px; min-width: 32px; padding: 0 9px; background: transparent; border: 0; border-radius: 8px; color: var(--muted); font: 600 13px var(--mono); cursor: pointer; transition: background .15s ease, color .15s ease, transform .07s ease; }
 .km-zoomctl button:hover { background: var(--panel2); color: var(--hl); }
@@ -350,11 +384,22 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
 .fm-roles b { font: 700 10px var(--mono); padding: 0 4px; border-radius: 3px; color: #0b1220; margin-right: 3px; }
 .fm-cap-list .role { font: 700 10px var(--mono); padding: 0 3px; border-radius: 3px; background: #2a3350; color: #e6edf3; margin-right: 4px; }
 .ins-data { margin: 6px 0 4px; }
+.ins-data .ct, .km-card .ct { font-style: normal; color: #79c0ff; }
+.ins-data .cs, .km-card .cs { font-style: normal; color: #8b949e; }
+.km-card .hd em { font: 400 10px var(--mono); color: #79c0ff; font-style: normal; margin-left: auto; }
+.ins-cdecl { margin: 8px 0 6px; }
+.ins-cdecl .cd-sym { margin: 2px 0 6px; font-size: 11.5px; color: var(--muted); }
+.ins-cdecl .cd-sym code { color: #79c0ff; font: 12px var(--mono); }
+.cd-code { margin: 0; max-height: 340px; overflow: auto; background: #0a0f1c; border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px 10px; font: 11px/1.45 var(--mono); color: #c9d1d9; white-space: pre; tab-size: 4; }
+.cd-code .cd-f { color: #ffd166; cursor: pointer; text-decoration: underline dotted; }
+.cd-code .cd-f:hover { color: #fff; }
+.cd-note { font-size: 11.5px; color: #9aa6bd; margin: 6px 0 0; line-height: 1.5; }
 .ins-data table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
 .ins-data td { padding: 2px 6px 2px 0; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,.04); }
 .ins-data td:first-child { font-family: var(--mono); color: #e6edf3; white-space: nowrap; cursor: pointer; }
 .ins-data td:first-child:hover { color: #ffd166; }
-.ins-data td:last-child { color: #9aa6bd; }
+.ins-data td:last-child { color: #9aa6bd; overflow-wrap: anywhere; }
 /* ── inspector flow panel ── */
 .fm-bar { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; flex-wrap: wrap; }
 .fm-ctl { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 180px; min-width: 160px; }
@@ -529,6 +574,12 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         <span class="bar"><i id="km-cap-bar"></i></span>
         <button type="button" class="km-btn" id="km-cap-next">다음 ▶</button></div>
     </div>
+    <div class="km-focusbar" id="km-focusbar" hidden><span>포커스</span><b id="km-focus-t"></b><i id="km-focus-n"></i>
+      <button type="button" class="km-btn" id="km-focus-x" title="전체 배치로 돌아가기 (Esc)">✕ 전체로</button></div>
+    <div class="km-mini" id="km-mini" aria-label="전체 지도 (클릭·드래그로 이동)">
+      <div class="mm-h"><span id="km-mini-at">전체 지도</span><button type="button" id="km-mini-tog" aria-label="미니맵 접기" title="미니맵 접기/펴기">▾</button></div>
+      <div class="mm-body"><canvas id="km-mini-cv"></canvas><i class="mm-vp" id="km-mini-vp"></i></div>
+    </div>
     <div class="km-zoomctl" role="group" aria-label="확대·축소">
       <button type="button" id="km-zout" aria-label="축소" title="축소  ( − )">−</button>
       <button type="button" id="km-zpct" title="100%로 재설정" aria-label="현재 배율, 클릭하면 100%">100%</button>
@@ -626,6 +677,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   var ROW_H = 18, SUB_H = 18, NODEGAP = 3, MAX_ROWS = 18, LAY_HEAD = 46, ROW_FS = 11;
   var RING_LABEL = { user: "User · Ring 3", exec: "Executive · 실행부", kernel: "Kernel · Ring 0", boundary: "syscall 경계" };
   var RING_STRIP = { user: "USER · RING 3", boundary: "SYSCALL", exec: "EXECUTIVE · 실행부", kernel: "KERNEL · RING 0" };
+  var RING_SHORT = { user: "RING 3", boundary: "SYSCALL", exec: "EXEC", kernel: "RING 0" };
   var SECTIONS = [["struct", "구조체"], ["function", "함수"], ["data", "타입 · 상수 · 변수"], ["registry", "레지스트리"],
     ["concept", "개념"], ["mitigation", "보호 기법"], ["bugclass", "취약점"]];
 
@@ -645,6 +697,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   var transform = d3.zoomIdentity;
   var nodeSel = null, rowSel = null, cellSel = null, edgeSel = null, simEdges = [];
   var L = null;              // current layout
+  var focusSet = null, focusPrevT = null, focusOwner = null;   // focus layout (see setFocus)
   var lastClick = { id: null, t: 0 };
 
   function loadAdditions() {
@@ -707,6 +760,47 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   function layerById(id) { return model.layers.filter(function (l) { return l.id === id; })[0]; }
   function columnById(id) { return model.columns.filter(function (c) { return c.id === id; })[0]; }
   function sectionOf(n) { return n.dtype === "field" ? "struct" : n.dtype; }
+  // Topic blocks for big cells: a navigation aid by name keywords (first match wins), not a classification
+  // claim. Each topic starts its own column with a header, so a zoomed-out map reads like a map of districts.
+  var FAMILIES = [
+    [/Csq|CSQ/, "취소 안전 큐 (Csq)"], [/WorkItem|WORK_QUEUE|WorkerThread/, "작업 항목 · 작업자 스레드"],
+    [/Wmi|WMI/, "WMI"], [/Interrupt|ISR|KSERVICE|MessageBased/, "인터럽트"],
+    [/Irp|IRP|StackLocation|STACK_LOCATION|Completion|IO_STATUS|CompleteRequest|CallDriver/, "IRP · 스택 위치 · 완료"],
+    [/DeviceQueue|DEVICE_QUEUE|StartPacket|StartNextPacket/, "장치 큐"],
+    [/Device|DEVICE|Driver|DRIVER|AddDevice|Attach|Detach/, "장치 · 드라이버 객체"],
+    [/Dma|DMA|Adapter|ADAPTER|ScatterGather|SCATTER/, "DMA · 어댑터"],
+    [/Power|POWER|^Po[A-Z]/, "전원"], [/PnP|Pnp|PNP|PLUGPLAY|Bus|BUS_|Resource(Requirements|List)|CM_RESOURCE|IO_RESOURCE|Interface|INTERFACE/, "PnP · 버스 · 리소스"],
+    [/Mdl|MDL/, "MDL"], [/Pool|POOL|Lookaside|LOOKASIDE/, "풀 · Lookaside"],
+    [/Section|View|SECTION/, "섹션 · 뷰 매핑"], [/IoSpace|Physical|PHYSICAL|Contiguous|Cache|CACHE|Pages|PAGE/, "물리 메모리 · 페이지 · 캐시"],
+    [/VirtualMemory|Probe|SecureVirtual|Address|ADDRESS/, "가상 주소 · 검증"],
+    [/Dpc|DPC|DEFERRED/, "DPC"], [/Timer|TIMER|TimeOut|Time[A-Z]|TIME/, "타이머 · 시간"],
+    [/SpinLock|SPIN_LOCK|QueuedSpin|LOCK_QUEUE|Interlocked/, "스핀락 · 원자 연산"],
+    [/Event|EVENT|Mutex|MUTEX|Semaphore|SEMAPHORE|Wait|WAIT|FastMutex|Guarded/, "동기화 객체 · 대기"],
+    [/Resource|RESOURCE|PushLock|PUSH_LOCK|Rundown|RUNDOWN|CriticalRegion/, "리소스 락 · Rundown"],
+    [/Apc|APC|Irql|IRQL|Processor|PROCESSOR|Affinity|AFFINITY|Group|GROUP|Xstate|XSTATE|FloatingPoint/, "IRQL · APC · 프로세서"],
+    [/BugCheck|BUGCHECK|Triage|Dbg|Kd[A-Z]/, "버그 체크 · 디버그"],
+    [/Callback|CALLBACK|Notify|NOTIFY/, "콜백 · 알림"],
+    [/Token|TOKEN|Sid|SID|Acl|ACL|Ace|ACE|Privilege|PRIVILEGE|Access|ACCESS|Security|SECURITY|Audit|Impersonat|LUID|SubjectContext|GENERIC_MAPPING/, "보안 · 토큰 · 접근"],
+    [/SymbolicLink|DirectoryObject|Reference|Dereference|Handle|HANDLE|OBJECT_|ObjectType|Ob[A-Z]/, "객체 · 핸들 · 참조"],
+    [/Process|PROCESS|Job|JOB/, "프로세스"], [/Thread|THREAD|Teb|TEB/, "스레드"], [/Image|IMAGE|LoadImage/, "이미지 로드"],
+    [/Key|KEY_|Registry|REGISTRY|REG_|Cm[A-Z]/, "레지스트리"],
+    [/File|FILE_|Volume|VOLUME|Fs[A-Z]|FSRTL|Oplock|OPLOCK|Ea[A-Z]|Quota|Directory|Reparse|REPARSE/, "파일 · 볼륨 · 파일시스템"],
+    [/String|STRING|Unicode|UNICODE|Ansi|ANSI|Char|Oem|OEM|Utf|UTF/, "문자열"],
+    [/List|LIST|Entry|ENTRY/, "연결 리스트"], [/Table|TABLE|Avl|AVL|Splay|SPLAY|Hash|HASH/, "테이블 · 트리 · 해시"],
+    [/Heap|HEAP/, "힙"], [/Bitmap|BITMAP|Bit[A-Z]/, "비트맵"],
+    [/Memory|Zero|Copy|Fill|Compare|Move/, "메모리 복사 · 비교"],
+    [/Integer|INTEGER|Large|LARGE|Ulong|Ushort|Long|Int[A-Z0-9]|Size|Add|Sub|Mult|Divide|Convert|Byte|Swap/, "정수 · 변환 · 산술"],
+    [/Guid|GUID|Uuid/, "GUID"], [/Version|VERSION|OsVersion/, "버전"],
+    [/Transaction|TRANSACTION|Enlistment|ENLISTMENT|ResourceManager|TmTx|Tm[A-Z]/, "트랜잭션 (KTM)"],
+    [/Etw|ETW|Trace|TRACE|Event[A-Z]/, "추적 (ETW)"],
+  ];
+  var FAM_MIN_CELL = 40, FAM_MIN = 4;
+  function familyOf(n) {
+    var t = n.title;
+    for (var i = 0; i < FAMILIES.length; i++) if (FAMILIES[i][0].test(t)) return i;
+    return FAMILIES.length;
+  }
+  function familyLabel(i) { return i < FAMILIES.length ? FAMILIES[i][1] : "기타"; }
 
   // ── model ───────────────────────────────────────────────────────────────
   function rebuild(keepView) {
@@ -715,6 +809,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     model.nodes.forEach(function (n) { if (n.parent) (kidsOf[n.parent] = kidsOf[n.parent] || []).push(n); });
     Object.keys(kidsOf).forEach(function (k) { kidsOf[k].sort(function (a, b) { return a.title.localeCompare(b.title); }); });
     if (model.warnings.length && window.console) console.info("[kernel-map]", model.warnings);
+    buildCIndex();
     adj = {};
     model.nodes.forEach(function (n) { adj[n.id] = []; });
     model.edges.forEach(function (e) {
@@ -755,13 +850,14 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     return adj[id].map(function (a) { return a.other; }).slice(0, limit || 1e9);
   }
   function isShown(n) {
+    if (focusSet) return focusSet.has(n.id);   // focus layout: exactly the involved nodes, whatever the filters say
     if (!visible.has(n.id) || hiddenTypes[n.dtype]) return false;
     var t = tierOf(n);
     return !(t && hiddenTiers[t]);
   }
 
   // ── layout ──────────────────────────────────────────────────────────────
-  function buildCell(ce) {
+  function buildCell(ce, fitW) {   // fitW: pack topic blocks to this width (the column's shared width)
     var inCell = new Set(ce.members.map(function (n) { return n.id; }));
     var kids = {}, bySrc = {};
     ce.members.forEach(function (n) {
@@ -781,6 +877,78 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       if (depth && p && label.indexOf(p.title + ".") === 0) label = "." + label.slice(p.title.length + 1);
       rows.push({ node: n, depth: depth, label: label });
       (kids[n.id] || []).sort(order).forEach(function (k) { push(k, depth + 1); });
+    }
+    var tops = [];
+    Object.keys(bySrc).forEach(function (s) { tops = tops.concat(bySrc[s]); });
+    ce.fams = null;
+    if (ce.members.length >= FAM_MIN_CELL) {
+      // topic blocks: small topics fold into "기타"; topics keep the FAMILIES order
+      var fam = {};
+      tops.forEach(function (n) { var f = familyOf(n); (fam[f] = fam[f] || []).push(n); });
+      Object.keys(fam).forEach(function (f) {
+        if (+f !== FAMILIES.length && fam[f].length < FAM_MIN) {
+          (fam[FAMILIES.length] = fam[FAMILIES.length] || []).push.apply(fam[FAMILIES.length], fam[f]); delete fam[f];
+        }
+      });
+      // Each topic is a block (its own columns, as many rows as keep it roughly square), and the blocks are packed
+      // in shelves toward a landscape cell. Wrapping a 1,000-item cell every 18 rows made the table 26,000px wide:
+      // zoomed out it was a thin strip, and nothing could be told apart.
+      var LINE = ROW_H + NODEGAP, BG = 10, HEAD = SUB_H + 8;
+      var blocks = Object.keys(fam).map(Number).sort(function (a, b) { return a - b; }).map(function (f) {
+        rows = [];
+        fam[f].sort(order).forEach(function (n) { push(n, 0); });
+        var cw = 0;
+        rows.forEach(function (r) { cw = Math.max(cw, 22 + r.depth * 12 + textW(r.label, "row")); });
+        cw = Math.ceil(cw + 14);
+        return { label: familyLabel(f), count: rows.length, rows: rows, cw: cw };
+      });
+      function shape(b, R) { var nc = Math.ceil(b.count / R); b.R = Math.ceil(b.count / nc); b.w = nc * b.cw + 8; b.h = HEAD + b.R * LINE + 6; }
+      function pack(target) {
+        var bx = 0, by = 0, shelfH = 0, totW = 0;
+        blocks.forEach(function (b) {
+          if (bx > 0 && bx + b.w > target) { bx = 0; by += shelfH + BG; shelfH = 0; }
+          b.x = bx; b.y = by; bx += b.w + BG; shelfH = Math.max(shelfH, b.h); totW = Math.max(totW, b.x + b.w);
+        });
+        return { w: totW, h: by + shelfH };
+      }
+      var size;
+      if (fitW) {
+        // the column's width is given: the rows-per-column that makes the cell lowest wins
+        var target = fitW - CPAD * 2, best = null;
+        [MAX_ROWS, 24, 30, 38, 48, 60, 76, 96, 120, 150].forEach(function (Rt) {
+          blocks.forEach(function (b) { shape(b, Math.min(b.count, Rt)); });
+          if (blocks.some(function (b) { return b.w > target; })) return;
+          var sz = pack(target);
+          if (!best || sz.h < best.h - 1) best = { Rt: Rt, h: sz.h };
+        });
+        var Rt = best ? best.Rt : 150;
+        blocks.forEach(function (b) { shape(b, Math.min(b.count, Rt)); });
+        size = pack(target);
+      } else {
+        // first pass: each topic roughly square, the cell about twice as wide as tall
+        var area = 0, maxW = 0;
+        blocks.forEach(function (b) {
+          shape(b, Math.max(MAX_ROWS, Math.ceil(Math.sqrt(b.count * b.cw / LINE) * 0.75)));
+          area += (b.w + BG) * (b.h + BG); maxW = Math.max(maxW, b.w);
+        });
+        size = pack(Math.max(maxW, Math.sqrt(area * 2.2)));
+        ce.area = area; ce.minW = maxW + CPAD * 2;
+      }
+      var totW = size.w, by = 0, shelfH = size.h;
+      rows = [];
+      ce.fams = blocks.map(function (b, i) {
+        b.rows.forEach(function (r, k) {
+          var c = Math.floor(k / b.R), q = k % b.R;
+          r.x = CPAD + b.x + 4 + c * b.cw + 6 + r.depth * 12;
+          r.y = CPAD + b.y + HEAD + q * LINE + ROW_H / 2;
+          rows.push(r);
+        });
+        return { label: b.label, count: b.count, idx: i, x: CPAD + b.x, y: CPAD + b.y, w: b.w, hh: b.h };
+      });
+      ce.rows = rows;
+      ce.w = Math.max(150, Math.ceil(totW + CPAD * 2));
+      ce.h = Math.ceil(by + shelfH + CPAD * 2);
+      return;
     }
     Object.keys(model.sources).filter(function (s) { return bySrc[s]; }).forEach(function (sid) {
       if (mixed) rows.push({ sub: model.sources[sid].label, src: sid });
@@ -835,7 +1003,15 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       colById[n.col].count++;
     });
     var cellList = Object.keys(cells).map(function (k) { buildCell(cells[k]); return cells[k]; });
-    cellList.forEach(function (ce) { colById[ce.col].w = Math.max(colById[ce.col].w, ce.w); });
+    // Columns with topic blocks: one width for the whole column, chosen so that all its big cells together come
+    // out about as wide as a screen is (≈1.6:1), then every big cell is packed to that width (lowest rows win).
+    var colArea = {}, colMin = {};
+    cellList.forEach(function (ce) {
+      if (ce.fams) { colArea[ce.col] = (colArea[ce.col] || 0) + ce.area; colMin[ce.col] = Math.max(colMin[ce.col] || 0, ce.minW); }
+      else colById[ce.col].w = Math.max(colById[ce.col].w, ce.w);
+    });
+    Object.keys(colArea).forEach(function (c) { colById[c].w = Math.max(colById[c].w, colMin[c], Math.ceil(Math.sqrt(colArea[c] * 1.6) + CPAD * 2)); });
+    cellList.forEach(function (ce) { if (ce.fams) { buildCell(ce, colById[ce.col].w); colById[ce.col].w = Math.max(colById[ce.col].w, ce.w); } });
     var x = STRIP + PAD + HEADW + GAP;
     cols.forEach(function (c) { c.x = x; x += c.w + GAP; });
     var W = x - GAP + PAD;
@@ -847,7 +1023,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       var h = head.h;
       cols.forEach(function (c) { var ce = cells[l.id + "|" + c.id]; if (ce) h = Math.max(h, ce.h); });
       var minH = h;
-      if (rowH[l.id] && rowH[l.id] > minH) h = rowH[l.id];
+      if (!focusSet && rowH[l.id] && rowH[l.id] > minH) h = rowH[l.id];
       var r = { layer: l, ring: l.ring, y: y, h: h, minH: minH, head: head };
       head.chips.forEach(function (ch) { ch.node.x = STRIP + PAD + ch.x; ch.node.y = y + ch.y; chips.push(ch.node); });
       cols.forEach(function (c) {
@@ -899,6 +1075,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         positionCards();
         updateColHead();
         updateZoomPct();
+        updateMiniView();
       });
     zhost.call(zoom).on("dblclick.zoom", null);
     svg.node().addEventListener("wheel", function (ev) {
@@ -943,9 +1120,11 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     groups.forEach(function (g) {
       gBg.append("rect").attr("class", "zone zone-" + g.ring).attr("x", PAD - 6).attr("y", g.y0 - 8)
         .attr("width", W - PAD + 12).attr("height", g.y1 - g.y0 + 16).attr("rx", 12);
-      var cy = (g.y0 + g.y1) / 2;
-      gBg.append("text").attr("class", "zone-strip zs-" + g.ring).attr("transform", "translate(" + (PAD + 10) + "," + cy + ") rotate(-90)")
-        .text(RING_STRIP[g.ring]);
+      var cy = (g.y0 + g.y1) / 2, room = g.y1 - g.y0 + 8;
+      // a zone of one short row (focus layout) has no room for "EXECUTIVE · 실행부": shorter label, or none
+      var lbl = [RING_STRIP[g.ring], RING_SHORT[g.ring]].filter(function (t) { return t && textUnits(t) * 16 < room; })[0];
+      if (lbl) gBg.append("text").attr("class", "zone-strip zs-" + g.ring).attr("transform", "translate(" + (PAD + 10) + "," + cy + ") rotate(-90)")
+        .text(lbl);
     });
     // row bands + stage headers
     L.rows.forEach(function (r, i) {
@@ -975,6 +1154,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     L = layout();
     drawBackground();
     drawPipes();
+    drawMinimap();
 
     // cells
     cellSel = gCells.selectAll("g.cell").data(L.cellList, function (c) { return c.id; });
@@ -994,8 +1174,26 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       var srcs = {};
       c.members.forEach(function (n) { srcs[n.decl] = (srcs[n.decl] || 0) + 1; });
       var top = Object.keys(srcs).sort(function (a, b) { return srcs[b] - srcs[a]; });
+      g.classed("has-fams", !!c.fams);
+      var big = model.sources[top[0]].short + (top.length > 1 ? " 외" : "") + " · " + c.members.length;
+      // far zoom: grows with 1/zoom, but never wider than its cell (narrow columns used to spill into neighbours)
       g.select(".cell-big").attr("x", c.w / 2).attr("y", c.h / 2)
-        .text(model.sources[top[0]].short + (top.length > 1 ? " 외" : "") + " · " + c.members.length);
+        .style("font-size", "min(var(--bfs, 13px), " + Math.max(6, (c.w - 10) / textUnits(big)).toFixed(1) + "px)")
+        .text(big);
+      // topic blocks: a tinted band per topic and its header (big at far zoom, like district names on a map)
+      var fb = g.select(".items").selectAll("rect.fam-bg").data(c.fams || [], function (f) { return f.label; });
+      fb.exit().remove();
+      fb.enter().insert("rect", ":first-child").attr("class", "fam-bg").attr("rx", 5).merge(fb)
+        .attr("x", function (f) { return f.x; }).attr("y", function (f) { return f.y; })
+        .attr("width", function (f) { return f.w; }).attr("height", function (f) { return f.hh; })
+        .classed("alt", function (f) { return f.idx % 2 === 1; });
+      var fh = g.select(".items").selectAll("text.fam-h").data((c.fams || []), function (f) { return f.label; });
+      fh.exit().remove();
+      fh.enter().append("text").attr("class", "fam-h").merge(fh)
+        .attr("x", function (f) { return f.x + 6; }).attr("y", function (f) { return f.y + 15; })
+        // far zoom: the label grows with 1/zoom but never wider than its block
+        .style("font-size", function (f) { return "min(var(--ffs, 11px), " + Math.max(8, (f.w - 12) / textUnits(f.label + " · " + f.count)).toFixed(1) + "px)"; })
+        .text(function (f) { return f.label + " · " + f.count; });
       var subs = g.select(".items").selectAll("text.cell-sub").data(c.rows.filter(function (r) { return r.sub; }), function (r) { return r.src; });
       subs.exit().remove();
       subs.enter().append("text").attr("class", "cell-sub").attr("dy", ".35em").merge(subs)
@@ -1162,6 +1360,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       el.style.setProperty("--bfs", Math.min(44, 12 / k).toFixed(2) + "px");
       el.style.setProperty("--rfs", (10.5 / k).toFixed(2) + "px");
       el.style.setProperty("--lfs", Math.max(13, Math.min(40, 12 / k)).toFixed(2) + "px");
+      el.style.setProperty("--ffs", Math.max(11, 13 / k).toFixed(2) + "px");
     }
   }
 
@@ -1214,13 +1413,96 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     if (!c) { c = document.createElement("div"); c.id = "km-cards"; svg.node().parentNode.appendChild(c); }
     return c;
   }
+  // ── C declarations: copied from the WDK/SDK headers by tools/wdk/extract_structs.py (data.cdecl) ──
+  // decl = the header's typedef; opaque = the headers only declare a pointer to it; private = in no public header,
+  // only its type name in Microsoft's public symbols (no layout is shown for those: it differs between builds).
+  var cIndex = {}, symIndex = {};
+  function buildCIndex() {
+    cIndex = {}; symIndex = {};
+    var cd = data.cdecl; if (!cd) return;
+    [["structs", "decl"], ["opaque", "opaque"], ["private", "private"], ["aliases", "alias"]].forEach(function (g) {
+      Object.keys(cd[g[0]] || {}).forEach(function (key) {
+        var id = model.lookup.resolve(key), n = id && model.byId[id];
+        if (!n) return;
+        var exact = n.title === key;
+        if (!exact && (g[1] === "alias" || n.dtype !== "struct")) return;   // via an alias: only a struct, never a #define
+        var cur = cIndex[id];
+        if (cur && (cur.exact || !exact)) return;
+        cIndex[id] = { kind: g[1], rec: cd[g[0]][key], exact: exact };
+      });
+    });
+    Object.keys(cIndex).forEach(function (id) {
+      var c = cIndex[id], r = c.rec, names = [r.tag].concat(r.typedefs || []);
+      if (r.pointer) names.push(r.pointer);
+      if (r.decl && c.kind === "decl") { var tail = r.decl.slice(r.decl.lastIndexOf("}")), m, re = /\*\s*(\w+)/g; while ((m = re.exec(tail))) names.push(m[1]); }
+      names.forEach(function (x) { if (x) { symIndex[x.toLowerCase()] = id; if (x[0] === "_") symIndex["nt!" + x.toLowerCase()] = id; } });
+    });
+  }
+  function symbolOf(n) { var c = cIndex[n.id]; return c && c.rec.tag && c.kind !== "alias" ? c.rec.tag : null; }
+  /** the header's declaration of a field node: { decl, path } — matched by its path below the struct, else by name */
+  function fieldDecl(k) {
+    if (!k || !k.parent) return null;
+    var leaf = String(k.title).split(".").pop(), p = model.byId[k.parent], chain = [];
+    for (var g = 0; p && g < 6; g++) {
+      var c = cIndex[p.id];
+      if (c && c.kind === "decl") {
+        var fs = c.rec.fields || [], pre = p.title + ".";
+        var byPath = function (x) { return fs.filter(function (f) { return f.path === x; })[0]; };
+        if (k.title.indexOf(pre) === 0) return byPath(k.title.slice(pre.length)) || null;
+        // "Type3InputBuffer" under "IO_STACK_LOCATION.Parameters.DeviceIoControl": nearest named parent decides
+        for (var i = 0; i < chain.length; i++) {
+          if (chain[i].title.indexOf(pre) === 0) { var h = byPath(chain[i].title.slice(pre.length) + "." + leaf); if (h) return h; }
+        }
+        var cands = fs.filter(function (f) { return f.path === leaf || f.path.slice(-leaf.length - 1) === "." + leaf; });
+        return cands.length === 1 ? cands[0] : null;
+      }
+      chain.push(p); p = p.parent && model.byId[p.parent];
+    }
+    return null;
+  }
+  /** "PVOID Type3InputBuffer;" → type / name / suffix, for "type name — description" rows */
+  function splitDecl(d) {
+    var m = /^(.*?)(\w+)(\s*(?:\[[^\]]*\])*\s*(?::\s*\w+)?);$/.exec(d || "");
+    return m ? { type: m[1].trim(), name: m[2], suf: m[3].replace(/\s+/g, "") } : null;
+  }
+  function declCell(k, fallback) {
+    var f = fieldDecl(k), sd = f && splitDecl(f.decl);
+    if (!sd) return esc(fallback);
+    return '<i class="ct">' + esc(sd.type) + "</i> " + esc(sd.name) + (sd.suf ? '<i class="cs">' + esc(sd.suf) + "</i>" : "");
+  }
+  function cdeclSection(n) {
+    var c = cIndex[n.id];
+    if (!c) return "";
+    var r = c.rec, ver = (data.cdecl && data.cdecl.version) || "";
+    var sym = r.tag && c.kind !== "alias" ? r.tag : null;
+    var head = '<h3><b>C</b> C 선언' + '<span class="ins-hint">' + esc((r.header || "") + (r.header && ver ? " · " : "") + (c.kind === "private" ? "공개 헤더 없음" : ver)) + "</span></h3>";
+    var symLine = sym ? '<p class="cd-sym">심볼 <code>' + esc(sym) + "</code> · WinDbg " + copyBtn("dt nt!" + sym) + "</p>" : "";
+    var body;
+    if (c.kind === "decl") {
+      // field names that have their own note become links
+      var kids = {}; (kidsOf[n.id] || []).forEach(function (k) { var f = fieldDecl(k); if (f) kids[f.path.split(".").pop()] = kids[f.path.split(".").pop()] === undefined ? k.id : null; });
+      var code = esc(r.decl).replace(/\b([A-Za-z_]\w*)(?=\s*(?:\[[^\]\n]*\])*\s*(?::\s*\w+)?;)/g, function (w) {
+        return kids[w] ? '<a class="cd-f" data-node="' + esc(kids[w]) + '">' + w + "</a>" : w;
+      });
+      body = '<pre class="cd-code">' + code + "</pre>";
+    } else if (c.kind === "opaque") {
+      body = '<pre class="cd-code">typedef struct ' + esc(r.tag) + " *" + esc(r.pointer || "P" + r.tag.slice(1)) + ";</pre>" +
+        '<p class="cd-note">불투명(opaque) 구조체 — ' + esc(r.header) + "는 포인터 타입만 공개하고 필드는 선언하지 않습니다. 레이아웃은 빌드마다 달라 여기 적지 않습니다. 실제 필드는 디버깅 중인 커널의 공개 심볼로 확인하세요.</p>";
+    } else if (c.kind === "private") {
+      body = '<p class="cd-note">공개 헤더(WDK·SDK)에 선언이 없는 비공개 커널 구조체입니다. 필드·오프셋은 빌드마다 달라 적지 않습니다. 공개 심볼(ntoskrnl PDB)의 형식 이름으로 디버거에서 확인하세요.</p>';
+    } else {
+      body = '<pre class="cd-code">' + esc(r.decl) + "</pre>";
+    }
+    return '<section class="ins-sec ins-cdecl">' + head + symLine + body + "</section>";
+  }
   function cardHtml(n) {
     var ks = (kidsOf[n.id] || []).filter(isShown), MAX = 12;
-    var h = '<div class="hd">▤ ' + esc(n.title) + (n.ko ? "<span>" + esc(n.ko) + "</span>" : "") + "</div>";
+    var sy = symbolOf(n);
+    var h = '<div class="hd">▤ ' + esc(n.title) + (n.ko ? "<span>" + esc(n.ko) + "</span>" : "") + (sy && sy !== n.title ? '<em>' + esc(sy) + "</em>" : "") + "</div>";
     var mc = memChips(n); if (mc) h += '<div class="mem">' + mc + "</div>";
     if (!ks.length) return h + (n.summary ? '<div class="sub">' + esc(n.summary) + "</div>" : "");
     h += '<div class="sub">담는 데이터 ' + ks.length + "개</div><ul>";
-    ks.slice(0, MAX).forEach(function (k) { h += '<li data-node="' + esc(k.id) + '"><code>' + esc(shortName(k)) + "</code><span>" + esc(k.ko || k.summary || "") + "</span></li>"; });
+    ks.slice(0, MAX).forEach(function (k) { h += '<li data-node="' + esc(k.id) + '"><code>' + declCell(k, shortName(k)) + "</code><span>" + esc(k.ko || k.summary || "") + "</span></li>"; });
     if (ks.length > MAX) h += '<li class="more">… 외 ' + (ks.length - MAX) + "개 (인스펙터에서 전체)</li>";
     return h + "</ul>";
   }
@@ -1262,7 +1544,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     var mc = memChips(n);
     return '<section class="ins-sec ins-data"><h3><b>▤</b> 담는 데이터 · ' + (n.dtype === "data" ? "값" : "필드") + " " + ks.length + "개</h3>" +
       (mc ? '<p class="ins-mem">놓이는 메모리: ' + mc + "</p>" : "") + "<table>" +
-      ks.map(function (k) { return '<tr><td data-node="' + esc(k.id) + '">' + esc(shortName(k)) + "</td><td>" + esc(k.ko || "") + (k.ko && k.summary ? " — " : "") + esc(k.summary || "") + "</td></tr>"; }).join("") +
+      ks.map(function (k) { return '<tr><td data-node="' + esc(k.id) + '">' + declCell(k, shortName(k)) + "</td><td>" + esc(k.ko || "") + (k.ko && k.summary ? " — " : "") + esc(k.summary || "") + "</td></tr>"; }).join("") +
       "</table></section>";
   }
   function chainsOf(e) {
@@ -1277,6 +1559,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     }
     return edgeChains[e.key] || [];
   }
+  function isContainer(n) { return !!n && (n.dtype === "module" || n.dtype === "component"); }
   function flowTrace(id) {
     var ids = new Set([id]), eseen = {}, edges = [], side = {};   // side[key] = "in" (feeds the selection) | "out"
     function walk(dir) {
@@ -1288,6 +1571,10 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         adj[x].forEach(function (a) {
           if (a.e.type !== "flow" || a.dir !== dir) return;
           var t = chainsOf(a.e), nch = ch;
+          // a module/component → x edge is a static relation (contains, exports, "uses Nt* stubs"), not a call in
+          // this flow: chaining through it turns "advapi32 forwards Reg* to kernel32" into a caller of IoCallDriver.
+          // Keep it only next to the selection itself, or when a documented scenario puts it on this path.
+          if (!t.length && x !== id && a.other !== id && isContainer(model.byId[a.e.source])) return;
           if (t.length) {
             nch = ch ? ch.filter(function (c) { return t.indexOf(c) >= 0; }) : t;
             if (!nch.length) return;   // the edge belongs to a different chain than the one we came in on
@@ -1330,9 +1617,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     byLevel.forEach(function (g) { rowMax = Math.max(rowMax, Math.min(cols, g.length)); });
     var W = PD * 2 + rowMax * (NW + HG) - HG, pos = {}, y = PD, heads = "";
     byLevel.forEach(function (g, gi) {
-      var k = fw.step[raws[gi]], n = k != null ? fw.waves[k].length : 0;
-      var t = k != null ? "단계 " + (k + 1) + (n > 1 ? " \xB7 " + n + "개 동시" : "") : "도착";
-      if (g.indexOf(id) >= 0) t += " \xB7 선택";
+      var dl = raws[gi] - fw.base;
+      var t = g.indexOf(id) >= 0 ? "선택" : dl < 0 ? "호출 쪽 \xB7 선택 " + (-dl) + "칸 앞" : "처리 쪽 \xB7 선택 " + dl + "칸 뒤";
       heads += '<text class="fm-step" x="' + PD + '" y="' + (y + 11) + '">' + t + '</text>' +
         '<line class="fm-stepline" x1="' + PD + '" x2="' + (W - PD) + '" y1="' + (y + 15) + '" y2="' + (y + 15) + '"></line>';
       y += HH;
@@ -1362,16 +1648,16 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         '<circle cx="12" cy="' + (NH / 2) + '" r="4" fill="' + DT[n.dtype].color + '"></circle>' +
         '<text x="23" y="' + (NH / 2 + 4) + '">' + esc(label) + "</text><title>" + esc(n.title) + "</title></g>";
     }).join("");
-    var srcs = flowSources(tr), entries = "";
+    var srcs = fw.entries, entries = "";   // separate callers = separate paths (user-mode first, then kernel callers)
     if (srcs.length > 1) {
-      entries = '<div class="fm-entries"><span>진입점</span><button type="button" class="fm-entry' + (playEntry ? "" : " on") + '" data-entry="">전체 ' + srcs.length + '</button>' +
+      entries = '<div class="fm-entries"><span title="서로 다른 호출자 — 각자 따로 일어나는 경로">진입 경로</span><button type="button" class="fm-entry' + (playEntry ? "" : " on") + '" data-entry="" title="경로를 하나씩 차례로 모두 재생">전체 ' + srcs.length + '</button>' +
         srcs.map(function (x) {
           return '<button type="button" class="fm-entry' + (playEntry === x ? " on" : "") + '" data-entry="' + esc(x) + '" title="' + esc(model.byId[x].title) + '에서 시작하는 경로만 재생">' + esc(model.byId[x].title) + '</button>';
         }).join("") + "</div>";
     }
     return '<section class="ins-sec fm-sec"><h3><b>⇄</b> 처리 경로 \xB7 상호작용' +
       '<span class="ins-hint">' + ids.length + '개 \xB7 노드 클릭=이동</span></h3>' +
-      '<div class="fm-bar"><button type="button" class="fm-play" data-flow="' + esc(id) + '" title="순서가 있는 흐름은 단계대로, 독립적인 흐름은 함께 보냅니다">▶ 재생</button>' +
+      '<div class="fm-bar"><button type="button" class="fm-play" data-flow="' + esc(id) + '" title="호출은 하나씩 차례대로(동기 호출), 서로 다른 호출자는 경로별로 따로 보냅니다">▶ 재생</button>' +
       '<span class="fm-legend"><i class="in"></i>들어옴 <i class="out"></i>나감</span>' +
       '<div class="fm-roles" title="재생 때 선 위로 움직이는 모양"><span><b style="background:#ffb547">●</b>함수 호출</span><span><b style="background:#ffb547">▤</b>값·구조체 전달</span>' +
       '<span><b style="background:#7ee787">+</b>생성</span><span><b style="background:#ff7b72">✕</b>해제</span><span><b style="background:#e6edf3">→</b>포인터</span><span><b style="background:#d2a8ff">ƒ</b>핸들러</span></div>' +
@@ -1512,6 +1798,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   // if there is no such spot it is hidden (an unreadable pile helps nobody — the caption still lists it).
   // Boxes are computed analytically in world units, so this never forces a layout.
   var HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/;
+  /** width of a string in ems (Hangul ≈ 1em, Latin/digits ≈ .62em) — to fit a label into a box at any zoom */
+  function textUnits(t) { var u = 0; for (var i = 0; i < t.length; i++) u += HANGUL.test(t[i]) ? 1 : 0.62; return Math.max(1, u); }
   function labelHalfW(text, fs) { var w = 0; for (var i = 0; i < text.length; i++) w += HANGUL.test(text[i]) ? fs : fs * 0.62; return w / 2 + 3; }
   function placeLabels(sel) {
     var items = [];
@@ -1596,28 +1884,80 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       return "<b>" + esc(reg ? reg.name.replace(/\s*\(.*\)$/, "") : r) + "</b> (" + esc(who[r].slice(0, 3).join(", ")) + (who[r].length > 3 ? " …" : "") + ")";
     }).join(" · ") : "";
   }
+  // ── focus layout ─────────────────────────────────────────────────────────
+  // Only the nodes a playback / memory-map region / scenario involves stay; the same rows (layers) × columns
+  // (declaration tiers) are laid out again with just them, so empty rows and columns disappear and the rest close
+  // up. Nodes glide from where they were on screen to their new place (FLIP); the rest fades in.
+  function relayout(next, owner, label) {
+    var old = {}, keep = next || focusSet;
+    if (keep && L) keep.forEach(function (id) { var n = model.byId[id]; if (n && isFinite(n.x) && isShown(n)) old[id] = transform.apply([n.x, n.y]); });
+    if (next && !focusSet) focusPrevT = transform;
+    var back = !next ? focusPrevT : null;
+    focusSet = next; focusOwner = next ? owner : null;
+    if (!next) focusPrevT = null;
+    var el = svg.node();
+    el.classList.remove("km-flip"); void el.getBoundingClientRect();
+    update();
+    // camera: fit the compact table (entering), or go back to where the user was (leaving)
+    var t = back;
+    if (!t) {
+      // the scenario caption sits at the top of the canvas: keep the compact table below it
+      var box = $("km-svg").parentNode.getBoundingClientRect(), pad = 60, top = focusOwner === "scenario" ? 190 : 56;
+      var k = Math.max(0.3, Math.min(1.15, (box.width - pad) / L.W, (box.height - pad - top) / L.H));
+      t = d3.zoomIdentity.translate((box.width - k * L.W) / 2, L.H * k < box.height - top ? top + (box.height - top - L.H * k) / 2 : top).scale(k);
+    }
+    zhost.interrupt(); zhost.call(zoom.transform, t);
+    commitTransform(true);
+    var moved = [];
+    function flip(sel, local) {
+      sel.each(function (d) {
+        var n = d.node || d, p = old[n.id], lx = local(d)[0], ly = local(d)[1];
+        if (!p) { this.classList.add("km-new"); return; }
+        var q = transform.apply([n.x, n.y]), dx = (p[0] - q[0]) / transform.k, dy = (p[1] - q[1]) / transform.k;
+        this.style.transform = "translate(" + (lx + dx) + "px," + (ly + dy) + "px)";
+        moved.push([this, lx, ly]);
+      });
+    }
+    flip(rowSel, function (r) { return [r.x, r.y]; });
+    flip(nodeSel, function (n) { return [n.x, n.y]; });
+    el.classList.add("km-flip");
+    void el.getBoundingClientRect();
+    moved.forEach(function (m) { m[0].style.transform = "translate(" + m[1] + "px," + m[2] + "px)"; });
+    clearTimeout(relayout.t);
+    relayout.t = setTimeout(function () {
+      el.classList.remove("km-flip");
+      moved.forEach(function (m) { m[0].style.transform = ""; });
+      el.querySelectorAll(".km-new").forEach(function (x) { x.classList.remove("km-new"); });
+    }, 700);
+    var bar = $("km-focusbar");
+    bar.hidden = !next || focusOwner === "scenario";   // a scenario has its own caption (✕ ends it)
+    $("km-mini").style.display = next ? "none" : "";   // the focus view fits on screen; the overview box would cover it
+    if (next) { $("km-focus-t").textContent = label || ""; $("km-focus-n").textContent = next.size + "개만 · 같은 층·열 구조"; }
+  }
+  function setFocus(ids, owner, label) {
+    var set = new Set(ids.filter(function (id) { return model.byId[id]; }));
+    if (!set.size) return;
+    relayout(set, owner, label);
+  }
+  function clearFocus(owner) {
+    if (!focusSet || (owner && focusOwner !== owner)) return;
+    relayout(null);
+  }
   function clearPinned(closeDetail) {
     if (playing) stopFlow();
     pinned = null; selected = null; regionFocus = null;
     setCards([], "pin");
+    clearFocus();
     if (scenario) closeScenario(true);
     if (closeDetail) { $("km-detail").innerHTML = INSPECTOR_EMPTY; showTab("mem"); }
     refreshHighlight();
   }
 
   // ── flow playback ──────────────────────────────────────────────────────
-  // Waves, not a single file: edges that don't depend on each other move at the same time.
-  //  • ordered chains go step by step; independent flows (e.g. separate user-mode callers) start
-  //    in the same wave and travel together.
-  //  • the selection forwards (outgoing side) only once all of its inputs have arrived.
+  // One call per step, depth first (a call chain runs synchronously on one thread); separate callers are separate
+  // entry paths played one after another, then what the selection does next. See flowWaves.
   // Packets are HTML dots over the graph (no SVG layout per frame), cyan = incoming, amber = outgoing.
   var playEntry = null, playLit = [], playKeys = [];
-  function flowSources(tr) {
-    var indeg = {}; tr.ids.forEach(function (x) { indeg[x] = 0; });
-    tr.edges.forEach(function (e) { indeg[e.target]++; });
-    return Array.from(tr.ids).filter(function (x) { return !indeg[x]; })
-      .sort(function (a, b) { return model.byId[a].title.localeCompare(model.byId[b].title); });
-  }
   function flowWaves(id, tr, entry) {
     var edges = tr.edges;
     if (entry) {   // only what is reachable from the chosen entry point
@@ -1674,7 +2014,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     });
     function A(v) { return a[v] || 0; }
     function D(v) { return d[v] || 0; }
-    var base = A(id), raw = [], upNodes = new Set([id]);   // the selection forwards only after all of its inputs have arrived
+    var base = A(id), upNodes = new Set([id]);
     ups.forEach(function (e) { upNodes.add(e.source); upNodes.add(e.target); });
     // A shortcut ("DeviceIoControl → NtDeviceIoControlFile, 논리 경로") restates a longer chain that is also in
     // the trace. Flying it in step 1 would show the kernel being reached before the syscall happens, so it
@@ -1697,16 +2037,67 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       return cut;
     }
     var cutUp = shortcuts(ups, U.back), cutDown = shortcuts(downs, Dn.back);
-    ups.forEach(function (e) { if (cutUp.has(e.key)) return; var w = A(e.source); (raw[w] = raw[w] || []).push(e); });
-    downs.forEach(function (e) { if (cutDown.has(e.key)) return; var w = base + D(e.source); (raw[w] = raw[w] || []).push(e); });
-    var step = {}, waves = [];
-    raw.forEach(function (w, i) { if (w) { step[i] = waves.length; waves.push(w); } });
-    var level = {};   // raw level of every node = the wave in which it sends (sinks: where they receive)
+    var level = {};   // structural depth of every node (the inspector diagram's rows): callers above, the selection at base
     edges.forEach(function (e) {
       [e.source, e.target].forEach(function (v) { if (level[v] == null) level[v] = upNodes.has(v) ? A(v) : base + D(v); });
     });
     if (level[id] == null) level[id] = base;
-    return { waves: waves, level: level, step: step };
+
+    // ── playback order ──
+    // A call chain runs synchronously on one thread: a function's callees run one after another, depth first, each
+    // returning before the next starts. Different callers of the same routine (a user-mode API through the system
+    // call, a driver's dispatch routine, AddDevice at load time) are alternative entry paths, not one execution, so
+    // they play one path at a time, never in the same step. Only data relations of one node (the arguments it
+    // passes, the fields of a struct) arrive together in one step — they are parts of one state, not separate runs.
+    var waves = [], played = new Set();
+    function isCtl(e) { var r = edgeRole(e); return r === "call" || r === "dispatch" || r === "create" || r === "release"; }
+    function walkFrom(root, outOf, cut, back, meta) {
+      var before = new Set(played), visited = new Set();
+      (function visit(v) {
+        if (visited.has(v)) return; visited.add(v);
+        var all = (outOf[v] || []).filter(function (e) { return !cut.has(e.key); });
+        if (!meta.join && v !== root && all.some(function (e) { return before.has(e.key); })) meta.join = v;
+        var list = all.filter(function (e) { return !played.has(e.key); });
+        var data = list.filter(function (e) { return !isCtl(e); }), ctl = list.filter(isCtl);
+        if (data.length) { data.forEach(function (e) { played.add(e.key); }); var w = data.slice(); w.meta = meta; waves.push(w); }
+        data.forEach(function (e) { if (!back.has(e.key)) visit(e.target); });
+        ctl.forEach(function (e) {
+          if (played.has(e.key)) return;
+          played.add(e.key); var w = [e]; w.meta = meta; waves.push(w);
+          if (!back.has(e.key)) visit(e.target);
+        });
+      })(root);
+    }
+    var upOut = {}, upHasIn = {};
+    ups.forEach(function (e) {
+      if (cutUp.has(e.key)) return;
+      (upOut[e.source] = upOut[e.source] || []).push(e);
+      if (!U.back.has(e.key)) upHasIn[e.target] = 1;
+    });
+    // how far each caller is from the selection (longest), so the long user-mode path plays before a short shortcut
+    var toSel = {};
+    function distTo(v, stack) {
+      if (v === id) return 0;
+      if (toSel[v] != null) return toSel[v];
+      stack = stack || new Set(); if (stack.has(v)) return 0; stack.add(v);
+      var best = 0;
+      (upOut[v] || []).forEach(function (e) { if (!U.back.has(e.key)) best = Math.max(best, 1 + distTo(e.target, stack)); });
+      stack.delete(v); return (toSel[v] = best);
+    }
+    var RANK = { user: 0, boundary: 1, exec: 2, kernel: 2 };
+    var entries = Object.keys(upOut).filter(function (v) { return !upHasIn[v] && v !== id; });
+    entries.sort(function (a, b) {
+      var na = model.byId[a], nb = model.byId[b];
+      var ra = RANK[(layerById(na.layer) || {}).ring], rb = RANK[(layerById(nb.layer) || {}).ring];
+      return (ra == null ? 3 : ra) - (rb == null ? 3 : rb) || distTo(b) - distTo(a) || na.title.localeCompare(nb.title);
+    });
+    entries.forEach(function (s, i) { walkFrom(s, upOut, cutUp, U.back, { phase: "in", path: i + 1, paths: entries.length, entry: s, join: null }); });
+    var dnOut = {};
+    downs.forEach(function (e) { if (!cutDown.has(e.key)) (dnOut[e.source] = dnOut[e.source] || []).push(e); });
+    // a cycle can leave outgoing edges the walk from the selection never reaches: start from them too
+    walkFrom(id, dnOut, cutDown, Dn.back, { phase: "out", entries: entries.length });
+    Object.keys(dnOut).forEach(function (v) { walkFrom(v, dnOut, cutDown, Dn.back, { phase: "out", entries: entries.length }); });
+    return { waves: waves, level: level, base: base, entries: entries };
   }
   function setPlayBtn(on) {
     document.querySelectorAll(".fm-play").forEach(function (b) {
@@ -1735,7 +2126,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     var m = document.querySelector('.km-flowmini [data-node="' + (window.CSS && CSS.escape ? CSS.escape(nid) : nid) + '"]');
     if (m) m.classList.add("flowing", side);
   }
-  function stopFlow() {
+  function stopFlow(keepFocus) {
     playing = false; playId = null;
     if (playRAF) { cancelAnimationFrame(playRAF); playRAF = 0; }
     clearTimeout(stopFlow.t);
@@ -1750,33 +2141,34 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     setPlayBtn(false); setCaption("");
     flowCtl = null;
     document.querySelectorAll(".fm-ctl").forEach(function (c) { c.remove(); });
+    if (!keepFocus) clearFocus("play");
   }
   var flowCtl = null;   // pause / step controls of the running playback
   function toggleFlow(id) { if (playing && playId === id) stopFlow(); else playFlow(id, playEntry); }
   function playFlow(id, entry) {
-    stopFlow();
+    stopFlow(true);
     if (selected !== id) selectNode(id, false);
     var tr = flowTrace(id);
     if (!tr.edges.length) { toast("이 노드에는 데이터 흐름이 없습니다"); return; }
     if (entry && !tr.ids.has(entry)) entry = null;
     playEntry = entry || null;
     document.querySelectorAll(".fm-entry").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-entry") || null) === playEntry); });
-    var waves = flowWaves(id, tr, playEntry).waves.map(function (w) {
-      return w.map(function (e) { var k = e.key + ":" + e.type; return elEdge[k] ? { e: e, k: k, el: elEdge[k], l: elEdge[k].__data__, side: tr.side[e.key], role: edgeRole(e) } : null; }).filter(Boolean);
+    var rawWaves = flowWaves(id, tr, playEntry).waves;
+    // only what this playback touches stays on the map, re-laid out in the same rows × columns
+    var inv = new Set([id]);
+    rawWaves.forEach(function (w) { w.forEach(function (e) { inv.add(e.source); inv.add(e.target); }); });
+    if (!focusSet || focusOwner !== "play" || inv.size !== focusSet.size || Array.from(inv).some(function (x) { return !focusSet.has(x); }))
+      setFocus(Array.from(inv), "play", model.byId[id].title + " 처리 경로" + (playEntry ? " · " + model.byId[playEntry].title + "에서" : ""));
+    var waves = rawWaves.map(function (w) {
+      var o = w.map(function (e) { var k = e.key + ":" + e.type; return elEdge[k] ? { e: e, k: k, el: elEdge[k], l: elEdge[k].__data__, side: tr.side[e.key], role: edgeRole(e) } : null; }).filter(Boolean);
+      o.meta = w.meta; return o;
     }).filter(function (w) { return w.length; });
     if (!waves.length) return;
-    // The view is left to the user while packets fly (no zooming in, no following). Only when none of the
-    // path is on screen does it zoom out once, at the start, so the whole path is visible.
-    (function () {
-      var box = $("km-svg").parentNode.getBoundingClientRect(), aw = availWidth(), pts = [];
-      waves.forEach(function (w) { w.forEach(function (x) { [x.e.source, x.e.target].forEach(function (v) { var n = model.byId[v]; if (n && isFinite(n.x) && isShown(n)) pts.push(n); }); }); });
-      var seen = pts.filter(function (n) { var a = transform.apply([n.x, n.y]); return a[0] > 0 && a[0] < aw && a[1] > 40 && a[1] < box.height; }).length;
-      if (pts.length && seen < pts.length / 2) flyTo(pts, 0.3, 600);
-    })();
+    // the focus layout already fits the involved nodes; the view is then left to the user while packets fly
     playing = true; playId = id; setPlayBtn(true);
     svg.node().classList.add("playing");
     var lay = packetLayer(), tmp = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    var WAVE_MS = 2000, GAP_MS = 700, LOOP_MS = 2400, START_MS = 650;   // slow enough to read each step's caption
+    var WAVE_MS = 1500, GAP_MS = 450, LOOP_MS = 2400, START_MS = 900;   // one call per step: long enough to read, short enough for 50 steps
     // one clock for the whole playback so it can be paused and moved to any step:
     // phase "wait" (camera settles) → "fly" (packets travel, prog 0→1) → "gap" → next step … → "done" → replay
     var st = { wi: 0, phase: "wait", t: 0, prog: 0, paused: false, last: 0, pk: [] };
@@ -1801,15 +2193,20 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
           box.scrollTo({ top: box.scrollTop + cr.top - br.top - box.clientHeight / 3, left: box.scrollLeft + cr.left - br.left - box.clientWidth / 3, behavior: "smooth" });
       }
       refreshLabels();
-      var ins = wave.filter(function (x) { return x.side === "in"; }).length;
       var list = wave.slice(0, 3).map(function (x) {
         return '<span class="' + x.side + '"><b class="role" title="' + ROLE_TXT[x.role] + '">' + ROLE_ICON[x.role] + " " + ROLE_TXT[x.role] + "</b>" + esc(model.byId[x.e.source].title) + ' → ' + esc(model.byId[x.e.target].title) +
           (x.e.label ? ' <i>' + esc(x.e.label) + '</i>' : '') + '</span>';
       }).join("");
-      setCaption('<b>' + (i + 1) + '/' + waves.length + '단계</b>' +
-        (wave.length > 1 ? ' \xB7 <em>' + wave.length + '개 동시</em>' : '') +
-        (ins ? ' \xB7 <span class="in">들어옴 ' + ins + '</span>' : '') +
-        (wave.length - ins ? ' \xB7 <span class="out">나감 ' + (wave.length - ins) + '</span>' : '') +
+      var mt = wave.meta || {}, where = "";
+      if (mt.phase === "in") {
+        where = ' \xB7 <span class="in">진입 경로 ' + mt.path + '/' + mt.paths + ': ' + esc(model.byId[mt.entry].title) + '에서</span>' +
+          (mt.paths > 1 ? ' <em title="같은 루틴을 부르는 서로 다른 호출자는 각자 따로 실행되는 경로입니다 (동시에 일어나는 한 번의 실행이 아님)">다른 경로와 별개</em>' : '') +
+          (mt.join && waves[i + 1] && waves[i + 1].meta !== mt ? ' \xB7 이후는 ' + esc(model.byId[mt.join].title) + '에서 앞 경로와 같음' : '');
+      } else if (mt.phase === "out") {
+        where = ' \xB7 <span class="out">' + esc(model.byId[id].title) + ' 이후 처리' + (mt.entries > 1 ? ' (어느 경로로 들어와도 같음)' : '') + '</span>';
+      }
+      setCaption('<b>' + (i + 1) + '/' + waves.length + '단계</b>' + where +
+        (wave.length > 1 ? ' \xB7 <em title="한 노드가 넘기는 인자·구조체 필드처럼 한 상태의 일부">데이터 ' + wave.length + '개 함께</em>' : '') +
         '<div class="fm-cap-list">' + list + (wave.length > 3 ? '<span>+' + (wave.length - 3) + '</span>' : '') + '</div>');
       // one dot (+ fading tail) per edge, all travelling together
       lay.innerHTML = "";
@@ -1928,7 +2325,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     }
     flowCtl = { toggle: function () { setPaused(!st.paused); }, step: function (d) { seek(st.wi + d); } };
     syncCtl();
-    setCaption('<b>재생 준비</b> \xB7 ' + waves.length + '단계 \xB7 순서가 있으면 차례대로, 독립적이면 함께');
+    setCaption('<b>재생 준비</b> \xB7 ' + waves.length + '단계 \xB7 호출은 한 스레드에서처럼 하나씩 차례대로, 서로 다른 호출자는 경로별로 따로');
     playRAF = requestAnimationFrame(tick);
   }
 
@@ -1943,6 +2340,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     var n = model.byId[id];
     if (!n) return;
     if (playing) stopFlow();
+    if (focusSet && !focusSet.has(id)) clearFocus();
     if (id !== selected) playEntry = null;
     if (scenario) closeScenario(true);
     regionFocus = null;
@@ -1965,6 +2363,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     if (fly) flyTo([n]);
   }
   function expand(id) {
+    if (focusSet) { focusSet = null; focusPrevT = null; focusOwner = null; $("km-focusbar").hidden = true; }
     var added = showNodes(neighborIds(id));
     update();
     selectNode(id, false);
@@ -2030,15 +2429,92 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     if (scenario) closeScenario(true);
     if (regionFocus === rid) { clearPinned(false); return; }
     var ids = model.nodes.filter(function (n) { return n.regions.indexOf(rid) >= 0; }).map(function (n) { return n.id; });
-    var added = showNodes(ids);
-    if (added) update();
+    var r = model.regions.filter(function (x) { return x.id === rid; })[0];
+    if (!ids.length) { toast((r ? r.name : rid) + ": 이 영역에 연결된 노드가 없습니다"); return; }
     regionFocus = rid; selected = null;
+    // only this region's nodes, in the same rows × columns; empty rows and columns close up
+    setFocus(ids, "region", "메모리 맵 · " + (r ? r.name : rid));
     var set = new Set(ids);
     pinned = { nodes: set, edges: edgesAmong(set), primary: null, primaries: set, regions: [rid], slotNodes: set };
     refreshHighlight();
-    var r = model.regions.filter(function (x) { return x.id === rid; })[0];
-    toast((r ? r.name : rid) + ": 노드 " + ids.length + "개" + (added ? " (" + added + "개 새로 표시)" : ""));
-    flyTo(ids.map(function (id) { return model.byId[id]; }));
+  }
+  // ── minimap ──
+  var mini = null;
+  function drawMinimap() {
+    var box = $("km-mini"), cv = $("km-mini-cv");
+    if (!box || !L) return;
+    var W = 206, s = W / L.W, H = Math.max(60, Math.min(220, L.H * s));
+    s = Math.min(s, H / L.H);
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + "px"; cv.style.height = H + "px";
+    var cx = cv.getContext("2d");
+    cx.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
+    cx.clearRect(0, 0, L.W, L.H);
+    L.rows.forEach(function (r) {
+      cx.fillStyle = r.ring === "user" ? "rgba(88,166,255,.10)" : r.ring === "boundary" ? "rgba(227,179,65,.14)" : "rgba(125,139,171,.08)";
+      cx.fillRect(STRIP + PAD, r.y, L.W - STRIP - PAD * 2, r.h);
+      cx.fillStyle = "rgba(201,209,217,.35)"; cx.fillRect(STRIP + PAD, r.y, HEADW - 4, r.h);
+    });
+    L.cellList.forEach(function (c) {
+      var col = colColor(columnById(c.col));
+      cx.globalAlpha = 0.28; cx.fillStyle = col; cx.fillRect(c.x, c.y, c.w, c.h);
+      (c.fams || []).forEach(function (f) {
+        cx.globalAlpha = f.idx % 2 ? 0.55 : 0.4; cx.fillRect(c.x + f.x, c.y + f.y, f.w, f.hh);
+      });
+      cx.globalAlpha = 1;
+    });
+    mini = { s: s, W: W, H: H };
+    updateMiniView();
+  }
+  function updateMiniView() {
+    if (!mini) return;
+    var vp = $("km-mini-vp"), host = $("km-svg").parentNode.getBoundingClientRect(), t = transform;
+    var x = -t.x / t.k, y = -t.y / t.k, w = host.width / t.k, h = host.height / t.k;
+    var x0 = Math.max(0, x * mini.s), y0 = Math.max(0, y * mini.s);
+    var x1 = Math.min(mini.W, (x + w) * mini.s), y1 = Math.min(mini.H, (y + h) * mini.s);
+    vp.style.left = (4 + x0) + "px"; vp.style.top = (4 + y0) + "px";
+    vp.style.width = Math.max(4, x1 - x0) + "px"; vp.style.height = Math.max(4, y1 - y0) + "px";
+  }
+  // which layer · column · topic is under a map point (for the minimap's caption)
+  function placeAt(gx, gy) {
+    var row = L.rows.filter(function (r) { return gy >= r.y && gy <= r.y + r.h; })[0];
+    if (!row) return "";
+    var cell = L.cellList.filter(function (c) { return c.layer === row.layer.id && gx >= c.x && gx <= c.x + c.w; })[0];
+    var out = "<b>" + esc(row.layer.label) + "</b>";
+    if (cell) {
+      out += " · " + esc(columnById(cell.col).label);
+      var f = (cell.fams || []).filter(function (f) { return gx - cell.x >= f.x && gx - cell.x <= f.x + f.w; })[0];
+      if (f) out += " · <b>" + esc(f.label) + "</b> " + f.count;
+      else out += " · " + cell.members.length;
+    }
+    return out;
+  }
+  function initMinimap() {
+    var body = document.querySelector("#km-mini .mm-body"), at = $("km-mini-at"), drag = false;
+    function toGraph(ev) {
+      var r = $("km-mini-cv").getBoundingClientRect();
+      return [(ev.clientX - r.left) / mini.s, (ev.clientY - r.top) / mini.s];
+    }
+    function moveTo(ev, smooth) {
+      if (!mini) return;
+      var p = toGraph(ev), host = $("km-svg").parentNode.getBoundingClientRect(), k = transform.k;
+      var t = d3.zoomIdentity.translate(host.width / 2 - k * p[0], host.height / 2 - k * p[1]).scale(k);
+      (smooth ? zhost.transition().duration(300) : zhost).call(zoom.transform, t);
+    }
+    body.addEventListener("pointerdown", function (ev) { drag = true; body.setPointerCapture(ev.pointerId); moveTo(ev, true); });
+    body.addEventListener("pointermove", function (ev) {
+      if (!mini) return;
+      var p = toGraph(ev); at.innerHTML = placeAt(p[0], p[1]) || "전체 지도";
+      if (drag) moveTo(ev, false);
+    });
+    body.addEventListener("pointerup", function () { drag = false; });
+    body.addEventListener("pointerleave", function () { if (!drag) at.textContent = "전체 지도"; });
+    $("km-mini-tog").onclick = function () {
+      var c = $("km-mini").classList.toggle("closed");
+      this.textContent = c ? "▴" : "▾";
+      try { localStorage.setItem("km-mini-closed", c ? "1" : ""); } catch (e) { /* private mode */ }
+    };
+    try { if (localStorage.getItem("km-mini-closed")) { $("km-mini").classList.add("closed"); $("km-mini-tog").textContent = "▴"; } } catch (e) { /* ignore */ }
   }
   function availWidth() { return $("km-svg").parentNode.getBoundingClientRect().width; }
   /** bring nodes into view, keeping text readable (zoom never drops below .75) */
@@ -2120,6 +2596,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   }
   function setView(v) {
     view = v;
+    if (focusSet) { clearPinned(false); focusSet = null; focusPrevT = null; focusOwner = null; $("km-focusbar").hidden = true; }
     document.querySelectorAll(".km-seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === v)); });
     visible = new Set();
     model.nodes.forEach(function (n) { if (v === "all" || n.core) visible.add(n.id); });
@@ -2156,6 +2633,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       interactionSection(n.id) +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
       dataInspector(n) +
+      cdeclSection(n) +
       "<dl>" + (n.definedIn ? "<dt>정의·위치</dt><dd>" + esc(n.definedIn) + "</dd>" : "") +
       (n.path && n.path.length ? "<dt>분류</dt><dd>" + esc(n.path.join(" › ")) + "</dd>" : "") +
       "<dt>메모리</dt><dd>" + (n.regions.length ? n.regions.map(function (r) {
@@ -2172,7 +2650,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       (n.source === "user" || n.userEdited ? '<button type="button" class="km-btn" data-act="delete">내 추가 삭제</button>' : "") +
       "</div>";
     var el = openInspector(h);
-    el.querySelectorAll(".ins-data [data-node]").forEach(function (td) { td.onclick = function () { selectNode(td.getAttribute("data-node"), true); }; });
+    el.querySelectorAll(".ins-data [data-node], .ins-cdecl [data-node]").forEach(function (td) { td.onclick = function () { selectNode(td.getAttribute("data-node"), true); }; });
+    el.querySelectorAll(".ins-cdecl [data-copy]").forEach(function (x) { x.onclick = function () { copyText(x.getAttribute("data-copy"), "복사됨"); }; });
     setCards((kidsOf[n.id] || []).length ? [n.id] : (n.parent && kidsOf[n.parent] ? [n.parent] : []), "pin");
     var act = function (name, fn) { var b = el.querySelector('[data-act="' + name + '"]'); if (b) b.onclick = fn; };
     act("expand", function () { expand(n.id); });
@@ -2479,11 +2958,11 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
           var ids = (slot.getAttribute("data-nodes") || "").split(" ").filter(Boolean);
           if (!ids.length) return;
           if (ids.length === 1) { selectNode(ids[0], true); return; }
-          showNodes(ids); update();
           var set = new Set(ids);
           regionFocus = null; selected = null;
+          setFocus(ids, "region", "메모리 맵 · " + slot.textContent);
           pinned = { nodes: set, edges: edgesAmong(set), primaries: set, regions: [rid], slotNodes: set };
-          refreshHighlight(); flyTo(ids.map(function (id) { return model.byId[id]; }));
+          refreshHighlight();
           return;
         }
         focusRegion(rid);
@@ -2530,7 +3009,13 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   }
   function setupSearch() {
     var q = $("km-q");
-    q.addEventListener("input", function () { results = M.search(model.nodes, q.value, 14); resIdx = results.length ? 0 : -1; renderResults(); });
+    q.addEventListener("input", function () {
+      results = M.search(model.nodes, q.value, 14);
+      // symbol names as WinDbg/headers spell them: _IRP, PIRP, nt!_EPROCESS → the struct's node first
+      var sid = symIndex[q.value.trim().toLowerCase()];
+      if (sid) results = [model.byId[sid]].concat(results.filter(function (n) { return n.id !== sid; })).slice(0, 14);
+      resIdx = results.length ? 0 : -1; renderResults();
+    });
     q.addEventListener("focus", function () { if (q.value.trim()) renderResults(); });
     q.addEventListener("blur", function () { setTimeout(function () { $("km-results").hidden = true; }, 120); });
     q.addEventListener("keydown", function (ev) {
@@ -2564,7 +3049,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     scenario = s; stepIdx = 0;
     var all = [];
     s.steps.forEach(function (st) { all = all.concat(st.nodes); });
-    if (showNodes(all)) update();
+    setFocus(all, "scenario", "시나리오 · " + s.title);
     $("km-caption").hidden = false;
     showStep();
   }
@@ -2592,7 +3077,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     $("km-cap-bar").style.width = ((stepIdx + 1) / s.steps.length * 100) + "%";
     $("km-cap-prev").disabled = stepIdx === 0;
     $("km-cap-next").textContent = stepIdx === s.steps.length - 1 ? "처음으로 ↺" : "다음 ▶";
-    setTimeout(function () { flyTo(st.nodes.map(function (id) { return model.byId[id]; })); }, 60);
+    // the focus layout already shows the whole scenario; move the camera only when it is too small to read
+    if (!focusSet || transform.k < 0.6) setTimeout(function () { flyTo(st.nodes.map(function (id) { return model.byId[id]; })); }, 60);
   }
   // official page a step/edge was read from: wdm/nf-wdm-x.md → Learn DDI page, kernel/x.md → conceptual page
   function learnUrl(src) {
@@ -2605,6 +3091,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   }
   function closeScenario(silent) {
     scenario = null;
+    clearFocus("scenario");
     $("km-caption").hidden = true;
     $("km-scenario").value = "";
     if (!silent) { pinned = null; refreshHighlight(); }
@@ -2713,6 +3200,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       closeScenario(true); clearPinned(true);
       setView("core"); renderLegend(); renderLegendCounts(); fitAll();
     };
+    initMinimap();
     $("km-scenario").onchange = function () { if (this.value) startScenario(this.value); else closeScenario(); };
     $("km-cap-prev").onclick = function () { if (stepIdx > 0) { stepIdx--; showStep(); } };
     $("km-cap-next").onclick = function () { stepIdx = stepIdx < scenario.steps.length - 1 ? stepIdx + 1 : 0; showStep(); };
@@ -2723,6 +3211,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     $("km-zfit").onclick = fitWhole;
     setupDivider();
     $("km-help-btn").onclick = function () { $("km-help").hidden = false; };
+    $("km-focus-x").onclick = function () { clearPinned(false); clearFocus(); };
     $("km-help-close").onclick = function () { $("km-help").hidden = true; };
     $("km-help").onclick = function (ev) { if (ev.target === this) this.hidden = true; };
     document.addEventListener("keydown", function (ev) {

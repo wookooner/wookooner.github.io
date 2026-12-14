@@ -6,7 +6,7 @@ summary: "ZwEnumerateValueKey 루틴은 열려 있는 키의 값 항목에 대�
 defined_in: "wdm.h · NtosKrnl.exe"
 decl: wdm
 module: "[[Configuration Manager]]"
-related: ["[[ZwClose]]", "[[ZwCreateKey]]", "[[ZwOpenKey]]", "[[ZwQueryValueKey]]"]
+related: ["[[KEY_VALUE_BASIC_INFORMATION]]", "[[KEY_VALUE_FULL_INFORMATION]]", "[[KEY_VALUE_PARTIAL_INFORMATION]]", "[[ZwClose]]", "[[ZwCreateKey]]", "[[ZwOpenKey]]", "[[ZwQueryValueKey]]"]
 autolink: false
 status: draft
 source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-zwenumeratevaluekey"

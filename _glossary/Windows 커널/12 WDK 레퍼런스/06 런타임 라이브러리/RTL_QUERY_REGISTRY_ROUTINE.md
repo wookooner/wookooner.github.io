@@ -6,7 +6,7 @@ summary: "QueryRoutine 루틴은 앞선 RtlQueryRegistryValues 루틴 호출에�
 defined_in: "각 드라이버가 구현 (프로토타입: wdm.h)"
 decl: driver_impl
 module: "[[Run-Time Library]]"
-related: ["[[RtlQueryRegistryValues]]"]
+related: ["[[KEY_VALUE_BASIC_INFORMATION]]", "[[RtlQueryRegistryValues]]"]
 autolink: false
 status: draft
 source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nc-wdm-rtl_query_registry_routine"
@@ -26,8 +26,8 @@ source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nc-wdm-rtl
 | 이름 | 방향 | 원문 설명 | 관련 |
 |---|---|---|---|
 | `ValueName` | in | Specifies the registry key that is associated with the requested registry value. |  |
-| `ValueType` | in | Specifies the type of registry value that is stored with the specified registry key. |  |
-| `ValueData` | in | A pointer to the data value that is associated with the specified registry key. |  |
+| `ValueType` | in | Specifies the type of registry value that is stored with the specified registry key. | [[KEY_VALUE_BASIC_INFORMATION]] |
+| `ValueData` | in | A pointer to the data value that is associated with the specified registry key. | [[KEY_VALUE_BASIC_INFORMATION]] |
 | `ValueLength` | in | Specifies the length, in bytes, of the value that *ValueData* points to. |  |
 | `Context` | in, optional | Specifies the *Context* parameter value that the driver specified in the preceding call to RtlQueryRegistryValues. | [[RtlQueryRegistryValues]] |
 | `EntryContext` | in, optional | Specifies an EntryContext value in a *QueryTable* array element that the driver specified in the preceding call to RtlQueryRegistryValues. | [[RtlQueryRegistryValues]] |

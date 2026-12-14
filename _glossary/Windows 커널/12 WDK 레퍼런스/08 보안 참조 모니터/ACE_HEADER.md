@@ -2,6 +2,7 @@
 title: "ACE_HEADER"
 ko: "ACE 헤더 구조체"
 kind: struct
+aliases: ["PACE_HEADER"]
 summary: "ACE_HEADER 구조체는 액세스 제어 항목(ACE)의 유형과 크기를 설명한다."
 defined_in: "ntifs.h"
 decl: ntifs

@@ -329,3 +329,42 @@ class KernelMapTest < Minitest::Test
     assert_equal 2, data["terms"].size
   end
 end
+
+class CdeclTest < Minitest::Test
+  CDECL = {
+    "version" => "WDK 1",
+    "structs" => { "_IRP" => { "tag" => "_IRP", "header" => "wdm.h", "decl" => "typedef struct _IRP {\n    PMDL MdlAddress;\n} IRP, *PIRP;" } },
+    "opaque" => { "_EPROCESS" => { "tag" => "_EPROCESS", "pointer" => "PEPROCESS", "header" => "wdm.h" } },
+    "private" => { "_TOKEN" => { "tag" => "_TOKEN" } },
+  }.freeze
+
+  def term(title, kind, aliases = [])
+    { "title" => title, "kind" => kind, "aliases" => [title] + aliases }
+  end
+
+  def test_struct_gets_the_header_declaration_and_its_symbol_through_an_alias
+    t = term("IRP", "struct", ["_IRP"])
+    Glossary.attach_cdecl([t], CDECL)
+    assert_includes t["cdecl"], "PMDL MdlAddress;"
+    assert_includes t["cdecl"], "dt nt!_IRP"
+    assert_includes t["cdecl"], "wdm.h"
+  end
+
+  def test_opaque_and_private_structs_get_no_layout
+    e = term("_EPROCESS", "struct")
+    k = term("_TOKEN", "struct")
+    Glossary.attach_cdecl([e, k], CDECL)
+    assert_includes e["cdecl"], "typedef struct _EPROCESS *PEPROCESS;"
+    assert_includes e["cdecl"], "불투명"
+    assert_includes k["cdecl"], "dt nt!_TOKEN"
+    refute_includes k["cdecl"], "<pre>"
+  end
+
+  def test_only_structs_and_known_names
+    f = term("_IRP", "function")
+    u = term("FOO", "struct")
+    Glossary.attach_cdecl([f, u], CDECL)
+    assert_nil f["cdecl"]
+    assert_nil u["cdecl"]
+  end
+end

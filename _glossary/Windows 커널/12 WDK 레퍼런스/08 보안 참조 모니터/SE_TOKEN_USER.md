@@ -2,6 +2,7 @@
 title: "SE_TOKEN_USER"
 ko: "최대 크기 토큰 사용자 SID"
 kind: struct
+aliases: ["PSE_TOKEN_USER"]
 summary: "SE_TOKEN_USER 구조체는 TokenUser 정보 클래스로 SeQueryInformationToken, GetTokenInformation 또는 ZwQueryInformationToken이 반환할 수 있는 유효한 최대 크기의 사용자 SID를 담는다. 이 구조체는 스택 할당에 적합하다."
 defined_in: "ntifs.h"
 decl: ntifs

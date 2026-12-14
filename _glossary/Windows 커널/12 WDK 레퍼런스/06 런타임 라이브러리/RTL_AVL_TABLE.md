@@ -2,6 +2,7 @@
 title: "RTL_AVL_TABLE"
 ko: "AVL 테이블 구조체"
 kind: struct
+aliases: ["PRTL_AVL_TABLE"]
 summary: "RTL_AVL_TABLE 구조체는 AVL(Adelson-Velsky/Landis) 트리에 대한 파일 시스템 전용 데이터를 담는다."
 defined_in: "ntddk.h"
 decl: ntddk

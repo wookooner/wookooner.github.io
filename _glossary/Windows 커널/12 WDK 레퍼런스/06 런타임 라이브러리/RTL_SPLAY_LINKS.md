@@ -2,6 +2,7 @@
 title: "RTL_SPLAY_LINKS"
 ko: "splay 링크 구조체"
 kind: struct
+aliases: ["PRTL_SPLAY_LINKS"]
 summary: "RTL_SPLAY_LINKS 구조체는 불투명 구조체이며 시스템이 splay 링크 트리 노드를 나타내는 데 사용한다."
 defined_in: "ntddk.h"
 decl: ntddk

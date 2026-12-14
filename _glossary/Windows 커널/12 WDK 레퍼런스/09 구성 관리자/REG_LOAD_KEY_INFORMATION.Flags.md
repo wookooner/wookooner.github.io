@@ -1,0 +1,21 @@
+---
+title: "REG_LOAD_KEY_INFORMATION.Flags"
+ko: "시스템 예약"
+kind: field
+summary: "시스템 사용을 위해 예약되어 있다."
+defined_in: "REG_LOAD_KEY_INFORMATION의 필드 (wdm.h)"
+related: ["[[REG_LOAD_KEY_INFORMATION]]"]
+autolink: false
+status: draft
+source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_reg_load_key_information"
+---
+
+## 공식 설명
+
+> Reserved for system use.
+
+- 소속: [[REG_LOAD_KEY_INFORMATION]] (`wdm.h`)
+
+## 출처
+
+- Microsoft Learn: [REG_LOAD_KEY_INFORMATION](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_reg_load_key_information)

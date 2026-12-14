@@ -259,3 +259,11 @@ test("additions carry decl, and noteMarkdown writes it", () => {
   assert.equal(n.decl, "private");
   assert.match(M.noteMarkdown(n, [], m.byId), /^decl: private$/m);
 });
+
+test("core may be grouped by area: every group's names count, unknown names are reported", () => {
+  const m = sample({ core: { "I/O 관리자": ["MDL"], "구성 관리자": ["REG_SZ", "없는노드"] } });
+  const core = m.nodes.filter((n) => n.core).map((n) => n.title);
+  assert.ok(core.includes("MDL"));
+  assert.ok(core.includes("REG_SZ"));
+  assert.ok(m.warnings.some((w) => w.includes("없는노드")));
+});
