@@ -239,6 +239,18 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .ins-dl { display: grid; grid-template-columns: 72px 1fr; gap: 4px 8px; font-size: 12px; margin: 4px 0 2px; }
 .ins-dl dt { color: var(--muted); } .ins-dl dd { margin: 0; word-break: break-word; }
 .ins-dl code, .ins-check code { background: #0b1222; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; color: #ffd27a; }
+.ins-hint { margin-left: auto; font: 400 10px var(--mono); color: var(--dim); }
+.km-flowmini { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin: 6px 0 2px; }
+.km-flowmini svg { display: block; margin: 0 auto; }
+.fm-node { cursor: pointer; }
+.fm-node rect { fill: var(--panel); stroke: var(--border2); }
+.fm-node text { fill: var(--hl); font: 600 11px var(--mono); pointer-events: none; }
+.fm-node:hover rect { stroke: var(--accent); }
+.fm-node.sel rect { stroke: #fff; stroke-width: 2.2; }
+.fm-node.start rect { stroke: #3fb950; }
+.fm-node.end rect { stroke: #f85149; }
+.fm-edge { fill: none; stroke: #6b7fa8; stroke-width: 1.4; marker-end: url(#fm-arrow); }
+.fm-el { fill: #ffe9a8; font: 9px var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--panel2); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .ins-na { margin: 2px 0 4px; font-size: 11.5px; color: var(--dim); }
 .ins-na .hint { color: var(--muted); }
 .ins-check { margin: 4px 0 2px; padding-left: 16px; font-size: 12px; color: var(--text); }
@@ -414,6 +426,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
       <li><b>검색</b> <kbd>/</kbd>: 이름·별칭·한글·설명으로 찾고 <kbd>Enter</kbd> → 해당 노드로 이동·강조되고 상세가 열린다.</li>
       <li><b>호버</b>: 직접 연결된 행·버블·화살표·관계 라벨만 강조, 오른쪽 메모리 영역이 빛난다. 상세 흐름선은 호버·선택·시나리오 때만 그린다(평소엔 단계→단계 대표 파이프만).</li>
       <li><b>클릭</b>: 강조 고정 + 오른쪽 <b>상세 인스펙터</b> 탭 자동 전환. 빈 곳 클릭 또는 <kbd>Esc</kbd>로 해제.</li>
+      <li><b>처리 경로 · 상호작용</b>: 노드·드라이버를 클릭하면 인스펙터에 <b>그 선택과 흐름으로 이어진 것만</b> 따로 모은 미니 다이어그램이 열린다(시작→끝, 초록=시작·빨강=끝). 메인 표는 어지럽히지 않고 여기서만 연결을 보여준다. 미니 노드 클릭 = 그 노드로 이동.</li>
       <li><b>단계(레인) 제목 클릭</b>: 그 서브시스템의 아키텍처 설명·구성 모듈·출처별 분포·연관 취약점 통계를 상세 인스펙터에 연다.</li>
       <li><b>.sys 드라이버 클릭</b>: 드라이버 인스펙터 5단(식별·레지스트리 / 공격 표면·IOCTL / 함수·구조체 / 풀·메모리 / CVE·점검)을 연다. 근거 없는 값은 지어내지 않고 <i>미기재</i> + 확인 힌트로 둔다.</li>
       <li><b>레인 높이 조절</b>: 레인 아래 경계를 마우스로 끌어 세로 높이를 넓힌다(아래 몰린 드라이버·메모리 레인에 유용). <b>더블클릭</b>으로 자동 높이 복귀, <i>초기화</i>로 전부 복귀.</li>
@@ -948,6 +961,78 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     model.edges.forEach(function (e) { if (set.has(e.source) && set.has(e.target)) out.add(e.key + ":" + e.type); });
     return out;
   }
+  // full directed flow chain through a node (upstream to the start + downstream to the end)
+  function flowTrace(id) {
+    var ids = new Set([id]), eseen = {}, edges = [];
+    function walk(dir) {
+      var seen = new Set([id]), stack = [id];
+      while (stack.length) {
+        var x = stack.pop();
+        adj[x].forEach(function (a) {
+          if (a.e.type !== "flow" || a.dir !== dir) return;
+          ids.add(a.other);
+          if (!eseen[a.e.key]) { eseen[a.e.key] = 1; edges.push(a.e); }
+          if (!seen.has(a.other)) { seen.add(a.other); stack.push(a.other); }
+        });
+      }
+    }
+    walk("out"); walk("in");
+    return { ids: ids, edges: edges };
+  }
+  // isolated sub-diagram (its own SVG) of ONLY what the selected node interacts with, laid start -> end
+  function interactionSection(id) {
+    var tr = flowTrace(id);
+    if (!tr.edges.length) return "";
+    var ids = Array.from(tr.ids);
+    var indeg = {}, outE = {};
+    ids.forEach(function (x) { indeg[x] = 0; outE[x] = []; });
+    tr.edges.forEach(function (e) { indeg[e.target]++; outE[e.source].push(e); });
+    var level = {}, deg2 = {}, q = [];
+    ids.forEach(function (x) { deg2[x] = indeg[x]; if (!indeg[x]) { level[x] = 0; q.push(x); } });
+    var guard = 0;
+    while (q.length && guard++ < 4000) {
+      var x = q.shift();
+      outE[x].forEach(function (e) {
+        level[e.target] = Math.max(level[e.target] || 0, (level[x] || 0) + 1);
+        if (--deg2[e.target] <= 0) q.push(e.target);
+      });
+    }
+    ids.forEach(function (x) { if (level[x] == null) level[x] = 0; });
+    var maxL = 0; ids.forEach(function (x) { maxL = Math.max(maxL, level[x]); });
+    var byLevel = []; for (var i = 0; i <= maxL; i++) byLevel[i] = [];
+    ids.sort(function (a, b) { return model.byId[a].title.localeCompare(model.byId[b].title); });
+    ids.forEach(function (x) { byLevel[level[x]].push(x); });
+    var NW = 134, NH = 28, HG = 16, VG = 48, PD = 12, rowMax = 1;
+    byLevel.forEach(function (g) { rowMax = Math.max(rowMax, g.length); });
+    var W = PD * 2 + rowMax * (NW + HG) - HG, H = PD * 2 + (maxL + 1) * (NH + VG) - VG;
+    var pos = {};
+    byLevel.forEach(function (g, L) {
+      var rowW = g.length * (NW + HG) - HG, sx = (W - rowW) / 2;
+      g.forEach(function (x, i) { pos[x] = { x: sx + i * (NW + HG), y: PD + L * (NH + VG) }; });
+    });
+    var showLabels = ids.length <= 16;
+    var paths = tr.edges.map(function (e) {
+      var sp = pos[e.source], tp = pos[e.target];
+      var x1 = sp.x + NW / 2, y1 = sp.y + NH, x2 = tp.x + NW / 2, y2 = tp.y, my = (y1 + y2) / 2;
+      var d = "M" + x1 + "," + y1 + "C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2;
+      var ttl = esc(model.byId[e.source].title + " \u2192 " + model.byId[e.target].title + (e.label ? " (" + e.label + ")" : ""));
+      var lbl = showLabels && e.label ? '<text class="fm-el" x="' + ((x1 + x2) / 2) + '" y="' + (my - 1) + '">' + esc(e.label) + "</text>" : "";
+      return '<path class="fm-edge" d="' + d + '"><title>' + ttl + "</title></path>" + lbl;
+    }).join("");
+    var nodes = ids.map(function (x) {
+      var n = model.byId[x], pp = pos[x];
+      var label = n.title.length > 17 ? n.title.slice(0, 16) + "\u2026" : n.title;
+      var cls = "fm-node" + (x === id ? " sel" : "") + (!indeg[x] ? " start" : "") + (!outE[x].length ? " end" : "");
+      return '<g class="' + cls + '" data-node="' + esc(x) + '" transform="translate(' + pp.x + "," + pp.y + ')">' +
+        '<rect width="' + NW + '" height="' + NH + '" rx="6"></rect>' +
+        '<circle cx="12" cy="' + (NH / 2) + '" r="4" fill="' + DT[n.dtype].color + '"></circle>' +
+        '<text x="23" y="' + (NH / 2 + 4) + '">' + esc(label) + "</text><title>" + esc(n.title) + "</title></g>";
+    }).join("");
+    return '<section class="ins-sec"><h3><b>\u21c4</b> \uCC98\uB9AC \uACBD\uB85C \xB7 \uC0C1\uD638\uC791\uC6A9<span class="ins-hint">\uC2DC\uC791(\u25CB\uCD08\uB85D) \u2192 \uB05D(\u25CB\uBE68\uAC15) \xB7 ' + ids.length + '\uAC1C \xB7 \uD074\uB9AD=\uC774\uB3D9</span></h3>' +
+      '<div class="km-flowmini"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="\uC120\uD0DD \uB178\uB4DC\uC758 \uCC98\uB9AC \uACBD\uB85C">' +
+      '<defs><marker id="fm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6b7fa8"></path></marker></defs>' +
+      paths + nodes + "</svg></div></section>";
+  }
   function onHover(n) {
     hoverState = n ? neighborhood(n.id) : null;
     nodeSel.select("circle").attr("r", function (d) { return (d.anchor ? 7 : 5.5) * (n && d.id === n.id ? 1.45 : 1); });
@@ -1017,7 +1102,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     regionFocus = null;
     if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(); }
     selected = id;
-    pinned = neighborhood(id);
+    pinned = neighborhood(id); pinned.edges = new Set();  // 연결선은 메인 표가 아니라 인스펙터 처리 경로 섹션에만
     refreshHighlight();
     (isDriver(n) ? showDriverInspector : showDetail)(n);
     if (fly) flyTo([n]);
@@ -1153,6 +1238,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
         esc(srcOf(n).label) + "</span>" : "") +
       (n.source === "glossary" ? (n.status === "checked" ? '<span class="badge ok">확인됨</span>' : '<span class="badge">초안</span>') : "") +
       (src ? '<span class="badge">' + src + "</span>" : "") + "</div>" +
+      interactionSection(n.id) +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
       "<dl>" + (n.definedIn ? "<dt>정의·위치</dt><dd>" + esc(n.definedIn) + "</dd>" : "") +
       (n.path && n.path.length ? "<dt>분류</dt><dd>" + esc(n.path.join(" › ")) + "</dd>" : "") +
@@ -1307,6 +1393,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
       (layer ? '<span class="badge">▤ ' + esc(layer.label) + "</span>" : "") +
       '<span class="badge">구성원 ' + mem.length + "개</span>" + (n.url ? '<a class="badge" href="' + esc(n.url) + '" target="_blank" rel="noopener">노트 ↗</a>' : "") + "</div>" +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
+      interactionSection(n.id) +
       insSec("1", "기본 프로필 · 로드 설정", sec1) +
       insSec("2", "외부 공격 표면 (진입점)", sec2) +
       insSec("3", "내부 함수 · 비공개 구조체", sec3) +
