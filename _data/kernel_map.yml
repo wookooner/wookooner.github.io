@@ -111,9 +111,47 @@ rules:
   # 이 kind의 노트는 기본 타입 묶음으로 (폴더 규칙보다 먼저)
   type_kinds: [type]
 
-# ── 선언 출처 (그래프의 상자) ───────────────────────────────────────────────────
-# 함수·구조체·타입·상수·변수는 "어디에 선언돼 있나"로 상자에 모인다. 상자 = 출처 × 소속 구성요소.
-# 모듈·드라이버·커널 구성요소는 상자 없이 버블로 남는다. 필드는 부모 구조체 아래에 들여 쓴다.
+# ── 단계(행) × 선언 출처(열) 표 ─────────────────────────────────────────────────
+# 그래프는 표로 그린다. 행 = 시스템 구조·처리 단계(위 → 아래: 유저 → syscall → 커널 서비스 → 드라이버 …),
+# 열 = 선언된 곳(공개 정도). 행에는 clusters(위 anchors의 모듈·구성요소·그룹)를 모은다.
+# clusters에 없는 노드는 소속 모듈을 따라 올라가 찾고, 그래도 없으면 default 행으로.
+layers:
+  - { id: user_app, label: "유저 모드 · 앱 / Win32 API", sub: "kernel32 · advapi32 · ws2_32 → ntdll 호출", ring: user, default: true,
+      clusters: [kernelbase.dll, advapi32.dll, ws2_32.dll, mswsock.dll, "grp:userproc", "grp:tools"] }
+  - { id: user_ntdll, label: "ntdll · 시스템 콜 스텁", sub: "Nt* 스텁: syscall 번호 → syscall 명령", ring: user, clusters: [ntdll.dll] }
+  - { id: boundary, label: "syscall 경계", sub: "SYSCALL ↓ / SYSRET ↑ · PreviousMode 기록", ring: boundary, default: true,
+      clusters: ["커널 모드 / 사용자 모드", System call, KiSystemCall64, SSDT, KUSER_SHARED_DATA] }
+  - { id: objsec, label: "객체 · 핸들 · 보안 검사", sub: "핸들 → 객체, 접근 검사, 토큰", ring: kernel, clusters: [Object Manager, Security Reference Monitor],
+      desc: "모든 커널 객체(파일·프로세스·이벤트…)는 Object Manager가 네임스페이스로 관리하고, 핸들 테이블로 참조한다. 핸들 → 객체 변환 시 SRM이 토큰 기반 접근 검사를 한다. 공격 표면: 핸들 혼동·권한 상승, 객체 타입 혼동." }
+  - { id: io, label: "I/O 관리자 · IRP 디스패치", sub: "IRP 만들기 → IoCallDriver → 드라이버", ring: kernel, clusters: [I/O Manager],
+      desc: "유저 요청은 IRP로 포장돼 드라이버 스택을 따라 내려간다. I/O 관리자가 IRP를 만들고 IoCallDriver로 각 드라이버의 MajorFunction 디스패치 루틴을 호출한다. 공격 표면: IOCTL 핸들러, 버퍼 전달 방식(METHOD_*), IRP 수명·취소 경합." }
+  - { id: drv_net, label: "드라이버 · 네트워크 스택", sub: "afd → tcpip/netio → ndis", ring: kernel, clusters: [afd.sys, netio.sys, tcpip.sys, ndis.sys, "grp:network"],
+      desc: "소켓 I/O는 afd.sys(AFD)에서 시작해 netio/tcpip를 거쳐 ndis 미니포트로 내려간다. afd.sys는 유저가 직접 IOCTL로 때리는 넓은 공격 표면이라 LPE 취약점이 자주 나온다." }
+  - { id: drv_fs, label: "드라이버 · 파일시스템 · 필터 · 스토리지", ring: kernel, clusters: [fltmgr.sys, "grp:storage"] }
+  - { id: drv_fw, label: "드라이버 · 프레임워크 · 장치", sub: "KMDF · PnP · 샘플", ring: kernel, clusters: [Wdf01000.sys, "grp:echo", "grp:device"] }
+  - { id: mem, label: "메모리 관리자", sub: "풀 · MDL · 페이지 테이블", ring: kernel, clusters: [Memory Manager],
+      desc: "커널 힙은 NonPagedPoolNx(코드 실행 불가)와 PagedPool로 나뉜다. MDL은 물리 페이지를 잠그고 매핑한다. 풀 그루밍·오버플로가 익스플로잇 1차 타깃." }
+  - { id: config, label: "구성 관리자 (레지스트리)", sub: "키 → KCB → 하이브 셀", ring: kernel, clusters: [Configuration Manager],
+      desc: "레지스트리는 Configuration Manager가 하이브 파일을 셀(cell) 단위로 매핑해 다룬다. 키는 KCB로 캐시된다. Win10 1803+는 하이브 뷰를 Registry 프로세스의 유저 VA에 매핑한다." }
+  - { id: proc, label: "프로세스 · 스레드", ring: kernel, clusters: [Process Manager] }
+  - { id: kcore, label: "커널 코어 · IRQL · DPC · 동기화", sub: "ntoskrnl 공통", ring: kernel, clusters: [ntoskrnl.exe] }
+  - { id: hal, label: "HAL · 하드웨어", ring: kernel, clusters: [HAL] }
+  - { id: graphics, label: "그래픽 · win32k", ring: kernel, clusters: [win32k.sys, "grp:graphics"] }
+  - { id: defense, label: "보호 기법 · 취약점", ring: kernel, clusters: ["grp:mitigation", "grp:bugs"] }
+  - { id: types, label: "공통 기본 타입", ring: kernel, clusters: ["grp:types"] }
+  - { id: kother, label: "기타 (소속 미지정)", ring: kernel, default: true, clusters: [] }
+
+# 열: 왼쪽부터. tiers는 declarations.tiers의 id. 어디에도 안 맞는 티어는 마지막 열.
+columns:
+  - { id: private, label: "비공개 · 내부", tiers: ["private"] }
+  - { id: native, label: "Native API · 부분 공개", tiers: [native] }
+  - { id: wdk, label: "WDK 공개 (커널 헤더)", tiers: [wdk] }
+  - { id: sdk, label: "SDK 공개 (Win32)", tiers: [sdk] }
+  - { id: other, label: "레지스트리 · CPU · 샘플 · 개념", tiers: [registry, cpu, sample, concept, unknown] }
+
+# ── 선언 출처 (표의 열) ───────────────────────────────────────────────────
+# 함수·구조체·타입·상수·변수는 "어디에 선언돼 있나"(출처)로 표의 열에 들어가고, 칸 안에서 출처별로 묶인다.
+# 모듈·드라이버·커널 구성요소는 행 머리에 버블로 남는다. 필드는 부모 구조체 아래에 들여 쓴다.
 # 정하는 순서: 노트 frontmatter `decl:` → 아래 nodes의 decl → rules(위에서부터) → defined_in 속 "xxx.h"
 #   → 레지스트리·개념 → "출처 미기재". 노트의 defined_in에 헤더 이름을 적어 주면 자동으로 맞는 상자에 들어간다.
 declarations:

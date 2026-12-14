@@ -437,6 +437,57 @@
       n.box = key;
     });
 
+    // 10b. table: layers (system structure / stage rows) × columns (declaration tiers)
+    var layers = (overlay.layers || []).map(function (l) {
+      return { id: String(l.id), label: l.label || l.id, sub: l.sub || "", desc: l.desc || "", ring: RINGS.indexOf(l.ring) >= 0 ? l.ring : "kernel",
+        isDefault: !!l["default"], clusters: [] };
+    });
+    if (!layers.length) {
+      layers = [{ id: "user", label: "유저 모드", sub: "", ring: "user", isDefault: true, clusters: [] },
+        { id: "boundary", label: "syscall 경계", sub: "", ring: "boundary", isDefault: true, clusters: [] },
+        { id: "kernel", label: "커널 모드", sub: "", ring: "kernel", isDefault: true, clusters: [] }];
+    }
+    var clusterLayer = {};
+    (overlay.layers || []).forEach(function (l, i) {
+      list(l.clusters).forEach(function (ref) {
+        var c = resolveCluster(ref);
+        if (!c) { warnings.push("layers." + l.id + ": '" + ref + "' 없음"); return; }
+        if (!clusterLayer[c]) { clusterLayer[c] = layers[i].id; layers[i].clusters.push(c); }
+      });
+    });
+    var defaultLayer = {};
+    layers.forEach(function (l) { if (l.isDefault && !defaultLayer[l.ring]) defaultLayer[l.ring] = l.id; });
+    RINGS.forEach(function (r) { if (!defaultLayer[r]) defaultLayer[r] = (layers.filter(function (l) { return l.ring === r; })[0] || layers[layers.length - 1]).id; });
+    function layerFrom(start, ring) {
+      var seen = {}, id = start;
+      for (var k = 0; id && k < 6 && !seen[id]; k++) {
+        if (clusterLayer[id]) return clusterLayer[id];
+        seen[id] = true;
+        id = byId[id] ? byId[id].cluster : null;
+      }
+      return defaultLayer[ring] || defaultLayer.kernel;
+    }
+    nodes.forEach(function (n) {
+      if (n.box) {
+        var b = boxes[n.box];
+        n.layer = layerFrom(b.cluster, b.ring);
+      } else {
+        n.layer = clusterLayer[n.id] || layerFrom(n.cluster, n.ring);
+      }
+    });
+    var columns = (decl.columns || overlay.columns || [
+      { id: "private", label: "비공개 · 내부", tiers: ["private"] },
+      { id: "native", label: "Native API · 부분 공개", tiers: ["native"] },
+      { id: "wdk", label: "WDK 공개", tiers: ["wdk"] },
+      { id: "sdk", label: "SDK 공개", tiers: ["sdk"] },
+      { id: "other", label: "기타", tiers: [] },
+    ]).map(function (c) { return { id: String(c.id), label: c.label || c.id, tiers: list(c.tiers) }; });
+    var tierCol = {};
+    columns.forEach(function (c) { c.tiers.forEach(function (t) { if (!tierCol[t]) tierCol[t] = c.id; }); });
+    nodes.forEach(function (n) {
+      n.col = n.decl ? (tierCol[sources[n.decl].tier] || columns[columns.length - 1].id) : null;
+    });
+
     // 11. scenarios
     var scenarios = (overlay.scenarios || []).map(function (s) {
       return {
@@ -466,7 +517,7 @@
     return {
       nodes: nodes, byId: byId, edges: edges, regions: regions, groups: groups, anchors: anchors,
       scenarios: scenarios, warnings: warnings, lookup: lookup, glossaryUrl: data.glossary_url || "",
-      boxes: boxes, sources: sources, tiers: tiers,
+      boxes: boxes, sources: sources, tiers: tiers, layers: layers, columns: columns,
     };
   }
 

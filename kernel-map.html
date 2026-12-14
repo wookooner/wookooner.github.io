@@ -62,57 +62,57 @@ code, .mono { font-family: var(--mono); }
 /* layout */
 .km-main { position: absolute; top: 48px; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 70% 30%; }
 .km-graph { position: relative; overflow: hidden; border-right: 1px solid var(--border); }
-#km-svg { width: 100%; height: 100%; display: block; cursor: grab; background:
-  radial-gradient(circle at 1px 1px, rgba(125,139,171,.10) 1px, transparent 0) 0 0 / 22px 22px, var(--bg); }
-#km-svg:active { cursor: grabbing; }
+#km-svg { width: 100%; height: 100%; display: block; background:
+  radial-gradient(circle at 1px 1px, rgba(125,139,171,.08) 1px, transparent 0) 0 0 / 26px 26px, var(--bg); }
 
-/* zones */
-.zone-rect { stroke-width: 1.5; }
-.zone-user { fill: rgba(88,166,255,.045); stroke: rgba(88,166,255,.30); }
-.zone-kernel { fill: rgba(255,123,114,.035); stroke: rgba(255,123,114,.26); }
-.zone-title { font: 700 26px var(--mono); letter-spacing: .12em; }
-.zone-sub { font: 13px var(--mono); fill: var(--muted); }
-.boundary-line { stroke: var(--boundary); stroke-width: 2; stroke-dasharray: 10 8; opacity: .65; }
-.boundary-band { fill: rgba(227,179,65,.05); }
-.boundary-text { font: 13px var(--mono); fill: var(--boundary); opacity: .85; }
-.group-label { font-family: var(--sans); font-weight: 600; font-size: var(--gfs, 15px); fill: var(--muted); opacity: .55; text-anchor: middle; pointer-events: none; letter-spacing: .04em; }
+/* sticky column headers over the table */
+.km-colhead { position: absolute; top: 0; left: 0; right: 0; height: 30px; overflow: hidden; pointer-events: none;
+  background: linear-gradient(var(--bg2), rgba(11,16,32,.75)); border-bottom: 1px solid var(--border); z-index: 4; }
+.km-colhead .ch { position: absolute; top: 0; height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  font: 600 11px var(--mono); color: var(--tc, var(--muted)); white-space: nowrap; overflow: hidden; border-left: 1px solid var(--border); }
+.km-colhead .ch.lay { color: var(--muted); border-left: 0; }
+.km-colhead .ch b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.km-colhead .ch span { color: var(--dim); font-weight: 400; }
 
-/* edges */
-.edges, .edge-labels { pointer-events: none; }
-.edge { fill: none; stroke: #33415f; stroke-width: .8; opacity: .45; }
-.edge.flow { stroke: #6b7fa8; stroke-width: 1.5; opacity: .75; marker-end: url(#arrow); }
-.edge.member { stroke: #6e5f2e; stroke-dasharray: 3 3; opacity: .6; }
-.edge.user { stroke: #c792ea; }
-.edge-label { font-family: var(--mono); font-size: var(--efs, 10px); fill: #ffe9a8; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round;
-  text-anchor: middle; pointer-events: none; }
+/* ring zones (row bands grouped by ring) */
+.zone { stroke-width: 1; }
+.zone-user { fill: rgba(88,166,255,.05); stroke: rgba(88,166,255,.22); }
+.zone-kernel { fill: rgba(255,123,114,.035); stroke: rgba(255,123,114,.20); }
+.zone-boundary { fill: rgba(227,179,65,.07); stroke: rgba(227,179,65,.30); }
+.zone-strip { font: 700 12px var(--mono); letter-spacing: .22em; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.zs-user { fill: rgba(88,166,255,.5); } .zs-kernel { fill: rgba(255,123,114,.5); } .zs-boundary { fill: rgba(227,179,65,.6); }
+.row-band { fill: rgba(255,255,255,.012); stroke: var(--border); stroke-width: .5; }
+.row-band.boundary { fill: rgba(227,179,65,.04); }
+.lay-bg { fill: rgba(9,14,26,.55); }
+.lay-t { font-family: var(--sans); font-weight: 700; font-size: var(--lfs, 13px); fill: var(--hl); pointer-events: none; }
+.lay-sub { font: 10.5px var(--sans); fill: var(--muted); pointer-events: none; }
+.col-guide { stroke: var(--border); stroke-width: .5; stroke-dasharray: 2 5; opacity: .5; }
 
-/* nodes */
+/* cells (declaration column × stage row) */
+.cell-bg { fill: rgba(14,21,38,.55); stroke: color-mix(in srgb, var(--tc) 30%, var(--border)); stroke-width: 1; cursor: pointer; }
+.cell-bg:hover { stroke: var(--tc); }
+.cell-stripe { fill: var(--tc); pointer-events: none; }
+.cell.sel .cell-bg { stroke: var(--tc); stroke-width: 2; }
+.cell-sub { font: 600 10px var(--mono); pointer-events: none; }
+.cell-big { display: none; font-family: var(--mono); font-weight: 700; font-size: var(--bfs, 13px); fill: color-mix(in srgb, var(--tc) 72%, #fff);
+  text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
+
+/* bubbles (modules / kernel components) in the row head */
 .node { cursor: pointer; }
-.node circle { stroke-width: 1.5; transition: opacity .2s; }
-.node text { font-family: var(--mono); font-size: var(--nfs, 11px); fill: var(--text); text-anchor: middle; pointer-events: none; paint-order: stroke;
-  stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; }
-.node.imp text { font-weight: 700; font-size: var(--ifs, 13px); fill: var(--hl); }
+.row-grip { fill: transparent; cursor: ns-resize; }
+.row-grip:hover { fill: rgba(110,168,254,.22); }
+svg.km-resizing { cursor: ns-resize; }
+svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
+.node circle { stroke-width: 1.5; }
+.node text { font-family: var(--mono); font-weight: 600; font-size: var(--nfs, 11px); fill: var(--hl); pointer-events: none; paint-order: stroke;
+  stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; dominant-baseline: central; }
 .node.anchor circle { stroke-width: 2.5; }
 .node.custom circle { stroke-dasharray: 3 2; }
-.lod-0 .node:not(.imp):not(.hl) text { display: none; }
-.node.mod text { font-size: var(--mfs, 11px); }
 
-/* declaration boxes */
-.box { cursor: grab; }
-.box-bg { fill: rgba(14,21,38,.94); stroke: color-mix(in srgb, var(--tc) 38%, var(--border2)); stroke-width: 1; }
-.box-head { fill-opacity: .13; pointer-events: none; }
-.box-stripe { fill: var(--tc); pointer-events: none; }
-.box-title { font: 700 12px var(--mono); fill: color-mix(in srgb, var(--tc) 70%, #fff); pointer-events: none; }
-.box-sub { font: 10.5px var(--sans); fill: var(--muted); pointer-events: none; }
-.box-count { font: 10.5px var(--mono); fill: var(--dim); text-anchor: end; pointer-events: none; }
-.box-big { display: none; font-family: var(--mono); font-weight: 700; font-size: var(--bfs, 14px); fill: color-mix(in srgb, var(--tc) 75%, #fff);
-  text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; pointer-events: none; }
-.box:hover .box-bg { stroke: var(--tc); }
-.box.sel .box-bg { stroke: var(--tc); stroke-width: 2.5; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tc) 50%, transparent)); }
-.sec { font: 600 9.5px var(--sans); fill: var(--dim); letter-spacing: .08em; pointer-events: none; }
+/* rows (items inside a cell) */
 .row { cursor: pointer; }
 .row-hit { fill: transparent; }
-.row:hover .row-hit { fill: rgba(122,162,255,.10); }
+.row:hover .row-hit { fill: rgba(122,162,255,.12); }
 .row circle { stroke-width: 1; }
 .row text { font: 11px var(--mono); fill: var(--text); pointer-events: none; }
 .row.minor text { fill: #a9b5cf; }
@@ -120,33 +120,47 @@ code, .mono { font-family: var(--mono); }
 .row.hl text { fill: var(--hl); }
 .row.primary text { fill: #fff; font-weight: 700; }
 .row.primary circle { stroke: #fff; stroke-width: 2; }
-.lod-0 .box-big { display: block; }
-.lod-0 .box-title, .lod-0 .box-sub, .lod-0 .box-count, .lod-0 .sec, .lod-0 .row:not(.hl) text { display: none; }
-.lod-0 .row.hl text { font-size: var(--rfs, 11px); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
-.lod-0 .row circle { r: 5.5px; }
-.focus.lod-0 .box.hl .box-big { opacity: .3; }
-.edge.link:not(.hl), .edge.member:not(.hl), .edge.inbox:not(.flow) { display: none; }
 
-/* highlight */
-.focus .node:not(.hl) { opacity: .13; }
-.focus .node.trail:not(.hl) { opacity: .45; }
-.focus .edge:not(.hl) { opacity: .05; }
-.focus .group-label { opacity: .2; }
-.focus .box:not(.hl) { opacity: .2; }
-.focus .box.hl .row:not(.hl):not(.trail) { opacity: .3; }
-.focus .box.hl .row.trail:not(.hl) { opacity: .6; }
-.edge.hl { stroke: var(--hl); stroke-width: 2; opacity: 1; marker-end: url(#arrow-hl); }
+/* far zoom: hide item text, show one big cell label */
+.lod-0 .cell-big { display: block; }
+.lod-0 .cell-sub, .lod-0 .row:not(.hl) text { display: none; }
+.lod-0 .row.hl text { font-size: var(--rfs, 11px); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.lod-0 .row.hl circle { r: 6px; }
+.focus.lod-0 .cell.hl .cell-big { opacity: .25; }
+
+/* representative block→block pipes (rule 2) */
+.pipes { pointer-events: none; }
+.pipe-path { fill: none; stroke: #3b5680; opacity: .5; marker-end: url(#pipe-arrow); stroke-linecap: round; }
+.focus .pipe-path { opacity: .18; }
+.lod-0 .pipe-path { opacity: .6; }
+
+/* edges */
+.edges, .edge-labels { pointer-events: none; }
+.edge { fill: none; stroke: #33415f; stroke-width: 1; opacity: .5; display: none; }
+.show-flows .edge.flow { display: inline; stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; marker-end: url(#arrow); }
+.show-flows .edge.flow.user { stroke: #c792ea; }
+.edge.hl { display: inline; stroke: var(--hl); stroke-width: 2; opacity: 1; marker-end: url(#arrow-hl); }
 .edge.hl.link { stroke: #9fb3d9; stroke-width: 1.3; }
-.edge.hl.member { stroke: #e3b341; }
+.edge.hl.member { stroke: #e3b341; stroke-dasharray: 3 3; }
+.edge-label { font-family: var(--mono); font-size: var(--efs, 10px); fill: #ffe9a8; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round;
+  text-anchor: middle; pointer-events: none; }
+
+/* highlight dimming */
+.focus .node:not(.hl):not(.trail) { opacity: .15; }
+.focus .node.trail:not(.hl) { opacity: .5; }
+.focus .cell:not(.hl) { opacity: .25; }
+.focus .cell.hl .row:not(.hl):not(.trail) { opacity: .3; }
+.focus .cell.hl .row.trail:not(.hl) { opacity: .6; }
 .node.primary circle { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 8px rgba(255,255,255,.5)); }
-.node.hl text { display: block; }
 
 /* overlays in the graph */
-.km-legend { position: absolute; left: 10px; bottom: 52px; background: rgba(17,26,46,.92); border: 1px solid var(--border);
+.km-legend { position: absolute; right: 12px; top: 12px; z-index: 20; max-height: calc(100% - 72px); overflow-y: auto; background: rgba(17,26,46,.97); border: 1px solid var(--border); box-shadow: 0 8px 28px rgba(0,0,0,.45);
   border-radius: 8px; padding: 8px; font-size: 12px; backdrop-filter: blur(4px); max-width: 230px; max-height: calc(100% - 70px); overflow: auto; }
-.km-legend h3 { margin: 0; font: 600 11px var(--mono); color: var(--muted); letter-spacing: .08em; }
+.km-legend h3 { margin: 0 0 2px; font: 600 11px var(--mono); color: var(--muted); letter-spacing: .08em; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.km-legend h3 button { all: unset; cursor: pointer; color: var(--dim); padding: 0 2px; }
+.km-legend h3 button:hover { color: var(--hl); }
 .km-legend h3 button { all: unset; cursor: pointer; display: flex; gap: 6px; width: 100%; }
-.km-legend.closed #km-legend-items, .km-legend.closed .hint { display: none; }
+.km-legend[hidden] { display: none; }
 #km-legend-items { margin-top: 6px; }
 .km-legend button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 2px 4px; background: none; border: 0;
   border-radius: 4px; text-align: left; }
@@ -164,6 +178,7 @@ code, .mono { font-family: var(--mono); }
 
 .km-zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
 .km-zoomctl button { width: 30px; height: 30px; background: var(--panel); border: 1px solid var(--border2); border-radius: 6px; }
+.km-zoomctl #km-flows[aria-pressed="true"] { background: #213259; color: var(--hl); border-color: var(--accent); }
 
 .km-caption { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); width: min(640px, calc(100% - 440px));
   background: rgba(17,26,46,.96); border: 1px solid var(--boundary); border-radius: 8px; padding: 10px 12px;
@@ -176,11 +191,16 @@ code, .mono { font-family: var(--mono); }
 .km-caption .nav .bar { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
 .km-caption .nav .bar i { display: block; height: 100%; background: var(--boundary); transition: width .25s; }
 
-.km-detail { position: absolute; right: 10px; top: 10px; bottom: 54px; width: min(400px, 46%); overflow: auto;
-  background: rgba(17,26,46,.97); border: 1px solid var(--border2); border-radius: 10px; padding: 14px 14px 18px;
-  box-shadow: 0 16px 40px rgba(0,0,0,.5); }
-.km-detail[hidden] { display: none; }
-.km-detail .x { position: sticky; top: 0; float: right; margin: -6px -6px 0 0; background: var(--panel2); border: 1px solid var(--border2);
+.km-right { display: flex; flex-direction: column; min-height: 0; background: var(--bg2); }
+.km-tabs { display: flex; flex: none; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.km-tab { flex: 1; height: 38px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: 600 12px var(--mono); }
+.km-tab[aria-selected="true"] { color: var(--hl); border-bottom-color: var(--accent); background: var(--panel); }
+.km-tab:hover { color: var(--text); }
+.km-pane-ins { flex: 1; min-height: 0; overflow: auto; }
+.km-pane-ins[hidden] { display: none; }
+.km-detail { padding: 14px 14px 20px; }
+.ins-empty { color: var(--dim); font-size: 12px; padding: 20px 4px; text-align: center; }
+.km-detail .x { position: sticky; top: 0; float: right; margin: -4px -4px 0 0; z-index: 2; background: var(--panel2); border: 1px solid var(--border2);
   border-radius: 6px; width: 26px; height: 26px; }
 .km-detail h2 { margin: 0; font: 700 17px var(--mono); color: var(--hl); word-break: break-all; display: flex; align-items: center; gap: 8px; }
 .km-detail .ko { color: var(--muted); margin: 2px 0 8px; }
@@ -212,6 +232,27 @@ code, .mono { font-family: var(--mono); }
 .km-detail h4 { margin: 12px 0 2px; font-size: 11px; color: var(--muted); letter-spacing: .06em; font-weight: 600; }
 .km-detail .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .km-detail .actions .km-btn { height: 28px; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; color: var(--text); }
+.ins-sec { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; }
+.ins-sec h3 { margin: 0 0 4px; font: 600 12px var(--sans); color: var(--accent); display: flex; align-items: center; gap: 7px; }
+.ins-sec h3 b { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px;
+  background: var(--panel2); border: 1px solid var(--border2); color: var(--hl); font: 700 11px var(--mono); }
+.ins-dl { display: grid; grid-template-columns: 72px 1fr; gap: 4px 8px; font-size: 12px; margin: 4px 0 2px; }
+.ins-dl dt { color: var(--muted); } .ins-dl dd { margin: 0; word-break: break-word; }
+.ins-dl code, .ins-check code { background: #0b1222; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; color: #ffd27a; }
+.ins-na { margin: 2px 0 4px; font-size: 11.5px; color: var(--dim); }
+.ins-na .hint { color: var(--muted); }
+.ins-check { margin: 4px 0 2px; padding-left: 16px; font-size: 12px; color: var(--text); }
+.ins-check li { margin: 3px 0; }
+.risk { font-size: 9.5px; padding: 0 5px; border-radius: 8px; border: 1px solid; }
+.risk.danger { color: #ff7b72; border-color: rgba(255,123,114,.6); }
+.risk.warn { color: #e3b341; border-color: rgba(227,179,65,.6); }
+.risk.ok { color: #3fb950; border-color: rgba(63,185,80,.5); }
+.km-copy { font: 10.5px var(--mono); background: #0b1222; border: 1px solid var(--border2); border-radius: 5px; color: #9fb3d9; padding: 1px 6px; }
+.km-copy:hover { border-color: var(--accent); color: var(--hl); }
+.badge.subsys { font-weight: 700; }
+.cve-stat { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0; font: 12px var(--mono); }
+.cve-stat b { color: var(--hl); font-size: 15px; }
+.cve-stat .s { color: var(--muted); }
 
 .km-add { position: absolute; left: 10px; bottom: 10px; }
 .km-add > .km-btn { background: #1b2a4d; border-color: #3b5aa0; }
@@ -241,7 +282,8 @@ code, .mono { font-family: var(--mono); }
 .km-help kbd { font: 11px var(--mono); border: 1px solid var(--border2); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
 
 /* memory map */
-.km-mem { overflow: auto; background: var(--bg2); padding: 12px 12px 24px; }
+.km-mem { flex: 1; min-height: 0; overflow: auto; background: var(--bg2); padding: 12px 12px 24px; }
+.km-mem[hidden] { display: none; }
 .km-mem h2 { margin: 0; font: 700 13px var(--mono); color: var(--hl); letter-spacing: .04em; }
 .km-mem .sub { margin: 2px 0 10px; font-size: 11px; color: var(--muted); }
 .addr { font: 11px var(--mono); color: var(--muted); }
@@ -298,15 +340,17 @@ code, .mono { font-family: var(--mono); }
   <button type="button" class="km-btn" id="km-reset" title="처음 상태로">초기화</button>
   <span class="km-spacer"></span>
   <a class="km-link opt" href="{{ '/glossary/' | relative_url }}">용어집 ↗</a>
+  <button type="button" class="km-btn" id="km-legend-btn" aria-expanded="false" aria-controls="km-legend" title="범례 (출처·타입 색)">범례</button>
   <button type="button" class="km-btn" id="km-help-btn" aria-label="도움말">?</button>
 </header>
 
 <main class="km-main">
   <section class="km-graph" aria-label="유저/커널 모드 그래프">
-    <svg id="km-svg" role="img" aria-label="Windows 유저 모드와 커널 모드 구성요소 그래프"></svg>
+    <svg id="km-svg" role="img" aria-label="Windows 단계별 · 선언 출처별 표"></svg>
+    <div class="km-colhead" id="km-colhead" aria-hidden="true"></div>
     <div class="km-loading" id="km-loading">데이터 불러오는 중…</div>
-    <div class="km-legend" id="km-legend"><h3><button type="button" id="km-legend-toggle" aria-expanded="true">LEGEND <span style="margin-left:auto">▾</span></button></h3><div id="km-legend-items"></div>
-      <p class="hint">상자 = 선언된 곳(헤더) × 소속 구성요소. 행 클릭: 상세 · 더블클릭: 이웃 펼치기 · 상자 머리 클릭: 상자 전체 · 드래그: 이동(상자는 고정)</p></div>
+    <div class="km-legend" id="km-legend" hidden><h3><span>범례 · LEGEND</span><button type="button" id="km-legend-close" aria-label="범례 닫기">✕</button></h3><div id="km-legend-items"></div>
+      <p class="hint">행 = 시스템 단계(위→아래), 열 = 선언된 곳(공개 정도). 행 클릭: 오른쪽 상세 · 더블클릭: 이웃 · 휠: 스크롤 · Ctrl+휠: 확대</p></div>
     <div class="km-caption" id="km-caption" hidden>
       <div class="head"><span class="t" id="km-cap-title"></span><span id="km-cap-count"></span>
         <button type="button" class="km-btn" id="km-cap-close" aria-label="시나리오 닫기">✕</button></div>
@@ -315,11 +359,11 @@ code, .mono { font-family: var(--mono); }
         <span class="bar"><i id="km-cap-bar"></i></span>
         <button type="button" class="km-btn" id="km-cap-next">다음 ▶</button></div>
     </div>
-    <aside class="km-detail" id="km-detail" hidden aria-live="polite"></aside>
     <div class="km-zoomctl">
       <button type="button" id="km-zin" aria-label="확대">+</button>
       <button type="button" id="km-zout" aria-label="축소">−</button>
-      <button type="button" id="km-zfit" aria-label="전체 보기">⤢</button>
+      <button type="button" id="km-zfit" aria-label="너비 맞춤">⤢</button>
+      <button type="button" id="km-flows" aria-pressed="false" title="흐름 화살표 표시">→</button>
     </div>
     <div class="km-add">
       <button type="button" class="km-btn" id="km-add-toggle" aria-expanded="false">＋ 노드·연결 추가</button>
@@ -329,7 +373,7 @@ code, .mono { font-family: var(--mono); }
         <label>영역<select name="ring"><option value="kernel">Kernel (Ring 0)</option><option value="user">User (Ring 3)</option></select></label>
         <label class="wide">소속 모듈·구성요소 (클러스터)<input name="cluster" list="km-dl-clusters" placeholder="예: afd.sys"></label>
         <label>메모리 영역<select name="memory" id="km-add-mem"><option value="">(없음)</option></select></label>
-        <label>선언 출처 (상자)<select name="decl" id="km-add-decl"></select></label>
+        <label>선언 출처 (열)<select name="decl" id="km-add-decl"></select></label>
         <label class="full">요약<input name="summary" placeholder="한 줄 설명"></label>
         <fieldset><legend>연결 (선택)</legend>
           <label>방향<select name="dir"><option value="out">이 노드 →</option><option value="in">→ 이 노드</option></select></label>
@@ -345,11 +389,20 @@ code, .mono { font-family: var(--mono); }
     <div class="km-toast" id="km-toast" role="status"></div>
   </section>
 
-  <aside class="km-mem" id="km-mem" aria-label="커널 가상 주소 공간 메모리 맵">
-    <h2>KERNEL VIRTUAL ADDRESS SPACE</h2>
-    <p class="sub">x64 · 48-bit 4-level paging · 개념도 (크기·순서는 비율 아님). 블록 클릭 → 그 메모리를 쓰는 노드 강조</p>
-    <div id="km-regions"></div>
-    <p class="foot">Windows 10 1607+는 커널 영역 대부분을 동적으로 배치(KASLR)하므로 영역별 고정 주소는 없다. 확인: WinDbg <code>!vm</code>, <code>!pool &lt;addr&gt;</code>, <code>!pte &lt;addr&gt;</code>, <code>dt nt!_MI_SYSTEM_VA_TYPE</code>.</p>
+  <aside class="km-right" aria-label="오른쪽 패널">
+    <div class="km-tabs" role="tablist">
+      <button type="button" class="km-tab" data-tab="mem" role="tab" aria-selected="true">메모리 맵</button>
+      <button type="button" class="km-tab" data-tab="inspector" role="tab" aria-selected="false">상세 인스펙터</button>
+    </div>
+    <section class="km-mem" id="km-mem" role="tabpanel" aria-label="커널 가상 주소 공간 메모리 맵">
+      <h2>KERNEL VIRTUAL ADDRESS SPACE</h2>
+      <p class="sub">x64 · 48-bit 4-level paging · 개념도 (크기·순서는 비율 아님). 블록 클릭 → 그 메모리를 쓰는 노드 강조</p>
+      <div id="km-regions"></div>
+      <p class="foot">Windows 10 1607+는 커널 영역 대부분을 동적으로 배치(KASLR)하므로 영역별 고정 주소는 없다. 확인: WinDbg <code>!vm</code>, <code>!pool &lt;addr&gt;</code>, <code>!pte &lt;addr&gt;</code>, <code>dt nt!_MI_SYSTEM_VA_TYPE</code>.</p>
+    </section>
+    <section class="km-pane-ins" id="km-pane-ins" role="tabpanel" hidden>
+      <div class="km-detail" id="km-detail" aria-live="polite"><p class="ins-empty">노드·.sys 드라이버·셀을 클릭하면 여기에 상세가 열립니다.</p></div>
+    </section>
   </aside>
 </main>
 
@@ -357,14 +410,16 @@ code, .mono { font-family: var(--mono); }
   <div role="dialog" aria-label="도움말">
     <h2>Kernel Map 사용법</h2>
     <ul>
-      <li><b>검색</b> <kbd>/</kbd>: 이름·별칭·한글·설명으로 찾고 <kbd>Enter</kbd> → 그래프에 이웃과 함께 펼쳐지고 상세가 열린다.</li>
-      <li><b>버블 vs 상자</b>: 모듈·드라이버·커널 구성요소는 버블. 함수·구조체·타입·상수는 <b>선언된 곳</b>(wdm.h, ntifs.h, Win32 API, Native API, 비공개 내부, …)별 상자에 행으로 모이고, 상자는 소속 구성요소 옆에 놓인다. 구조체 필드는 구조체 밑에 들여쓴다.</li>
-      <li><b>호버</b>: 직접 연결된 행·버블·화살표·관계 라벨만 강조, 오른쪽 메모리 영역이 빛난다. 노트 링크·필드 연결은 강조할 때만 그린다.</li>
-      <li><b>클릭</b>: 강조 고정 + 상세(정의·본문·연결). 빈 곳 클릭 또는 <kbd>Esc</kbd>로 해제. <b>더블클릭</b>: 이웃 펼치기.</li>
-      <li><b>메모리 블록 클릭</b>: 그 영역에 할당되는 노드만 강조(안 보이던 노드는 추가). 슬롯 클릭: 해당 노드로 이동.</li>
-      <li><b>시나리오</b>: IOCTL 한 건, 레지스트리 열기, 드라이버 로드, DPC를 단계별로 따라간다 (<kbd>←</kbd> <kbd>→</kbd>).</li>
-      <li><b>핵심 / 전체</b>: 핵심은 흐름·메모리 맵에 등장하는 노드만, 전체는 용어집 노트 전부. 범례에서 선언 출처(WDK/SDK/비공개 …)나 타입별로 숨김.</li>
-      <li><b>상자 머리 클릭</b>: 그 상자의 항목 전부(숨은 것 포함)와 같은 출처의 다른 상자 목록. 상자를 끌면 그 자리에 고정되고, <i>초기화</i>로 풀린다.</li>
+      <li><b>표 읽는 법</b>: <b>세로(행)</b>는 처리 단계·링(유저 → syscall 경계 → 객체·보안 → I/O → 드라이버 → 메모리 → 레지스트리 …), <b>가로(열)</b>는 <b>선언 출처</b>. 맨 왼쪽 열이 <b>비공개(내부)</b>, 이어서 Native API, WDK 공개(커널 헤더), SDK 공개(Win32), 기타. 모듈·드라이버·커널 구성요소는 왼쪽 레인 머리에 버블로, 함수·구조체·타입·상수는 해당 단계×출처 셀에 행으로 모인다.</li>
+      <li><b>검색</b> <kbd>/</kbd>: 이름·별칭·한글·설명으로 찾고 <kbd>Enter</kbd> → 해당 노드로 이동·강조되고 상세가 열린다.</li>
+      <li><b>호버</b>: 직접 연결된 행·버블·화살표·관계 라벨만 강조, 오른쪽 메모리 영역이 빛난다. 상세 흐름선은 호버·선택·시나리오 때만 그린다(평소엔 단계→단계 대표 파이프만).</li>
+      <li><b>클릭</b>: 강조 고정 + 오른쪽 <b>상세 인스펙터</b> 탭 자동 전환. 빈 곳 클릭 또는 <kbd>Esc</kbd>로 해제.</li>
+      <li><b>단계(레인) 제목 클릭</b>: 그 서브시스템의 아키텍처 설명·구성 모듈·출처별 분포·연관 취약점 통계를 상세 인스펙터에 연다.</li>
+      <li><b>.sys 드라이버 클릭</b>: 드라이버 인스펙터 5단(식별·레지스트리 / 공격 표면·IOCTL / 함수·구조체 / 풀·메모리 / CVE·점검)을 연다. 근거 없는 값은 지어내지 않고 <i>미기재</i> + 확인 힌트로 둔다.</li>
+      <li><b>레인 높이 조절</b>: 레인 아래 경계를 마우스로 끌어 세로 높이를 넓힌다(아래 몰린 드라이버·메모리 레인에 유용). <b>더블클릭</b>으로 자동 높이 복귀, <i>초기화</i>로 전부 복귀.</li>
+      <li><b>셀/레인 클릭</b>: 그 단계×출처(또는 단계 전체) 항목만 강조·목록. <b>메모리 블록 클릭</b>: 그 영역에 할당되는 노드 강조.</li>
+      <li><b>시나리오</b>: IOCTL 한 건, 레지스트리 열기, 드라이버 로드, DPC를 단계별로 따라간다 (<kbd>←</kbd> <kbd>→</kbd>). <b>→</b> 버튼: 흐름 화살표 상시 표시.</li>
+      <li><b>핵심 / 전체 · 범례</b>: 핵심은 흐름·메모리 맵에 등장하는 노드만, 전체는 용어집 노트 전부. 툴바 <i>범례</i> 버튼에서 선언 출처(비공개/Native/WDK/SDK …)·타입별로 숨긴다.</li>
       <li><b>추가</b>: 왼쪽 아래 폼. 브라우저에만 저장되며, 상세의 <i>노트로 복사</i>로 _glossary 노트를 만들면 영구 반영된다.</li>
     </ul>
     <p class="addr">데이터: _glossary/ 노트 (내용) + _data/kernel_map.yml (배치·메모리·흐름·시나리오). 노트 frontmatter의 ring / module / memory / edges / decl이 있으면 그것이 우선. 선언 출처는 defined_in에 헤더 이름(wdm.h 등)을 적으면 자동 분류.</p>
@@ -387,13 +442,15 @@ code, .mono { font-family: var(--mono); }
   }
   var DT = M.DTYPES;
   var STORE = "kernel-map.additions.v1";
-  // world coordinates (zoomed/panned as a whole); zones grow with the content (setZones)
-  var W = 2000, PAD = 60;
-  var Z = { user: { y0: 0, h: 360 }, boundary: { y: 410 }, kernel: { y0: 460, h: 1160 } };
-  var H = Z.kernel.y0 + Z.kernel.h;
+  var ROWH_STORE = "kernel-map.rowh.v1", rowH = {};
+  try { rowH = JSON.parse(localStorage.getItem(ROWH_STORE) || "{}") || {}; } catch (e) { rowH = {}; }
+  function saveRowH() { try { localStorage.setItem(ROWH_STORE, JSON.stringify(rowH)); } catch (e) {} }
+  // ── table geometry (world units; zoom/pan moves the whole table) ──────────
+  // rows = system structure / stage (model.layers), columns = where it is declared (model.columns)
+  var PAD = 16, STRIP = 30, HEADW = 240, GAP = 12, ROWGAP = 14, RINGGAP = 24, CPAD = 10, TOP = 44;
+  var ROW_H = 18, SUB_H = 18, NODEGAP = 3, MAX_ROWS = 18, LAY_HEAD = 46, ROW_FS = 11;
   var RING_LABEL = { user: "User · Ring 3", kernel: "Kernel · Ring 0", boundary: "syscall 경계" };
-  // declaration boxes: header + one row per function/struct/type
-  var ROW_H = 17, HEAD_H = 38, SEC_H = 15, MAX_ROWS = 18, ROW_FS = 11;
+  var RING_STRIP = { user: "USER · RING 3", boundary: "SYSCALL", kernel: "KERNEL · RING 0" };
   var SECTIONS = [["struct", "구조체"], ["function", "함수"], ["data", "타입 · 상수 · 변수"], ["registry", "레지스트리"],
     ["concept", "개념"], ["mitigation", "보호 기법"], ["bugclass", "취약점"]];
 
@@ -402,16 +459,16 @@ code, .mono { font-family: var(--mono); }
   var additions = loadAdditions();
   var visible = new Set();
   var view = "core";
-  var hiddenTypes = {}, hiddenTiers = {}, typesOpen = false;
+  var hiddenTypes = {}, hiddenTiers = {}, typesOpen = false, showFlows = false;
   var selected = null;       // node id
-  var pinned = null;         // { nodes:Set, edges:Set, regions:[], primary, trail:Set, slotNodes:Set, box }
+  var pinned = null;         // { nodes:Set, edges:Set, regions:[], primary, trail:Set, slotNodes:Set, cell }
   var hoverState = null;
   var scenario = null, stepIdx = 0;
   var regionFocus = null;
-  var svg, root, gZones, gNodes, gEdges, gLabels, gGroups, gBoxes, zoom, sim;
+  var svg, root, gBg, gPipes, gCells, gEdges, gLabels, gHeads, zoom;
   var transform = d3.zoomIdentity;
-  var nodeSel = null, rowSel = null, boxSel = null, edgeSel = null, simEdges = [];
-  var boxState = {};         // box id → container { isBox, box, w, h, rows, x, y, fx, fy }
+  var nodeSel = null, rowSel = null, cellSel = null, edgeSel = null, simEdges = [];
+  var L = null;              // current layout
   var lastClick = { id: null, t: 0 };
 
   function loadAdditions() {
@@ -443,6 +500,7 @@ code, .mono { font-family: var(--mono); }
   }
   /** real rendered width with the page's fonts (falls back to the estimate) */
   var measureCache = {}, measureEls = null;
+  var MEASURE_PX = { row: ROW_FS, chip: 11.5, sub: 10, lay: 13, laysub: 10.5 };
   function textW(str, kind) {
     var key = kind + "\u0000" + str;
     if (measureCache[key] != null) return measureCache[key];
@@ -450,112 +508,32 @@ code, .mono { font-family: var(--mono); }
       var ns = "http://www.w3.org/2000/svg", m = document.createElementNS(ns, "svg");
       m.setAttribute("aria-hidden", "true");
       m.style.cssText = "position:absolute;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden";
-      m.innerHTML = '<g class="row"><text data-k="row"></text></g><text class="box-title" data-k="title"></text><text class="box-sub" data-k="sub"></text>' +
-        '<text class="box-count" data-k="count"></text>';
+      m.innerHTML = '<g class="row"><text data-k="row"></text></g><g class="node"><text data-k="chip"></text></g>' +
+        '<text class="cell-sub" data-k="sub"></text><text class="lay-t" data-k="lay"></text><text class="lay-sub" data-k="laysub"></text>';
       document.body.appendChild(m);
       measureEls = {};
       m.querySelectorAll("text").forEach(function (t) { measureEls[t.getAttribute("data-k")] = t; });
     }
     var el = measureEls[kind], w = 0;
     try { el.textContent = str; w = el.getComputedTextLength(); } catch (e) { w = 0; }
-    if (!w) w = tw(str, kind === "row" ? ROW_FS : kind === "title" ? 12 : 10.5);
+    if (!w) w = tw(str, MEASURE_PX[kind] || 11);
     return (measureCache[key] = w);
-  }
-  /** stable pseudo-random in [-0.5, 0.5) per id (same layout on every reload) */
-  function jitter(id, salt) {
-    var h = 2166136261, s = id + "#" + salt;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return ((h >>> 0) % 10000) / 10000 - 0.5;
   }
   function srcOf(n) { return n && n.decl ? model.sources[n.decl] : null; }
   function tierOf(n) { var s = srcOf(n); return s ? s.tier : null; }
   function tierColor(t) { return (model.tiers[t] || {}).color || "#6e7681"; }
+  function colColor(c) { return tierColor(c.tiers[0]); }
   function clusterLabel(c) {
     if (!c) return "";
     if (model.groups[c]) return model.groups[c].label;
     return model.byId[c] ? model.byId[c].title : c;
   }
-
-  // ── geometry ────────────────────────────────────────────────────────────
-  function anchorXY(a) {
-    var x = PAD + a.x * (W - 2 * PAD);
-    if (a.ring === "user") return { x: x, y: Z.user.y0 + PAD + a.y * (Z.user.h - 2 * PAD) };
-    if (a.ring === "boundary") return { x: x, y: Z.boundary.y };
-    return { x: x, y: Z.kernel.y0 + PAD + a.y * (Z.kernel.h - 2 * PAD) };
-  }
-  function zoneCenter(ring) {
-    return ring === "user" ? { x: W / 2, y: Z.user.y0 + Z.user.h / 2 } : { x: W / 2, y: Z.kernel.y0 + Z.kernel.h / 2 };
-  }
-  function radius(n) {
-    var base = DT[n.dtype] ? DT[n.dtype].r : 7;
-    if (n.anchor) base += 4;
-    return base + Math.min(6, Math.sqrt(n.degree || 0) * 0.9);
-  }
-  function half(c) {
-    if (c.isBox) return { w: c.w / 2, h: c.h / 2 };
-    var r = c.r || 8;
-    return { w: Math.max(r, c.lw || 0), h: r + 18 };
-  }
-  function target(n) {
-    if (n.anchor) return anchorXY(n.anchor);
-    var t = null, c = n.cluster;
-    if (c && model.groups[c]) t = anchorXY(model.groups[c]);
-    else if (c && model.byId[c]) {
-      var cn = model.byId[c];
-      if (cn.anchor) t = anchorXY(cn.anchor);
-      else if (visible.has(c) && cn.x != null) t = { x: cn.x, y: cn.y };
-    }
-    if (!t) return null;
-    var ring = n.ring === "user" ? "user" : "kernel";
-    var zc = zoneCenter(ring);
-    var inZone = ring === "user" ? (t.y >= Z.user.y0 && t.y <= Z.user.y0 + Z.user.h) : (t.y >= Z.kernel.y0);
-    return inZone ? t : { x: t.x, y: zc.y };
-  }
-  function clampNode(n) {
-    var hx = half(n), pad = 4;
-    if (n.ring === "boundary" && !n.isBox) { n.y = Z.boundary.y; }
-    else if (n.ring === "user") n.y = Math.max(Z.user.y0 + hx.h + pad, Math.min(Z.user.y0 + Z.user.h - hx.h - pad, n.y));
-    else n.y = Math.max(Z.kernel.y0 + hx.h + pad, Math.min(Z.kernel.y0 + Z.kernel.h - hx.h - pad, n.y));
-    n.x = Math.max(hx.w + pad, Math.min(W - hx.w - pad, n.x));
-  }
-  /** resize the zones and carry every position along proportionally */
-  function setZones(w, uh, kh) {
-    var oW = W, oZ = { user: Z.user, boundary: Z.boundary, kernel: Z.kernel };
-    W = w; Z = { user: { y0: 0, h: uh }, boundary: { y: uh + 50 }, kernel: { y0: uh + 100, h: kh } };
-    H = Z.kernel.y0 + Z.kernel.h;
-    function mapY(y) {
-      if (y == null) return y;
-      if (y < oZ.boundary.y - 20) return Z.user.y0 + (y - oZ.user.y0) / oZ.user.h * Z.user.h;
-      if (y > oZ.boundary.y + 20) return Z.kernel.y0 + (y - oZ.kernel.y0) / oZ.kernel.h * Z.kernel.h;
-      return Z.boundary.y;
-    }
-    function remap(o) {
-      if (o.x != null) { o.x = o.x * W / oW; o.y = mapY(o.y); }
-      if (o.fx != null) { o.fx = o.fx * W / oW; o.fy = mapY(o.fy); }
-    }
-    model.nodes.forEach(function (n) { if (!n.box) remap(n); });
-    Object.keys(boxState).forEach(function (k) { remap(boxState[k]); });
-    drawZones();
-  }
-  function drawZones() {
-    gZones.selectAll("*").remove();
-    var zones = gZones;
-    zones.append("rect").attr("class", "zone-rect zone-user").attr("x", 0).attr("y", Z.user.y0).attr("width", W).attr("height", Z.user.h).attr("rx", 18);
-    zones.append("rect").attr("class", "zone-rect zone-kernel").attr("x", 0).attr("y", Z.kernel.y0).attr("width", W).attr("height", Z.kernel.h).attr("rx", 18);
-    zones.append("rect").attr("class", "boundary-band").attr("x", 0).attr("y", Z.user.y0 + Z.user.h).attr("width", W)
-      .attr("height", Z.kernel.y0 - Z.user.y0 - Z.user.h);
-    zones.append("line").attr("class", "boundary-line").attr("x1", 0).attr("x2", W).attr("y1", Z.boundary.y).attr("y2", Z.boundary.y);
-    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.user.y0 + 40).attr("fill", "#58a6ff").text("USER MODE · RING 3");
-    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.user.y0 + 62).text("프로세스별 가상 주소 공간 · Win32 API → ntdll 스텁");
-    zones.append("text").attr("class", "zone-title").attr("x", 24).attr("y", Z.kernel.y0 + 40).attr("fill", "#ff7b72").text("KERNEL MODE · RING 0");
-    zones.append("text").attr("class", "zone-sub").attr("x", 26).attr("y", Z.kernel.y0 + 62).text("모든 프로세스가 공유하는 시스템 주소 공간 · ntoskrnl.exe + 드라이버");
-    zones.append("text").attr("class", "boundary-text").attr("x", W - 24).attr("y", Z.boundary.y - 10).attr("text-anchor", "end")
-      .text("SYSCALL ↓  /  SYSRET ↑   ·   PreviousMode = UserMode 기록");
-  }
+  function layerById(id) { return model.layers.filter(function (l) { return l.id === id; })[0]; }
+  function columnById(id) { return model.columns.filter(function (c) { return c.id === id; })[0]; }
+  function sectionOf(n) { return n.dtype === "field" ? "struct" : n.dtype; }
 
   // ── model ───────────────────────────────────────────────────────────────
   function rebuild(keepView) {
-    var old = model;
     model = M.buildModel(data, additions);
     if (model.warnings.length && window.console) console.info("[kernel-map]", model.warnings);
     adj = {};
@@ -564,20 +542,12 @@ code, .mono { font-family: var(--mono); }
       adj[e.source].push({ e: e, other: e.target, dir: "out" });
       adj[e.target].push({ e: e, other: e.source, dir: "in" });
     });
+    // which sources share a column (sub-headers only where a column mixes sources)
+    model.colSources = {};
     model.nodes.forEach(function (n) {
-      n.r = radius(n);
-      n.lw = tw(n.title, 11) / 2 + 2;
-      var o = old && old.byId[n.id];
-      if (o && o.x != null) { n.x = o.x; n.y = o.y; n.vx = 0; n.vy = 0; if (o.fx != null && n.anchor) { n.fx = o.fx; n.fy = o.fy; } }
+      if (!n.col) return;
+      (model.colSources[n.col] = model.colSources[n.col] || {})[n.decl] = true;
     });
-    model.nodes.forEach(function (n) {
-      if (n.anchor) {
-        var p = anchorXY(n.anchor);
-        if (n.fx == null) { n.fx = p.x; n.fy = p.y; }
-        n.x = n.fx; n.y = n.fy;
-      }
-    });
-    model.nodes.forEach(seedPosition);
     if (!keepView) { visible = new Set(); model.nodes.forEach(function (n) { if (n.core) visible.add(n.id); }); }
     else {
       var nv = new Set();
@@ -590,23 +560,11 @@ code, .mono { font-family: var(--mono); }
     renderDatalists();
     renderScenarioOptions();
   }
-  function seedPosition(n) {
-    if (n.x != null || n.box) return;
-    var t = target(n) || zoneCenter(n.ring === "user" ? "user" : "kernel");
-    n.x = t.x + jitter(n.id, "x") * 120;
-    n.y = t.y + jitter(n.id, "y") * 120;
-    clampNode(n);
-  }
   function showNodes(ids) {
     var added = 0;
     ids.forEach(function (id) {
-      if (!model.byId[id] || visible.has(id)) return;
       var n = model.byId[id];
-      if (!n.box && (n.x == null || !isFinite(n.x))) {
-        var near = adj[id].map(function (a) { return model.byId[a.other]; }).filter(function (m) { return visible.has(m.id) && m.x != null; })[0];
-        if (near) { n.x = near.x + jitter(id, "x") * 60; n.y = near.y + jitter(id, "y") * 60; clampNode(n); }
-        else seedPosition(n);
-      }
+      if (!n || visible.has(id)) return;
       if (hiddenTypes[n.dtype]) hiddenTypes[n.dtype] = false;
       var t = tierOf(n);
       if (t && hiddenTiers[t]) hiddenTiers[t] = false;
@@ -622,222 +580,151 @@ code, .mono { font-family: var(--mono); }
     var t = tierOf(n);
     return !(t && hiddenTiers[t]);
   }
-  function containerOf(n) { return n.box ? boxState[n.box] : n; }
 
-  // ── declaration boxes ───────────────────────────────────────────────────
-  function sectionOf(n) { return n.dtype === "field" ? "struct" : n.dtype; }
-  /** rows of one box: section labels, then entries; fields indented under their struct */
-  function layoutBox(c) {
-    var members = c.box.members.map(function (id) { return model.byId[id]; }).filter(isShown);
-    var inBox = new Set(members.map(function (n) { return n.id; }));
-    var kids = {};
-    members.forEach(function (n) {
-      if (n.parent && inBox.has(n.parent)) (kids[n.parent] = kids[n.parent] || []).push(n);
+  // ── layout ──────────────────────────────────────────────────────────────
+  function buildCell(ce) {
+    var inCell = new Set(ce.members.map(function (n) { return n.id; }));
+    var kids = {}, bySrc = {};
+    ce.members.forEach(function (n) {
+      if (n.parent && inCell.has(n.parent)) (kids[n.parent] = kids[n.parent] || []).push(n);
+      else (bySrc[n.decl] = bySrc[n.decl] || []).push(n);
     });
-    var byTitle = function (a, b) { return a.title.localeCompare(b.title); };
-    var secs = {};
-    members.forEach(function (n) {
-      if (n.parent && inBox.has(n.parent)) return;
-      (secs[sectionOf(n)] = secs[sectionOf(n)] || []).push(n);
-    });
-    var used = SECTIONS.filter(function (s) { return secs[s[0]]; });
-    Object.keys(secs).forEach(function (k) { if (!SECTIONS.some(function (s) { return s[0] === k; })) used.push([k, (DT[k] || {}).label || k]); });
+    var secIdx = {};
+    SECTIONS.forEach(function (s, i) { secIdx[s[0]] = i; });
+    var order = function (a, b) {
+      var d = (secIdx[sectionOf(a)] == null ? 9 : secIdx[sectionOf(a)]) - (secIdx[sectionOf(b)] == null ? 9 : secIdx[sectionOf(b)]);
+      return d || a.title.localeCompare(b.title);
+    };
+    var mixed = Object.keys(model.colSources[ce.col] || {}).length > 1;
     var rows = [];
     function push(n, depth) {
-      var label = n.title;
-      var p = n.parent && model.byId[n.parent];
+      var label = n.title, p = n.parent && model.byId[n.parent];
       if (depth && p && label.indexOf(p.title + ".") === 0) label = "." + label.slice(p.title.length + 1);
       rows.push({ node: n, depth: depth, label: label });
-      (kids[n.id] || []).sort(byTitle).forEach(function (k) { push(k, depth + 1); });
+      (kids[n.id] || []).sort(order).forEach(function (k) { push(k, depth + 1); });
     }
-    used.forEach(function (s) {
-      if (used.length > 1) rows.push({ sec: s[1] });
-      secs[s[0]].sort(byTitle).forEach(function (n) { push(n, 0); });
+    Object.keys(model.sources).filter(function (s) { return bySrc[s]; }).forEach(function (sid) {
+      if (mixed) rows.push({ sub: model.sources[sid].label, src: sid });
+      bySrc[sid].sort(order).forEach(function (n) { push(n, 0); });
     });
     var colW = 0;
-    rows.forEach(function (r) { if (r.node) colW = Math.max(colW, 16 + r.depth * 12 + textW(r.label, "row")); });
-    colW = Math.max(110, colW + 14);
+    rows.forEach(function (r) {
+      colW = Math.max(colW, r.node ? 22 + r.depth * 12 + textW(r.label, "row") : textW(r.sub, "sub") + 6);
+    });
+    colW = Math.ceil(colW + 14);
     var ncol = rows.length > MAX_ROWS ? Math.ceil(rows.length / MAX_ROWS) : 1;
     var per = Math.ceil(rows.length / ncol);
     var col = 0, y = 0, cnt = 0, maxY = 0;
     rows.forEach(function (r, i) {
-      var lastInCol = cnt >= per || (r.sec && cnt >= per - 1);
-      if (lastInCol && col < ncol - 1 && i > 0) { col++; y = 0; cnt = 0; }
-      var h = r.sec ? SEC_H : ROW_H;
-      r.x = 12 + col * colW + (r.depth || 0) * 12;
-      r.y = HEAD_H + y + h / 2 + (r.sec ? 2 : 0);
-      y += h; cnt++; maxY = Math.max(maxY, y);
+      if ((cnt >= per || (r.sub && cnt >= per - 1)) && col < ncol - 1 && i > 0) { col++; y = 0; cnt = 0; }
+      var h = r.sub ? SUB_H : ROW_H;
+      r.x = CPAD + col * colW + (r.sub ? 0 : 6 + r.depth * 12);
+      r.y = CPAD + y + h / 2 + (r.sub && y > 0 ? 3 : 0);
+      y += h + NODEGAP + (r.sub && y > 0 ? 3 : 0); cnt++; maxY = Math.max(maxY, y);
     });
-    c.rows = rows;
-    c.count = members.length;
-    c.total = c.box.members.length;
-    c.src = model.sources[c.box.source];
-    c.tier = c.src.tier;
-    c.sub = (clusterLabel(c.box.cluster) || "소속 없음") + (c.box.ring === "user" ? " · 유저 모드" : "");
-    var countText = String(c.total) + " / " + c.total;
-    var headW = Math.max(textW(c.src.label, "title") + textW(countText, "count") + 34, textW("◎ " + c.sub, "sub") + 26);
-    c.w = Math.ceil(Math.max(headW, ncol * colW + 12));
-    c.h = Math.ceil(HEAD_H + maxY + 10);
+    ce.rows = rows;
+    ce.w = Math.max(150, ncol * colW + CPAD * 2 - 6);
+    ce.h = Math.ceil(maxY + CPAD * 2 - 2);
   }
-  function placeMembers(c) {
-    var x0 = c.x - c.w / 2, y0 = c.y - c.h / 2;
-    c.rows.forEach(function (r) { if (r.node) { r.node.x = x0 + r.x; r.node.y = y0 + r.y; } });
-  }
-  function buildContainers() {
-    var list = [];
-    model.nodes.forEach(function (n) { if (!n.box && isShown(n)) list.push(n); });
-    Object.keys(model.boxes).forEach(function (id) {
-      var b = model.boxes[id];
-      var c = boxState[id] || (boxState[id] = { id: id, isBox: true });
-      c.box = b; c.ring = b.ring === "user" ? "user" : "kernel"; c.cluster = b.cluster;
-      layoutBox(c);
-      if (!c.count) return;
-      if (c.x == null) {
-        var t = target(c) || zoneCenter(c.ring);
-        c.x = t.x + jitter(id, "x") * 260; c.y = t.y + jitter(id, "y") * 200;
-      }
-      clampNode(c);
-      list.push(c);
+  function buildHead(l, bubbles) {
+    var chips = [], x = 12, y = LAY_HEAD, lineH = 24, maxW = HEADW - 10;
+    bubbles.sort(function (a, b) { return (b.anchor ? 1 : 0) - (a.anchor ? 1 : 0) || a.title.localeCompare(b.title); });
+    bubbles.forEach(function (n) {
+      var w = 20 + textW(n.title, "chip");
+      if (x + w > maxW && x > 12) { x = 12; y += lineH; }
+      chips.push({ node: n, x: x + 7, y: y + 9 });
+      x += w + 10;
     });
-    return list;
+    return { chips: chips, h: bubbles.length ? y + lineH : LAY_HEAD };
   }
-  /** grow the world so the boxes fit (area-based), shrink back when they disappear */
-  function fitZones(list) {
-    var area = { user: 0, kernel: 0 };
-    list.forEach(function (c) {
-      var h = half(c), a = (2 * h.w + 40) * (2 * h.h + 40);
-      area[c.ring === "user" ? "user" : "kernel"] += a;
+  function layout() {
+    var shown = model.nodes.filter(isShown);
+    var byLayer = {};
+    shown.forEach(function (n) { (byLayer[n.layer] = byLayer[n.layer] || []).push(n); });
+    var used = {};
+    shown.forEach(function (n) { if (n.col) used[n.col] = true; });
+    var cols = model.columns.filter(function (c) { return used[c.id]; })
+      .map(function (c) { return { id: c.id, label: c.label, tiers: c.tiers, w: 150, count: 0, total: 0 }; });
+    var colById = {};
+    cols.forEach(function (c) { colById[c.id] = c; });
+    model.nodes.forEach(function (n) { if (n.col && colById[n.col]) colById[n.col].total++; });
+    var cells = {};
+    shown.forEach(function (n) {
+      if (!n.col || !colById[n.col]) return;
+      var key = n.layer + "|" + n.col;
+      (cells[key] = cells[key] || { id: key, layer: n.layer, col: n.col, members: [] }).members.push(n);
+      colById[n.col].count++;
     });
-    var s = Math.max(1, Math.sqrt(area.kernel * 2.2 / (2000 * 1160)));
-    var w = Math.round(2000 * s), kh = Math.round(1160 * s);
-    var tallestUser = d3.max(list.filter(function (c) { return c.ring === "user"; }), function (c) { return 2 * half(c).h; }) || 0;
-    var uh = Math.round(Math.max(360, area.user * 2.4 / w + 120, tallestUser + 140));
-    if (Math.abs(w - W) / W > 0.04 || Math.abs(uh - Z.user.h) > 20 || Math.abs(kh - Z.kernel.h) / Z.kernel.h > 0.04) setZones(w, uh, kh);
+    var cellList = Object.keys(cells).map(function (k) { buildCell(cells[k]); return cells[k]; });
+    cellList.forEach(function (ce) { colById[ce.col].w = Math.max(colById[ce.col].w, ce.w); });
+    var x = STRIP + PAD + HEADW + GAP;
+    cols.forEach(function (c) { c.x = x; x += c.w + GAP; });
+    var W = x - GAP + PAD;
+    var y = TOP, prevRing = null, chips = [];
+    var rows = model.layers.filter(function (l) { return byLayer[l.id]; }).map(function (l) {
+      if (prevRing && prevRing !== l.ring) y += RINGGAP;
+      prevRing = l.ring;
+      var head = buildHead(l, byLayer[l.id].filter(function (n) { return !n.col; }));
+      var h = head.h;
+      cols.forEach(function (c) { var ce = cells[l.id + "|" + c.id]; if (ce) h = Math.max(h, ce.h); });
+      var minH = h;
+      if (rowH[l.id] && rowH[l.id] > minH) h = rowH[l.id];
+      var r = { layer: l, ring: l.ring, y: y, h: h, minH: minH, head: head };
+      head.chips.forEach(function (ch) { ch.node.x = STRIP + PAD + ch.x; ch.node.y = y + ch.y; chips.push(ch.node); });
+      cols.forEach(function (c) {
+        var ce = cells[l.id + "|" + c.id];
+        if (!ce) return;
+        ce.x = c.x; ce.y = y; ce.w = c.w; ce.h = h;
+        ce.rows.forEach(function (rw) { if (rw.node) { rw.node.x = ce.x + rw.x; rw.node.y = ce.y + rw.y; } });
+      });
+      y += h + ROWGAP;
+      return r;
+    });
+    return { cols: cols, rows: rows, cells: cells, cellList: cellList, chips: chips, W: W, H: y - ROWGAP + PAD };
   }
 
   // ── drawing ─────────────────────────────────────────────────────────────
   function setupSvg() {
     svg = d3.select("#km-svg");
     var defs = svg.append("defs");
-    [["arrow", "#6b7fa8"], ["arrow-hl", "#f0f6ff"]].forEach(function (m) {
+    [["arrow", "#8b9bc4", 7], ["arrow-hl", "#f0f6ff", 7], ["pipe-arrow", "#3b5680", 9]].forEach(function (m) {
       defs.append("marker").attr("id", m[0]).attr("viewBox", "0 -5 10 10").attr("refX", 9).attr("refY", 0)
-        .attr("markerWidth", 7).attr("markerHeight", 7).attr("orient", "auto")
+        .attr("markerWidth", m[2]).attr("markerHeight", m[2]).attr("orient", "auto")
         .append("path").attr("d", "M0,-4.5L10,0L0,4.5Z").attr("fill", m[1]);
     });
     root = svg.append("g").attr("class", "world");
-    gZones = root.append("g").attr("class", "zones");
-    drawZones();
-    gGroups = root.append("g").attr("class", "groups");
-    gBoxes = root.append("g").attr("class", "boxes");
+    gBg = root.append("g").attr("class", "bg");
+    gPipes = root.append("g").attr("class", "pipes");
+    gCells = root.append("g").attr("class", "cells");
+    gHeads = root.append("g").attr("class", "heads");
     gEdges = root.append("g").attr("class", "edges");
     gLabels = root.append("g").attr("class", "edge-labels");
-    gNodes = root.append("g").attr("class", "nodes");
 
-    zoom = d3.zoom().scaleExtent([0.08, 5]).on("zoom", function (ev) {
-      transform = ev.transform;
-      root.attr("transform", transform);
-      updateLod();
-    });
+    // wheel = scroll (like a document); ctrl/⌘ + wheel or pinch = zoom
+    zoom = d3.zoom().scaleExtent([0.15, 3])
+      .filter(function (ev) { return (ev.type !== "wheel" || ev.ctrlKey || ev.metaKey) && !ev.button; })
+      .on("zoom", function (ev) {
+        transform = ev.transform;
+        root.attr("transform", transform);
+        updateLod();
+        updateColHead();
+      });
     svg.call(zoom).on("dblclick.zoom", null);
+    svg.node().addEventListener("wheel", function (ev) {
+      if (ev.ctrlKey || ev.metaKey) return;
+      ev.preventDefault();
+      var dx = ev.shiftKey ? ev.deltaY : ev.deltaX, dy = ev.shiftKey ? 0 : ev.deltaY;
+      if (ev.deltaMode === 1) { dx *= 16; dy *= 16; }
+      zoom.translateBy(svg, -dx / transform.k, -dy / transform.k);
+    }, { passive: false });
     svg.on("mousemove", function (ev) { if (hoverState && !ev.target.closest("g.node, g.row")) onHover(null); })
       .on("mouseleave", function () { if (hoverState) onHover(null); });
     svg.on("click", function (ev) {
-      if (ev.target === svg.node() || ev.target.closest(".zones")) clearPinned(true);
+      if (ev.target === svg.node() || ev.target.closest(".bg")) clearPinned(true);
     });
-
-    sim = d3.forceSimulation()
-      .force("link", d3.forceLink().id(function (d) { return d.id; })
-        .distance(function (l) { return l.d; }).strength(function (l) { return l.s; }))
-      .force("charge", d3.forceManyBody().strength(function (c) { return c.anchor ? -360 : c.isBox ? -180 : -120; }).distanceMax(520))
-      .force("rect", function () { rectCollide(0.5); rectCollide(0.5); rectCollide(0.5); })
-      .force("cluster", clusterForce)
-      .alphaDecay(0.03)
-      .velocityDecay(0.45)
-      .on("tick", ticked)
-      .on("end", function () { repairOverlaps(); ticked(); });
-  }
-  /** after the forces settle: move any box that still overlaps to the nearest free spot (spiral search).
-   *  Pinned boxes and bubbles stay; larger boxes are placed first. */
-  function repairOverlaps() {
-    var m = 12, cs = sim.nodes();
-    var placed = cs.filter(function (c) { return !c.isBox || c.fx != null; });
-    var todo = cs.filter(function (c) { return c.isBox && c.fx == null; })
-      .sort(function (a, b) { return b.w * b.h - a.w * a.h; });
-    function hits(c, x, y) {
-      var hc = half(c);
-      for (var i = 0; i < placed.length; i++) {
-        var o = placed[i];
-        if ((o.ring === "user") !== (c.ring === "user")) continue;
-        var ho = half(o);
-        if (Math.abs(o.x - x) < hc.w + ho.w + m && Math.abs(o.y - y) < hc.h + ho.h + m) return true;
-      }
-      return false;
-    }
-    todo.forEach(function (c) {
-      if (hits(c, c.x, c.y)) {
-        var best = null;
-        for (var r = 14; r < 1600 && !best; r += 14) {
-          var steps = Math.max(12, Math.round(r / 9));
-          for (var s = 0; s < steps; s++) {
-            var a = s / steps * Math.PI * 2;
-            var p = { x: c.x + Math.cos(a) * r * 1.4, y: c.y + Math.sin(a) * r, w: c.w, h: c.h, isBox: true, ring: c.ring };
-            clampNode(p);
-            if (!hits(c, p.x, p.y)) { best = p; break; }
-          }
-        }
-        if (best) { c.x = best.x; c.y = best.y; }
-      }
-      c.vx = 0; c.vy = 0;
-      placed.push(c);
-    });
-  }
-  /** axis-aligned collision between boxes and bubbles (bubbles as squares) */
-  function rectCollide(k, sideways) {
-    var cs = sim.nodes(), m = 16;
-    for (var i = 0; i < cs.length; i++) {
-      var a = cs[i], ha = half(a);
-      for (var j = i + 1; j < cs.length; j++) {
-        var b = cs[j];
-        if ((a.ring === "user") !== (b.ring === "user")) continue;
-        var hb = half(b), dx = b.x - a.x, dy = b.y - a.y;
-        var ox = ha.w + hb.w + m - Math.abs(dx), oy = ha.h + hb.h + m - Math.abs(dy);
-        if (ox <= 0 || oy <= 0) continue;
-        var fa = a.fx != null ? 0 : 1, fb = b.fx != null ? 0 : 1;
-        if (!fa && !fb) continue;
-        var tot = fa + fb;
-        if (ox < oy || sideways) {
-          var sx = (dx < 0 ? -1 : 1) * ox * k;
-          a.x -= sx * fa / tot; b.x += sx * fb / tot;
-        } else {
-          var sy = (dy < 0 ? -1 : 1) * oy * k;
-          a.y -= sy * fa / tot; b.y += sy * fb / tot;
-        }
-      }
-    }
-  }
-  function clusterForce(alpha) {
-    sim.nodes().forEach(function (n) {
-      if (n.fx != null) return;
-      var t = target(n);
-      var k = t ? (n.isBox ? 0.06 : 0.05) : 0.012;
-      if (!t) t = zoneCenter(n.ring === "user" ? "user" : "kernel");
-      n.vx += (t.x - n.x) * k * alpha;
-      n.vy += (t.y - n.y) * k * alpha;
-    });
-  }
-  function drawGroups() {
-    var gs = Object.keys(model.groups).map(function (k) { return model.groups[k]; });
-    var sel = gGroups.selectAll("text").data(gs, function (g) { return g.id; });
-    sel.exit().remove();
-    sel.enter().append("text").attr("class", "group-label").merge(sel)
-      .attr("x", function (g) { return anchorXY(g).x; }).attr("y", function (g) { return anchorXY(g).y - 30; })
-      .text(function (g) { return g.label; })
-      .style("display", function (g) {
-        return model.nodes.some(function (n) { return n.cluster === g.id && isShown(n); }) ? null : "none";
-      });
   }
   function onNodeClick(ev, n) {
-    // manual double-click: selecting re-renders/raises, which swallows native dblclick
+    // manual double-click: re-rendering on select swallows the native dblclick
     ev.stopPropagation();
     var now = Date.now();
     if (lastClick.id === n.id && now - lastClick.t < 380) { lastClick = { id: null, t: 0 }; expand(n.id); return; }
@@ -847,74 +734,86 @@ code, .mono { font-family: var(--mono); }
   function nodeClass(n) {
     return (n.source === "user" ? " custom" : "") + (n.dtype === "field" || n.dtype === "data" ? " minor" : "");
   }
-
-  function update(reheat) {
-    var containers = buildContainers();
-    fitZones(containers);
-    containers.forEach(function (c) { clampNode(c); if (c.isBox) placeMembers(c); });
-    var boxes = containers.filter(function (c) { return c.isBox; });
-    var bubbles = containers.filter(function (c) { return !c.isBox; });
-
-    var shownIds = new Set(model.nodes.filter(isShown).map(function (n) { return n.id; }));
-    var shownEdges = model.edges.filter(function (e) { return shownIds.has(e.source) && shownIds.has(e.target); });
-    simEdges = shownEdges.map(function (e) {
-      var s = model.byId[e.source], t = model.byId[e.target];
-      return { e: e, source: s, target: t, inbox: !!(s.box && s.box === t.box) };
+  var resizeRAF = 0;
+  function scheduleResizeRender() { if (resizeRAF) return; resizeRAF = requestAnimationFrame(function () { resizeRAF = 0; update(); }); }
+  function drawBackground() {
+    gBg.selectAll("*").remove();
+    var x0 = STRIP + PAD, W = L.W;
+    // ring zones (contiguous rows of one ring) with a vertical label strip
+    var groups = [];
+    L.rows.forEach(function (r) {
+      var g = groups[groups.length - 1];
+      if (g && g.ring === r.ring) g.y1 = r.y + r.h; else groups.push({ ring: r.ring, y0: r.y, y1: r.y + r.h });
     });
-
-    // container links: flows between different containers pull them together a little
-    var agg = {};
-    simEdges.forEach(function (l) {
-      if (l.e.type !== "flow" && l.e.type !== "member") return;
-      var a = containerOf(l.source), b = containerOf(l.target);
-      if (!a || !b || a === b) return;
-      var k = a.id < b.id ? a.id + "|" + b.id : b.id + "|" + a.id;
-      if (!agg[k]) agg[k] = { source: a, target: b, n: 0 };
-      agg[k].n++;
+    groups.forEach(function (g) {
+      gBg.append("rect").attr("class", "zone zone-" + g.ring).attr("x", PAD - 6).attr("y", g.y0 - 8)
+        .attr("width", W - PAD + 12).attr("height", g.y1 - g.y0 + 16).attr("rx", 12);
+      var cy = (g.y0 + g.y1) / 2;
+      gBg.append("text").attr("class", "zone-strip zs-" + g.ring).attr("transform", "translate(" + (PAD + 10) + "," + cy + ") rotate(-90)")
+        .text(RING_STRIP[g.ring]);
     });
-    var cLinks = Object.keys(agg).map(function (k) {
-      var l = agg[k], ha = half(l.source), hb = half(l.target);
-      l.d = Math.max(ha.w, ha.h) + Math.max(hb.w, hb.h) + 70;
-      l.s = Math.min(0.12, 0.03 * l.n);
-      return l;
+    // row bands + stage headers
+    L.rows.forEach(function (r, i) {
+      gBg.append("rect").attr("class", "row-band" + (r.ring === "boundary" ? " boundary" : "")).attr("x", x0).attr("y", r.y)
+        .attr("width", W - x0 - PAD).attr("height", r.h).attr("rx", 6);
+      gBg.append("rect").attr("class", "lay-bg").attr("x", x0).attr("y", r.y).attr("width", HEADW).attr("height", r.h).attr("rx", 6)
+        .style("cursor", "pointer").on("click", function (ev) { ev.stopPropagation(); selectLayer(r.layer.id); });
+      gBg.append("text").attr("class", "lay-t").attr("x", x0 + 12).attr("y", r.y + 19).style("pointer-events", "none").text(r.layer.label);
+      if (r.layer.sub) gBg.append("text").attr("class", "lay-sub").attr("x", x0 + 12).attr("y", r.y + 35).style("pointer-events", "none").text(r.layer.sub);
+      // drag handle on the lane's bottom edge — resize the row; double-click = auto-fit
+      var grip = gBg.append("rect").attr("class", "row-grip").datum(r)
+        .attr("x", x0).attr("y", r.y + r.h - 1).attr("width", W - x0 - PAD).attr("height", Math.max(8, ROWGAP - 2)).attr("rx", 3)
+        .on("dblclick", function (ev, rr) { ev.stopPropagation(); delete rowH[rr.layer.id]; saveRowH(); update(); });
+      grip.append("title").text(r.layer.label + " — 아래로 끌어 높이 조절 (더블클릭 = 자동)");
+      grip.call(d3.drag()
+        .on("start", function () { svg.classed("km-resizing", true); })
+        .on("drag", function (ev, rr) { rowH[rr.layer.id] = Math.max(rr.minH, Math.round(ev.y - rr.y)); scheduleResizeRender(); })
+        .on("end", function () { svg.classed("km-resizing", false); saveRowH(); }));
     });
+    // faint column guides
+    L.cols.forEach(function (c) {
+      gBg.append("line").attr("class", "col-guide").attr("x1", c.x - GAP / 2).attr("x2", c.x - GAP / 2)
+        .attr("y1", TOP - 4).attr("y2", L.H - PAD);
+    });
+  }
+  function update() {
+    L = layout();
+    drawBackground();
+    drawPipes();
 
-    // boxes
-    boxSel = gBoxes.selectAll("g.box").data(boxes, function (c) { return c.id; });
-    boxSel.exit().remove();
-    var be = boxSel.enter().append("g").attr("class", "box")
-      .on("click", function (ev, c) { ev.stopPropagation(); selectBox(c.id); })
-      .call(d3.drag().on("start", dragStart).on("drag", dragged).on("end", dragEnd));
-    be.append("rect").attr("class", "box-bg").attr("rx", 7);
-    be.append("rect").attr("class", "box-head");
-    be.append("rect").attr("class", "box-stripe").attr("width", 4).attr("rx", 2);
-    be.append("text").attr("class", "box-title").attr("x", 12).attr("y", 16);
-    be.append("text").attr("class", "box-count").attr("y", 16);
-    be.append("text").attr("class", "box-sub").attr("x", 12).attr("y", 30);
-    be.append("g").attr("class", "rows");
-    be.append("text").attr("class", "box-big");
-    boxSel = be.merge(boxSel);
-    boxSel.each(function (c) {
-      var g = d3.select(this), col = tierColor(c.tier);
-      g.style("--tc", col);
-      g.select(".box-bg").attr("width", c.w).attr("height", c.h);
-      g.select(".box-head").attr("width", c.w).attr("height", HEAD_H - 4).attr("fill", col);
-      g.select(".box-stripe").attr("height", c.h);
-      g.select(".box-title").text(c.src.label);
-      g.select(".box-count").attr("x", c.w - 10).text(c.count < c.total ? c.count + " / " + c.total : String(c.total));
-      g.select(".box-sub").text("◎ " + c.sub);
-      g.select(".box-big").attr("x", c.w / 2).attr("y", c.h / 2).text(c.src.short);
-      var secs = g.select(".rows").selectAll("text.sec").data(c.rows.filter(function (r) { return r.sec; }), function (r) { return r.sec; });
-      secs.exit().remove();
-      secs.enter().append("text").attr("class", "sec").merge(secs)
-        .attr("x", function (r) { return r.x; }).attr("y", function (r) { return r.y; }).attr("dy", ".35em").text(function (r) { return r.sec; });
-      var rs = g.select(".rows").selectAll("g.row").data(c.rows.filter(function (r) { return r.node; }), function (r) { return r.node.id; });
+    // cells
+    cellSel = gCells.selectAll("g.cell").data(L.cellList, function (c) { return c.id; });
+    cellSel.exit().remove();
+    var ce = cellSel.enter().append("g").attr("class", "cell");
+    ce.append("rect").attr("class", "cell-bg").attr("rx", 6)
+      .on("click", function (ev, c) { ev.stopPropagation(); selectCell(c.id); });
+    ce.append("rect").attr("class", "cell-stripe").attr("width", 3).attr("rx", 1.5);
+    ce.append("g").attr("class", "items");
+    ce.append("text").attr("class", "cell-big");
+    cellSel = ce.merge(cellSel);
+    cellSel.each(function (c) {
+      var g = d3.select(this), colc = colColor(columnById(c.col));
+      g.attr("transform", "translate(" + c.x + "," + c.y + ")").style("--tc", colc);
+      g.select(".cell-bg").attr("width", c.w).attr("height", c.h);
+      g.select(".cell-stripe").attr("height", c.h);
+      var srcs = {};
+      c.members.forEach(function (n) { srcs[n.decl] = (srcs[n.decl] || 0) + 1; });
+      var top = Object.keys(srcs).sort(function (a, b) { return srcs[b] - srcs[a]; });
+      g.select(".cell-big").attr("x", c.w / 2).attr("y", c.h / 2)
+        .text(model.sources[top[0]].short + (top.length > 1 ? " 외" : "") + " · " + c.members.length);
+      var subs = g.select(".items").selectAll("text.cell-sub").data(c.rows.filter(function (r) { return r.sub; }), function (r) { return r.src; });
+      subs.exit().remove();
+      subs.enter().append("text").attr("class", "cell-sub").attr("dy", ".35em").merge(subs)
+        .attr("x", function (r) { return r.x; }).attr("y", function (r) { return r.y; })
+        .style("fill", function (r) { return d3.color(tierColor(model.sources[r.src].tier)).brighter(0.5).formatHex(); })
+        .text(function (r) { return r.sub; });
+      var rs = g.select(".items").selectAll("g.row").data(c.rows.filter(function (r) { return r.node; }), function (r) { return r.node.id; });
       rs.exit().remove();
       var re = rs.enter().append("g").attr("class", "row")
         .on("mouseenter", function (ev, r) { onHover(r.node); })
         .on("mouseleave", function () { onHover(null); })
         .on("click", function (ev, r) { onNodeClick(ev, r.node); });
-      re.append("rect").attr("class", "row-hit").attr("x", -8).attr("y", -ROW_H / 2).attr("height", ROW_H);
+      re.append("rect").attr("class", "row-hit").attr("x", -9).attr("y", -ROW_H / 2).attr("height", ROW_H);
       re.append("circle").attr("r", 4);
       re.append("text").attr("x", 9).attr("dy", ".35em");
       re.merge(rs)
@@ -924,97 +823,115 @@ code, .mono { font-family: var(--mono); }
           var rg = d3.select(this), col2 = DT[r.node.dtype].color;
           rg.select("circle").attr("fill", col2).attr("stroke", d3.color(col2).brighter(0.7).formatHex());
           rg.select("text").text(r.label);
-          rg.select(".row-hit").attr("width", 18 + textW(r.label, "row"));
+          rg.select(".row-hit").attr("width", 20 + textW(r.label, "row"));
         });
     });
-    rowSel = gBoxes.selectAll("g.row");
+    rowSel = gCells.selectAll("g.row");
 
-    // edges: flows always; note links and struct→field membership only while highlighted
+    // stage headers: modules / kernel components as bubbles
+    nodeSel = gHeads.selectAll("g.node").data(L.chips, function (n) { return n.id; });
+    nodeSel.exit().remove();
+    var ne = nodeSel.enter().append("g").attr("class", "node")
+      .on("mouseenter", function (ev, n) { onHover(n); })
+      .on("mouseleave", function () { onHover(null); })
+      .on("click", onNodeClick);
+    ne.append("circle");
+    ne.append("text").attr("x", 11).attr("dy", ".35em");
+    nodeSel = ne.merge(nodeSel);
+    nodeSel.attr("class", function (n) { return "node" + (n.anchor ? " anchor" : "") + nodeClass(n); })
+      .attr("transform", function (n) { return "translate(" + n.x + "," + n.y + ")"; });
+    nodeSel.select("circle").attr("r", function (n) { return n.anchor ? 7 : 5.5; })
+      .attr("fill", function (n) { return d3.color(DT[n.dtype].color).darker(0.3).formatHex(); })
+      .attr("stroke", function (n) { return d3.color(DT[n.dtype].color).brighter(0.6).formatHex(); });
+    nodeSel.select("text").text(function (n) { return n.title; });
+
+    // edges between visible items (drawn on highlight; flows always when 화살표 is on)
+    var shownIds = new Set(model.nodes.filter(isShown).map(function (n) { return n.id; }));
+    simEdges = model.edges.filter(function (e) { return shownIds.has(e.source) && shownIds.has(e.target); })
+      .map(function (e) { return { e: e, source: model.byId[e.source], target: model.byId[e.target] }; });
     edgeSel = gEdges.selectAll("path").data(simEdges, function (l) { return l.e.key + ":" + l.e.type; });
     edgeSel.exit().remove();
     edgeSel = edgeSel.enter().append("path").merge(edgeSel)
-      .attr("class", function (l) { return "edge " + l.e.type + (l.e.origin === "user" ? " user" : "") + (l.inbox ? " inbox" : ""); });
+      .attr("class", function (l) { return "edge " + l.e.type + (l.e.origin === "user" ? " user" : ""); })
+      .attr("d", edgePath);
 
-    // bubbles: modules, kernel components, anchors
-    nodeSel = gNodes.selectAll("g.node").data(bubbles, function (n) { return n.id; });
-    nodeSel.exit().remove();
-    var enter = nodeSel.enter().append("g").attr("class", "node")
-      .on("mouseenter", function (ev, n) { onHover(n); })
-      .on("mouseleave", function () { onHover(null); })
-      .on("click", onNodeClick)
-      .call(d3.drag().on("start", dragStart).on("drag", dragged).on("end", dragEnd));
-    enter.append("circle");
-    enter.append("text");
-    nodeSel = enter.merge(nodeSel);
-    nodeSel.attr("class", function (n) { return "node" + (n.anchor || n.dtype === "component" ? " imp anchor-ish" : " mod") + (n.anchor ? " anchor" : "") + nodeClass(n); });
-    nodeSel.select("circle").attr("r", function (n) { return n.r; })
-      .attr("fill", function (n) { return d3.color(DT[n.dtype].color).darker(n.anchor ? 0.2 : 0.5).formatHex(); })
-      .attr("stroke", function (n) { return d3.color(DT[n.dtype].color).brighter(0.6).formatHex(); });
-    nodeSel.select("text").attr("y", function (n) { return n.r; }).attr("dy", "1.05em").text(function (n) { return n.title; });
-
-    sim.nodes(containers);
-    sim.force("link").links(cLinks);
-    sim.alpha(reheat == null ? 0.6 : reheat).restart();
-    ticked();
-    drawGroups();
+    renderColHead();
     renderLegendCounts();
     refreshHighlight();
     updateLod();
   }
-
+  function drawPipes() {
+    // rule 2: one representative pipe per block→block flow (details show on hover)
+    var rowY = {};
+    L.rows.forEach(function (r) { rowY[r.layer.id] = { y: r.y, h: r.h }; });
+    var agg = {};
+    var shown = new Set(model.nodes.filter(isShown).map(function (n) { return n.id; }));
+    model.edges.forEach(function (e) {
+      if (e.type !== "flow") return;
+      var a = model.byId[e.source], b = model.byId[e.target];
+      if (!a || !b || !shown.has(a.id) || !shown.has(b.id)) return;
+      if (a.layer === b.layer || !rowY[a.layer] || !rowY[b.layer]) return;
+      var k = a.layer + "→" + b.layer;
+      (agg[k] = agg[k] || { from: a.layer, to: b.layer, n: 0 }).n++;
+    });
+    var lane = STRIP + PAD + HEADW - 16;
+    var pipes = Object.keys(agg).map(function (k) { return agg[k]; });
+    var sel = gPipes.selectAll("g.pipe").data(pipes, function (p) { return p.from + "→" + p.to; });
+    sel.exit().remove();
+    var en = sel.enter().append("g").attr("class", "pipe");
+    en.append("path");
+    en.append("title");
+    sel = en.merge(sel);
+    sel.each(function (p) {
+      var g = d3.select(this);
+      var A = rowY[p.from], B = rowY[p.to], down = B.y > A.y;
+      var y0 = down ? A.y + A.h : A.y, y1 = down ? B.y : B.y + B.h;
+      var bend = Math.min(60, Math.abs(y1 - y0) * 0.4) * (down ? 1 : -1);
+      g.select("path").attr("class", "pipe-path")
+        .attr("d", "M" + lane + "," + y0 + "C" + (lane - 26) + "," + (y0 + bend) + " " + (lane - 26) + "," + (y1 - bend) + " " + lane + "," + y1)
+        .attr("stroke-width", Math.min(9, 2 + Math.sqrt(p.n) * 1.6));
+      g.select("title").text(layerById(p.from).label + " → " + layerById(p.to).label + " · 흐름 " + p.n + "개 (호버 시 세부 연결)");
+    });
+  }
   function edgePath(l) {
-    var s = l.source, t = l.target;
-    var off = t.box ? 6 : t.r + 3;
-    if (l.inbox) {
-      // same box: bow out to the left of the rows
-      var cx = Math.min(s.x, t.x) - 26 - Math.abs(t.y - s.y) * 0.12, cy = (s.y + t.y) / 2;
-      var ux = t.x - cx, uy = t.y - cy, ud = Math.sqrt(ux * ux + uy * uy) || 1;
-      return "M" + (s.x - 5) + "," + s.y + "Q" + cx + "," + cy + " " + (t.x - ux / ud * off) + "," + (t.y - uy / ud * off);
+    var s = l.source, t = l.target, sx = s.x, sy = s.y, tx = t.x, ty = t.y;
+    if (Math.abs(tx - sx) < 60) {
+      // same column: bow out to the left
+      var bx = Math.min(sx, tx) - 28 - Math.min(90, Math.abs(ty - sy) * 0.12);
+      var ex = tx - 7, ey = ty;
+      l.mx = bx + 8; l.my = (sy + ty) / 2;
+      return "M" + (sx - 6) + "," + sy + "C" + bx + "," + sy + " " + bx + "," + ty + " " + ex + "," + ey;
     }
-    var dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-    return "M" + s.x + "," + s.y + "L" + (t.x - dx / d * off) + "," + (t.y - dy / d * off);
+    var dir = tx > sx ? 1 : -1, mx = (sx + tx) / 2;
+    l.mx = mx; l.my = (sy + ty) / 2;
+    return "M" + (sx + dir * 6) + "," + sy + "C" + mx + "," + sy + " " + mx + "," + ty + " " + (tx - dir * 7) + "," + ty;
   }
-  function ticked() {
-    var cs = sim.nodes();
-    cs.forEach(clampNode);
-    cs.forEach(function (c) { if (c.isBox) placeMembers(c); });
-    if (boxSel) boxSel.attr("transform", function (c) { return "translate(" + (c.x - c.w / 2) + "," + (c.y - c.h / 2) + ")"; });
-    if (edgeSel) edgeSel.filter(function (l) { return l.e.type === "flow" || (l.hl && !l.inbox); }).attr("d", edgePath);
-    if (nodeSel) nodeSel.attr("transform", function (n) { return "translate(" + n.x + "," + n.y + ")"; });
-    gLabels.selectAll("text").attr("x", function (l) { return (l.source.x + l.target.x) / 2; })
-      .attr("y", function (l) { return (l.source.y + l.target.y) / 2 - 4; });
+  /** sticky column headers (HTML, follows the horizontal pan/zoom) */
+  function renderColHead() {
+    var box = $("km-colhead");
+    box.innerHTML = '<div class="ch lay" data-x="' + (STRIP + PAD) + '" data-w="' + HEADW + '">단계 · 구성요소</div>' + L.cols.map(function (c) {
+      return '<div class="ch" style="--tc:' + colColor(c) + '" data-x="' + c.x + '" data-w="' + c.w + '" title="' + esc(c.label) + '"><b>' +
+        esc(c.label) + '</b><span>' + c.count + (c.count < c.total ? " / " + c.total : "") + "</span></div>";
+    }).join("");
+    updateColHead();
   }
-
+  function updateColHead() {
+    var k = transform.k;
+    document.querySelectorAll("#km-colhead .ch").forEach(function (el) {
+      var x = +el.getAttribute("data-x"), w = +el.getAttribute("data-w");
+      el.style.left = (transform.x + x * k) + "px";
+      el.style.width = Math.max(0, w * k) + "px";
+    });
+  }
   function updateLod() {
     var k = transform.k;
-    var lod = k < 0.7 ? 0 : k < 1 ? 1 : 2;
-    svg.attr("class", "lod-" + lod);
+    svg.attr("class", "lod-" + (k < 0.55 ? 0 : 2) + (showFlows ? " show-flows" : ""));
     svg.classed("focus", !!(hoverState || pinned));
     var el = svg.node();
-    el.style.setProperty("--nfs", (11 / k).toFixed(2) + "px");
-    el.style.setProperty("--mfs", (11 / Math.max(k, 0.8)).toFixed(2) + "px");
-    el.style.setProperty("--ifs", (13 / Math.max(k, 0.35)).toFixed(2) + "px");
-    el.style.setProperty("--efs", (10.5 / Math.max(k, 0.5)).toFixed(2) + "px");
-    el.style.setProperty("--gfs", (14 / Math.max(k, 0.3)).toFixed(2) + "px");
-    el.style.setProperty("--bfs", Math.min(60, 11.5 / k).toFixed(2) + "px");
+    el.style.setProperty("--efs", (10.5 / Math.max(k, 0.6)).toFixed(2) + "px");
+    el.style.setProperty("--bfs", Math.min(44, 12 / k).toFixed(2) + "px");
     el.style.setProperty("--rfs", (10.5 / k).toFixed(2) + "px");
-  }
-
-  function dragStart(ev, n) {
-    if (!ev.active) sim.alphaTarget(0.2).restart();
-    n._moved = false; n._was = n.fx != null;
-    n.fx = n.x; n.fy = n.y;
-  }
-  function dragged(ev, n) {
-    n._moved = true;
-    n.fx = ev.x; n.fy = n.ring === "boundary" && !n.isBox ? Z.boundary.y : ev.y;
-    var tmp = { x: n.fx, y: n.fy, r: n.r, w: n.w, h: n.h, isBox: n.isBox, ring: n.ring }; clampNode(tmp); n.fx = tmp.x; n.fy = tmp.y;
-  }
-  function dragEnd(ev, n) {
-    if (!ev.active) sim.alphaTarget(0);
-    // a dragged box stays where it was put (초기화 releases it); bubbles spring back unless anchored
-    if (n.anchor) return;
-    if (n.isBox ? (!n._moved && !n._was) : true) { n.fx = null; n.fy = null; }
+    el.style.setProperty("--lfs", Math.max(13, Math.min(40, 12 / k)).toFixed(2) + "px");
   }
 
   // ── highlight ───────────────────────────────────────────────────────────
@@ -1033,12 +950,8 @@ code, .mono { font-family: var(--mono); }
   }
   function onHover(n) {
     hoverState = n ? neighborhood(n.id) : null;
-    nodeSel.select("circle").interrupt();
-    nodeSel.filter(function (d) { return n && d.id === n.id; }).select("circle")
-      .transition().duration(220).ease(d3.easeBackOut).attr("r", function (d) { return d.r * 1.5; });
-    nodeSel.filter(function (d) { return !n || d.id !== n.id; }).select("circle")
-      .transition().duration(220).attr("r", function (d) { return d.r; });
-    rowSel.select("circle").interrupt().attr("r", function (r) { return n && r.node.id === n.id ? 6.5 : 4; });
+    nodeSel.select("circle").attr("r", function (d) { return (d.anchor ? 7 : 5.5) * (n && d.id === n.id ? 1.45 : 1); });
+    rowSel.select("circle").attr("r", function (r) { return n && r.node.id === n.id ? 6.5 : 4; });
     refreshHighlight();
   }
   function refreshHighlight() {
@@ -1052,20 +965,19 @@ code, .mono { font-family: var(--mono); }
     rowSel.classed("hl", function (r) { return isHl(r.node); })
       .classed("primary", function (r) { return isPrimary(r.node); })
       .classed("trail", function (r) { return isTrail(r.node); });
-    boxSel.classed("hl", function (c) {
-      return !!st && (st.box === c.id || c.rows.some(function (r) { return r.node && (st.nodes.has(r.node.id) || isTrail(r.node)); }));
-    }).classed("sel", function (c) { return !!(pinned && pinned.box === c.id); });
+    cellSel.classed("hl", function (c) {
+      return !!st && (st.cell === c.id || c.members.some(function (n) { return st.nodes.has(n.id) || isTrail(n); }));
+    }).classed("sel", function (c) { return !!(pinned && pinned.cell === c.id); });
     edgeSel.each(function (l) { l.hl = !!st && st.edges.has(l.e.key + ":" + l.e.type); })
       .classed("hl", function (l) { return l.hl; });
-    if (st) edgeSel.filter(function (l) { return l.hl; }).attr("d", edgePath).raise();
+    if (st) edgeSel.filter(function (l) { return l.hl; }).raise();
     var labeled = st ? simEdges.filter(function (l) { return l.hl && l.e.type === "flow"; }) : [];
     var ls = gLabels.selectAll("text").data(labeled, function (l) { return l.e.key + ":" + l.e.type; });
     ls.exit().remove();
     ls.enter().append("text").attr("class", "edge-label").merge(ls)
       .text(function (l) { return l.e.label; })
-      .attr("x", function (l) { return (l.source.x + l.target.x) / 2; })
-      .attr("y", function (l) { return (l.source.y + l.target.y) / 2 - 4; });
-    if (!hoverState && pinned) nodeSel.filter(function (n) { return pinned.nodes.has(n.id); }).raise();
+      .attr("x", function (l) { return l.mx; })
+      .attr("y", function (l) { return l.my - 4; });
     glowRegions(st);
   }
   function glowRegions(st) {
@@ -1087,46 +999,97 @@ code, .mono { font-family: var(--mono); }
   function clearPinned(closeDetail) {
     pinned = null; selected = null; regionFocus = null;
     if (scenario) closeScenario(true);
-    if (closeDetail) $("km-detail").hidden = true;
+    if (closeDetail) { $("km-detail").innerHTML = INSPECTOR_EMPTY; showTab("mem"); }
     refreshHighlight();
   }
 
   // ── actions ─────────────────────────────────────────────────────────────
+  var INSPECTOR_EMPTY = '<p class="ins-empty">노드·.sys 드라이버·셀을 클릭하면 여기에 상세가 열립니다.</p>';
+  function showTab(name) {
+    document.querySelectorAll(".km-tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === name)); });
+    $("km-mem").hidden = name !== "mem";
+    $("km-pane-ins").hidden = name !== "inspector";
+  }
   function selectNode(id, fly) {
     var n = model.byId[id];
     if (!n) return;
     if (scenario) closeScenario(true);
     regionFocus = null;
-    if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(0.5); }
+    if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(); }
     selected = id;
     pinned = neighborhood(id);
     refreshHighlight();
-    showDetail(n);
+    (isDriver(n) ? showDriverInspector : showDetail)(n);
     if (fly) flyTo([n]);
   }
   function expand(id) {
     var added = showNodes(neighborIds(id));
-    update(0.5);
+    update();
     selectNode(id, false);
     toast(added ? model.byId[id].title + ": 이웃 " + added + "개 펼침" : "이미 모든 이웃이 보입니다");
   }
-  function selectBox(id) {
-    var c = boxState[id];
-    if (!c || !c.box) return;
+  function selectCell(key) {
+    var c = L && L.cells[key];
+    if (!c) return;
     if (scenario) closeScenario(true);
     regionFocus = null; selected = null;
     var set = new Set(), regs = {};
-    c.rows.forEach(function (r) { if (r.node) { set.add(r.node.id); r.node.regions.forEach(function (x) { regs[x] = true; }); } });
-    pinned = { nodes: set, edges: edgesAmong(set), primary: null, regions: Object.keys(regs), slotNodes: set, box: id };
+    c.members.forEach(function (n) { set.add(n.id); n.regions.forEach(function (x) { regs[x] = true; }); });
+    pinned = { nodes: set, edges: new Set(), primary: null, regions: Object.keys(regs), slotNodes: set, cell: key };
     refreshHighlight();
-    showBoxDetail(c);
+    showCellDetail(key);
+  }
+  function selectLayer(id) {
+    var layer = layerById(id);
+    if (!layer) return;
+    if (scenario) closeScenario(true);
+    regionFocus = null; selected = null;
+    var mem = model.nodes.filter(function (n) { return n.layer === id && isShown(n); });
+    var set = new Set(mem.map(function (n) { return n.id; })), regs = {};
+    mem.forEach(function (n) { n.regions.forEach(function (r) { regs[r] = true; }); });
+    pinned = { nodes: set, edges: new Set(), primary: null, primaries: set, regions: Object.keys(regs), slotNodes: set, layer: id };
+    refreshHighlight();
+    showSubsystemInspector(id);
+  }
+  function showSubsystemInspector(id) {
+    var layer = layerById(id);
+    var mem = model.nodes.filter(function (n) { return n.layer === id; });
+    var heads = mem.filter(function (n) { return !n.col; });
+    var byCol = {};
+    mem.forEach(function (n) { if (n.col) (byCol[n.col] = byCol[n.col] || []).push(n); });
+    var bugs = mem.filter(function (n) { return n.dtype === "bugclass"; });
+    var linkedBugs = {};
+    mem.forEach(function (n) { adj[n.id].forEach(function (a) { var m = model.byId[a.other]; if (m && m.dtype === "bugclass") linkedBugs[m.id] = m; }); });
+    bugs.forEach(function (b) { linkedBugs[b.id] = b; });
+    var bugList = Object.keys(linkedBugs).map(function (k) { return linkedBugs[k]; });
+    var priv = mem.filter(function (n) { return tierOf(n) === "private"; }).length;
+    var ring = layer.ring;
+    var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
+      '<h2><span class="dot" style="background:' + (ring === "user" ? "#58a6ff" : ring === "boundary" ? "#e3b341" : "#ff7b72") + ';width:12px;height:12px;border-radius:3px"></span>' + esc(layer.label) + "</h2>" +
+      '<div class="ko">아키텍처 블록 (시스템 단계)</div>' +
+      '<div class="badges"><span class="badge subsys ring-' + ring + '">' + RING_LABEL[ring] + "</span>" +
+      '<span class="badge">항목 ' + mem.length + "개</span>" + (heads.length ? '<span class="badge">모듈 ' + heads.length + "개</span>" : "") +
+      (priv ? '<span class="badge" style="color:#ff7b72;border-color:rgba(255,123,114,.5)">비공개 ' + priv + "개</span>" : "") + "</div>" +
+      (layer.desc ? '<p class="summary">' + esc(layer.desc) + "</p>" : layer.sub ? '<p class="summary">' + esc(layer.sub) + "</p>" : "") +
+      (heads.length ? "<h4>구성 모듈 · 구성요소</h4><div class=\"chips\">" + heads.sort(function (a, b) { return a.title.localeCompare(b.title); }).map(function (n) { return chip(n.id, ""); }).join("") + "</div>" : "") +
+      "<h4>선언 출처별 분포</h4><div class=\"chips\">" + model.columns.filter(function (c) { return byCol[c.id]; }).map(function (c) {
+        return '<span class="chip" data-cell="' + esc(id + "|" + c.id) + '" style="border-color:' + colColor(c) + '">' + esc(c.label) + ' <span class="lbl">' + byCol[c.id].length + "</span></span>"; }).join("") + "</div>" +
+      '<section class="ins-sec"><h3><b>!</b> 취약점 통계</h3>' +
+      '<div class="cve-stat"><span><b>' + bugList.length + '</b> <span class="s">연관 취약점 노트</span></span>' +
+      '<span><b>' + priv + '</b> <span class="s">비공개 항목</span></span></div>' +
+      (bugList.length ? '<div class="chips">' + bugList.sort(function (a, b) { return a.title.localeCompare(b.title); }).map(function (n) { return chip(n.id, ""); }).join("") + "</div>" :
+        '<p class="ins-na">이 블록에 연결된 취약점 노트가 아직 없습니다. CVE·버그 노트를 만들어 이 단계의 드라이버와 edges로 연결하세요.</p>') + "</section>" +
+      '<div class="actions"><button type="button" class="km-btn" data-act="flyto">이 블록으로 이동</button></div>';
+    var el = openInspector(h);
+    var b = el.querySelector('[data-act="flyto"]'); if (b) b.onclick = function () { flyTo(mem.filter(isShown)); };
+    flyTo(mem.filter(isShown));
   }
   function focusRegion(rid) {
     if (scenario) closeScenario(true);
     if (regionFocus === rid) { clearPinned(false); return; }
     var ids = model.nodes.filter(function (n) { return n.regions.indexOf(rid) >= 0; }).map(function (n) { return n.id; });
     var added = showNodes(ids);
-    if (added) update(0.4);
+    if (added) update();
     regionFocus = rid; selected = null;
     var set = new Set(ids);
     pinned = { nodes: set, edges: edgesAmong(set), primary: null, primaries: set, regions: [rid], slotNodes: set };
@@ -1135,31 +1098,32 @@ code, .mono { font-family: var(--mono); }
     toast((r ? r.name : rid) + ": 노드 " + ids.length + "개" + (added ? " (" + added + "개 새로 표시)" : ""));
     flyTo(ids.map(function (id) { return model.byId[id]; }));
   }
+  function availWidth() { return $("km-svg").getBoundingClientRect().width; }
+  /** bring nodes into view, keeping text readable (zoom never drops below .75) */
   function flyTo(nodes) {
-    nodes = nodes.filter(function (n) { return n && n.x != null; });
+    nodes = nodes.filter(function (n) { return n && n.x != null && isFinite(n.x); });
     if (!nodes.length) return;
-    var box = $("km-svg").getBoundingClientRect();
-    var detailOpen = !$("km-detail").hidden;
-    var availW = box.width - (detailOpen ? Math.min(410, box.width * 0.47) : 0);
-    var x0 = d3.min(nodes, function (n) { return n.x; }) - 120, x1 = d3.max(nodes, function (n) { return n.x; }) + 120;
-    var y0 = d3.min(nodes, function (n) { return n.y; }) - 100, y1 = d3.max(nodes, function (n) { return n.y; }) + 100;
-    var k = Math.min(1.6, Math.max(0.3, Math.min(availW / (x1 - x0), box.height / (y1 - y0))));
-    var t = d3.zoomIdentity.translate(availW / 2 - k * (x0 + x1) / 2, box.height / 2 - k * (y0 + y1) / 2).scale(k);
-    svg.transition().duration(650).call(zoom.transform, t);
+    var box = $("km-svg").getBoundingClientRect(), aw = availWidth();  // eslint-disable-line
+    var x0 = d3.min(nodes, function (n) { return n.x; }) - 60, x1 = d3.max(nodes, function (n) { return n.x; }) + 220;
+    var y0 = d3.min(nodes, function (n) { return n.y; }) - 60, y1 = d3.max(nodes, function (n) { return n.y; }) + 60;
+    var k = Math.min(1.3, Math.max(0.75, Math.min(aw / (x1 - x0), (box.height - 40) / (y1 - y0))));
+    var t = d3.zoomIdentity.translate(aw / 2 - k * (x0 + x1) / 2, 20 + (box.height - 20) / 2 - k * (y0 + y1) / 2).scale(k);
+    svg.transition().duration(550).call(zoom.transform, t);
   }
+  /** fit the table's width; scroll (wheel) for the rest */
   function fitAll() {
+    if (!L) return;
     var box = $("km-svg").getBoundingClientRect();
-    var k = Math.min(box.width / (W + 40), box.height / (H + 40));
-    svg.transition().duration(500).call(zoom.transform,
-      d3.zoomIdentity.translate((box.width - k * W) / 2, (box.height - k * H) / 2).scale(k));
+    var k = Math.min(1.15, Math.max(0.3, (box.width - 16) / L.W));
+    var ty = L.H * k < box.height ? (box.height - L.H * k) / 2 : 0;
+    svg.transition().duration(450).call(zoom.transform, d3.zoomIdentity.translate((box.width - k * L.W) / 2, ty).scale(k));
   }
   function setView(v) {
     view = v;
     document.querySelectorAll(".km-seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === v)); });
     visible = new Set();
     model.nodes.forEach(function (n) { if (v === "all" || n.core) visible.add(n.id); });
-    model.nodes.forEach(function (n) { if (visible.has(n.id)) seedPosition(n); });
-    update(0.9);
+    update();
     refreshHighlight();
   }
 
@@ -1174,7 +1138,6 @@ code, .mono { font-family: var(--mono); }
     return r ? r.name : rid;
   }
   function showDetail(n) {
-    var el = $("km-detail");
     var cl = n.cluster ? (model.groups[n.cluster] ? model.groups[n.cluster].label : (model.byId[n.cluster] || {}).title) : null;
     var outs = adj[n.id].filter(function (a) { return a.dir === "out" && a.e.type !== "link"; });
     var ins = adj[n.id].filter(function (a) { return a.dir === "in" && a.e.type !== "link"; });
@@ -1186,7 +1149,7 @@ code, .mono { font-family: var(--mono); }
       '<div class="badges"><span class="badge">' + esc(DT[n.dtype].label) + (n.kindLabel && n.kindLabel !== DT[n.dtype].label ? " · " + esc(n.kindLabel) : "") + "</span>" +
       '<span class="badge ring-' + n.ring + '">' + RING_LABEL[n.ring] + "</span>" +
       (cl ? '<span class="badge">◎ ' + esc(cl) + "</span>" : "") +
-      (n.decl ? '<span class="badge decl" data-box="' + esc(n.box) + '" style="--tc:' + tierColor(tierOf(n)) + '" title="같은 선언 상자 보기">선언 · ' +
+      (n.decl ? '<span class="badge decl" data-cell="' + esc(n.layer + "|" + n.col) + '" style="--tc:' + tierColor(tierOf(n)) + '" title="같은 칸(단계×출처) 보기">선언 · ' +
         esc(srcOf(n).label) + "</span>" : "") +
       (n.source === "glossary" ? (n.status === "checked" ? '<span class="badge ok">확인됨</span>' : '<span class="badge">초안</span>') : "") +
       (src ? '<span class="badge">' + src + "</span>" : "") + "</div>" +
@@ -1206,19 +1169,7 @@ code, .mono { font-family: var(--mono); }
       (n.source !== "glossary" ? '<button type="button" class="km-btn" data-act="note">노트로 복사</button>' : "") +
       (n.source === "user" || n.userEdited ? '<button type="button" class="km-btn" data-act="delete">내 추가 삭제</button>' : "") +
       "</div>";
-    el.innerHTML = h;
-    el.hidden = false;
-    el.scrollTop = 0;
-    el.querySelector(".x").onclick = function () { el.hidden = true; clearPinned(false); };
-    el.querySelectorAll("[data-node]").forEach(function (c) { c.onclick = function () { selectNode(c.getAttribute("data-node"), true); }; });
-    el.querySelectorAll("[data-region]").forEach(function (c) { c.onclick = function () { focusRegion(c.getAttribute("data-region")); }; });
-    el.querySelectorAll("[data-box]").forEach(function (c) { c.onclick = function () { selectBox(c.getAttribute("data-box")); flyToBox(c.getAttribute("data-box")); }; });
-    el.querySelectorAll(".body a[data-gl]").forEach(function (a) {
-      a.onclick = function (ev) {
-        var id = a.getAttribute("data-gl");
-        if (model.byId[id]) { ev.preventDefault(); selectNode(id, true); }
-      };
-    });
+    var el = openInspector(h);
     var act = function (name, fn) { var b = el.querySelector('[data-act="' + name + '"]'); if (b) b.onclick = fn; };
     act("expand", function () { expand(n.id); });
     act("note", function () {
@@ -1228,53 +1179,145 @@ code, .mono { font-family: var(--mono); }
     });
     act("delete", function () { removeAddition(n); });
   }
-  function flyToBox(id) {
-    var c = boxState[id];
-    if (!c || c.x == null) return;
-    flyTo([{ x: c.x - c.w / 2 + 60, y: c.y - c.h / 2 + 40 }, { x: c.x + c.w / 2 - 60, y: c.y + c.h / 2 - 40 }]);
-  }
-  function showBoxDetail(c) {
-    var el = $("km-detail"), tier = model.tiers[c.tier] || {}, col = tierColor(c.tier);
-    var all = c.box.members.map(function (id) { return model.byId[id]; });
-    var hidden = all.filter(function (n) { return !isShown(n); });
-    var groups = {};
-    all.forEach(function (n) { (groups[sectionOf(n)] = groups[sectionOf(n)] || []).push(n); });
-    var others = model.nodes.filter(function (n) { return n.decl === c.box.source && n.box !== c.id; });
-    var otherBoxes = {};
-    others.forEach(function (n) { otherBoxes[n.box] = (otherBoxes[n.box] || 0) + 1; });
-    var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
-      '<h2><span class="dot" style="background:' + col + ';width:12px;height:12px;border-radius:3px"></span>' + esc(c.src.label) + "</h2>" +
-      '<div class="ko">' + esc(tier.label || c.tier) + "</div>" +
-      '<div class="badges"><span class="badge" style="color:' + col + ';border-color:' + col + '">선언 상자</span>' +
-      '<span class="badge ring-' + c.box.ring + '">' + RING_LABEL[c.box.ring] + "</span>" +
-      '<span class="badge">◎ ' + esc(clusterLabel(c.box.cluster) || "소속 없음") + "</span>" +
-      '<span class="badge">' + all.length + "개" + (hidden.length ? " · " + hidden.length + "개 숨김" : "") + "</span></div>" +
-      '<p class="summary" style="font-size:12.5px;color:var(--muted)">' + esc(TIER_NOTE[c.tier] || "") + "</p>" +
-      SECTIONS.concat([["module", "모듈"], ["component", "구성요소"]]).filter(function (s) { return groups[s[0]]; }).map(function (s) {
-        return "<h4>" + esc(s[1]) + " (" + groups[s[0]].length + ")</h4><div class=\"chips\">" + groups[s[0]].sort(function (a, b) {
-          return a.title.localeCompare(b.title); }).map(function (n) { return chip(n.id, isShown(n) ? "" : "숨김"); }).join("") + "</div>";
-      }).join("") +
-      (Object.keys(otherBoxes).length ? "<h4>같은 출처의 다른 상자</h4><div class=\"chips\">" + Object.keys(otherBoxes).map(function (b) {
-        return '<span class="chip" data-box="' + esc(b) + '">◎ ' + esc(clusterLabel(model.boxes[b].cluster) || "소속 없음") +
-          ' <span class="lbl">' + otherBoxes[b] + "</span></span>"; }).join("") + "</div>" : "") +
-      '<div class="actions">' + (hidden.length ? '<button type="button" class="km-btn" data-act="showall">숨은 ' + hidden.length + "개 모두 표시</button>" : "") +
-      '<button type="button" class="km-btn" data-act="unpin">상자 위치 고정 해제</button></div>';
-    el.innerHTML = h;
-    el.hidden = false;
+  function openInspector(html) {
+    var el = $("km-detail");
+    el.innerHTML = html;
     el.scrollTop = 0;
-    el.querySelector(".x").onclick = function () { el.hidden = true; clearPinned(false); };
+    showTab("inspector");
+    el.querySelector(".x").onclick = function () { showTab("mem"); clearPinned(false); };
     el.querySelectorAll("[data-node]").forEach(function (x) { x.onclick = function () { selectNode(x.getAttribute("data-node"), true); }; });
-    el.querySelectorAll("[data-box]").forEach(function (x) {
-      x.onclick = function () {
-        var b = x.getAttribute("data-box");
-        if (!boxState[b] || !boxState[b].count) { showNodes(model.boxes[b].members); update(0.4); }
-        selectBox(b); flyToBox(b);
-      };
+    el.querySelectorAll("[data-region]").forEach(function (x) { x.onclick = function () { focusRegion(x.getAttribute("data-region")); }; });
+    el.querySelectorAll("[data-cell]").forEach(function (x) { x.onclick = function () { var k = x.getAttribute("data-cell"); if (L && L.cells[k]) { selectCell(k); flyToCell(k); } }; });
+    el.querySelectorAll("[data-copy]").forEach(function (x) { x.onclick = function () { copyText(x.getAttribute("data-copy"), "복사됨"); }; });
+    el.querySelectorAll(".body a[data-gl]").forEach(function (a) {
+      a.onclick = function (ev) { var id = a.getAttribute("data-gl"); if (model.byId[id]) { ev.preventDefault(); selectNode(id, true); } };
     });
-    var act = function (name, fn) { var b = el.querySelector('[data-act="' + name + '"]'); if (b) b.onclick = fn; };
-    act("showall", function () { showNodes(c.box.members); update(0.4); selectBox(c.id); flyToBox(c.id); });
-    act("unpin", function () { c.fx = null; c.fy = null; sim.alpha(0.3).restart(); toast("상자 고정 해제"); });
+    return el;
   }
+  function flyToCell(key) {
+    var c = L && L.cells[key];
+    if (!c) return;
+    flyTo([{ x: c.x, y: c.y }, { x: c.x + c.w, y: c.y + c.h }]);
+  }
+  function showCellDetail(key) {
+    var c = L && L.cells[key];
+    if (!c) return;
+    var layer = layerById(c.layer), column = columnById(c.col), colc = colColor(column);
+    var groups = {};
+    c.members.forEach(function (n) { (groups[sectionOf(n)] = groups[sectionOf(n)] || []).push(n); });
+    var srcs = {};
+    c.members.forEach(function (n) { srcs[n.decl] = (srcs[n.decl] || 0) + 1; });
+    var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
+      '<h2><span class="dot" style="background:' + colc + ';width:12px;height:12px;border-radius:3px"></span>' + esc(column.label) + "</h2>" +
+      '<div class="ko">' + esc(layer.label) + "</div>" +
+      '<div class="badges"><span class="badge ring-' + layer.ring + '">' + RING_LABEL[layer.ring] + "</span>" +
+      '<span class="badge" style="color:' + colc + ';border-color:' + colc + '">' + c.members.length + "개</span>" +
+      Object.keys(srcs).map(function (sid) { return '<span class="badge">' + esc(model.sources[sid].short) + " " + srcs[sid] + "</span>"; }).join("") + "</div>" +
+      '<p class="summary" style="font-size:12.5px;color:var(--muted)">' + esc(layer.sub || "") + "</p>" +
+      SECTIONS.concat([["module", "모듈"], ["component", "구성요소"]]).filter(function (sc) { return groups[sc[0]]; }).map(function (sc) {
+        return "<h4>" + esc(sc[1]) + " (" + groups[sc[0]].length + ")</h4><div class=\"chips\">" +
+          groups[sc[0]].sort(function (a, b) { return a.title.localeCompare(b.title); }).map(function (n) { return chip(n.id, ""); }).join("") + "</div>";
+      }).join("");
+    openInspector(h);
+  }
+
+  // ── .sys 드라이버 인스펙터 (5단 섹션) ───────────────────────────────────────
+  function isDriver(n) { return (n.dtype === "module" || n.dtype === "component") && /\.(sys|exe)$/i.test(n.title); }
+  function driverMembers(n) {
+    var seen = {}, out = [];
+    model.nodes.forEach(function (m) { if (m.cluster === n.id && m.id !== n.id) { seen[m.id] = 1; out.push(m); } });
+    adj[n.id].forEach(function (a) { var m = model.byId[a.other]; if (m && !seen[m.id] && !isDriver(m) && m.dtype !== "module") { seen[m.id] = 1; out.push(m); } });
+    return out;
+  }
+  function insChip(id, lbl) { return model.byId[id] ? chip(id, lbl) : ""; }
+  function copyBtn(cmd) { return ' <button type="button" class="km-copy" data-copy="' + esc(cmd) + '" title="복사">' + esc(cmd) + " ⧉</button>"; }
+  function na(hint) { return '<p class="ins-na">미기재' + (hint ? ' · <span class="hint">' + esc(hint) + "</span>" : "") + "</p>"; }
+  function insSec(num, title, inner) {
+    return '<section class="ins-sec"><h3><b>' + num + "</b> " + esc(title) + "</h3>" + inner + "</section>";
+  }
+  var METHOD_RISK = { "METHOD_NEITHER": ["위험", "danger"], "METHOD_IN_DIRECT": ["주의", "warn"], "METHOD_OUT_DIRECT": ["주의", "warn"], "METHOD_BUFFERED": ["안전", "ok"] };
+  function showDriverInspector(n) {
+    var mem = driverMembers(n);
+    var baseName = n.title.replace(/\.(sys|exe)$/i, "");
+    var fns = mem.filter(function (m) { return m.dtype === "function"; });
+    var structs = mem.filter(function (m) { return m.dtype === "struct"; });
+    var priv = function (m) { return tierOf(m) === "private"; };
+    var byTitle = function (a, b) { return a.title.localeCompare(b.title); };
+    function pick(re, arr) { return (arr || mem).filter(function (m) { return re.test(m.title); }); }
+
+    // 1. Identity & Registry
+    // 프레임워크는 "이 드라이버 자신의 구성원 이름"으로만 추정 (데이터 흐름 인접은 프레임워크가 아님)
+    var fw = [];
+    if (mem.some(function (m) { return /^(wdf|evt|pwdf)/i.test(m.title); })) fw.push("KMDF · Wdf01000.sys");
+    if (mem.some(function (m) { return /^flt|FLT_REGISTRATION/i.test(m.title); })) fw.push("미니필터 · fltmgr.sys");
+    if (mem.some(function (m) { return /^(ndis|net_buffer|miniport)/i.test(m.title); })) fw.push("NDIS 미니포트/프로토콜");
+    if (!fw.length) fw.push("WDM (추정 · 노트에 decl/프레임워크 기재 권장)");
+    var regPath = "HKLM\\SYSTEM\\CurrentControlSet\\Services\\" + baseName;
+    var regChips = mem.filter(function (m) { return m.dtype === "registry" || /ImagePath|^Start|Type$/.test(m.title); });
+    var devs = mem.filter(function (m) { return /\\Device|\\\\\.\\|GlobalRoot|SymbolicLink|\\Dos/i.test(m.title); });
+    var sec1 = '<dl class="ins-dl"><dt>프레임워크</dt><dd>' + fw.map(esc).join(" · ") + "</dd>" +
+      "<dt>레지스트리</dt><dd><code>" + esc(regPath) + "</code>" + copyBtn("reg query \"" + regPath + "\"") + "</dd></dl>" +
+      "<h4>Start / ImagePath</h4>" + (regChips.length ? '<div class="chips">' + regChips.map(function (m) { return chip(m.id, ""); }).join("") + "</div>" : na("reg query 로 Start·ImagePath 확인 후 노트에 추가")) +
+      "<h4>디바이스 객체 · 심볼릭 링크 · ACL</h4>" + (devs.length ? '<div class="chips">' + devs.map(function (m) { return chip(m.id, ""); }).join("") + "</div>" : na("WinDbg !drvobj " + baseName + " 2 · !devobj · !sd 로 확인"));
+
+    // 2. Attack surface
+    var majors = mem.filter(function (m) { return /^IRP_MJ_|MajorFunction|Dispatch/i.test(m.title); }).sort(byTitle);
+    var ioctls = mem.filter(function (m) { return /ioctl|0x[0-9a-f]{4,}/i.test(m.title); }).sort(byTitle);
+    var methods = model.nodes.filter(function (m) { return /^METHOD_(BUFFERED|IN_DIRECT|OUT_DIRECT|NEITHER)$/.test(m.title); });
+    var sec2 = "<h4>MajorFunction · 디스패치</h4>" + (majors.length ? '<div class="chips">' + majors.map(function (m) { return chip(m.id, ""); }).join("") + "</div>" : na("!drvobj " + baseName + " 7 로 MajorFunction 테이블 덤프")) +
+      "<h4>IOCTL</h4>" + (ioctls.length ? '<div class="chips">' + ioctls.map(function (m) { return chip(m.id, ""); }).join("") + "</div>" : na("IOCTL 코드·핸들러를 노트에 추가하면 여기 모임")) +
+      "<h4>버퍼 전달 방식 (위험도)</h4><div class=\"chips\">" + methods.sort(function (a, b) {
+        var o = { "METHOD_NEITHER": 0, "METHOD_IN_DIRECT": 1, "METHOD_OUT_DIRECT": 2, "METHOD_BUFFERED": 3 };
+        return (o[a.title] == null ? 9 : o[a.title]) - (o[b.title] == null ? 9 : o[b.title]);
+      }).map(function (m) {
+        var r = METHOD_RISK[m.title] || ["", ""];
+        return '<span class="chip" data-node="' + esc(m.id) + '">' + esc(m.title) + (r[0] ? ' <span class="risk ' + r[1] + '">' + r[0] + "</span>" : "") + "</span>";
+      }).join("") + "</div>";
+
+    // 3. Functions & private structs
+    function fnList(arr, lbl) {
+      return "<h4>" + lbl + " (" + arr.length + ")</h4>" + (arr.length ? '<div class="chips">' + arr.sort(byTitle).map(function (m) { return chip(m.id, priv(m) ? "비공개" : ""); }).join("") + "</div>" : na());
+    }
+    var sec3 = fnList(fns, "함수") + fnList(structs, "구조체") +
+      (mem.some(priv) ? "" : '<p class="ins-na"><span class="hint">비공개 구조체·오프셋은 IDA/심볼로 복원 후 노트에 추가 (decl: private)</span></p>');
+
+    // 4. Pool & memory
+    var regCount = {};
+    mem.concat([n]).forEach(function (m) { m.regions.forEach(function (r) { regCount[r] = (regCount[r] || 0) + 1; }); });
+    var regIds = Object.keys(regCount);
+    var sec4 = "<h4>사용 메모리 영역</h4>" + (regIds.length ? '<div class="chips">' + regIds.map(function (r) {
+        return '<span class="chip" data-region="' + esc(r) + '">▣ ' + esc(regionName(r)) + ' <span class="lbl">' + regCount[r] + "</span></span>"; }).join("") + "</div>" : na("노트의 memory: 필드로 지정")) +
+      "<h4>Pool 태그</h4>" + na("WinDbg: " ) .replace("</p>", copyBtn("!poolused 2") + copyBtn("!poolfind Tag") + "</p>");
+
+    // 5. CVE & audit checklist
+    var bugs = model.nodes.filter(function (m) { return m.dtype === "bugclass" && (m.cluster === n.id || adj[n.id].some(function (a) { return a.other === m.id; }) || mem.some(function (x) { return adj[x.id].some(function (a) { return a.other === m.id; }); })); }).sort(byTitle);
+    var checklist = [];
+    if (majors.length || ioctls.length) checklist.push("IOCTL 입력 길이·포인터 검증 (<code>ProbeForRead/Write</code>, 길이 하한) 확인");
+    checklist.push("<code>METHOD_NEITHER</code> 핸들러 내 <code>Type3InputBuffer</code> 직접 접근 전 Probe 누락 여부");
+    checklist.push("<code>IRP_MJ_CLEANUP</code> ↔ IOCTL 간 객체/락 경합 (UAF·TOCTOU)");
+    checklist.push("정수 연산 후 할당 크기 오버플로 (<code>ExAllocatePool2</code> 인자)");
+    var sec5 = "<h4>연관 취약점 노트</h4>" + (bugs.length ? '<div class="chips">' + bugs.map(function (m) { return chip(m.id, ""); }).join("") + "</div>" : na("CVE·취약점 노트를 만들어 이 드라이버와 edges로 연결")) +
+      "<h4>일반 점검 포인트 (수동)</h4><ul class=\"ins-check\">" + checklist.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>";
+
+    var layer = layerById(n.layer);
+    var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
+      '<h2><span class="dot" style="background:' + DT[n.dtype].color + ';width:12px;height:12px"></span>' + esc(n.title) + "</h2>" +
+      (n.ko ? '<div class="ko">' + esc(n.ko) + "</div>" : "") +
+      '<div class="badges"><span class="badge">드라이버 인스펙터</span><span class="badge ring-' + n.ring + '">' + RING_LABEL[n.ring] + "</span>" +
+      (layer ? '<span class="badge">▤ ' + esc(layer.label) + "</span>" : "") +
+      '<span class="badge">구성원 ' + mem.length + "개</span>" + (n.url ? '<a class="badge" href="' + esc(n.url) + '" target="_blank" rel="noopener">노트 ↗</a>' : "") + "</div>" +
+      (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
+      insSec("1", "기본 프로필 · 로드 설정", sec1) +
+      insSec("2", "외부 공격 표면 (진입점)", sec2) +
+      insSec("3", "내부 함수 · 비공개 구조체", sec3) +
+      insSec("4", "메모리 할당 패턴", sec4) +
+      insSec("5", "연관 취약점 · 감사 체크리스트", sec5) +
+      '<div class="actions"><button type="button" class="km-btn" data-act="expand">그래프에서 이웃 펼치기</button>' +
+      (n.url ? '<a class="km-btn" href="' + esc(n.url) + '" target="_blank" rel="noopener">용어집에서 열기 ↗</a>' : "") + "</div>";
+    var el = openInspector(h);
+    var b = el.querySelector('[data-act="expand"]'); if (b) b.onclick = function () { expand(n.id); };
+  }
+
   var TIER_NOTE = {
     wdk: "WDK 헤더에 공개 선언된 것. 드라이버가 #include 해서 그대로 쓸 수 있고 MS 문서가 있다.",
     sdk: "Windows SDK(유저 모드) 헤더에 공개 선언된 Win32 API·형식.",
@@ -1303,7 +1346,7 @@ code, .mono { font-family: var(--mono); }
     var box = $("km-legend-items");
     var tiersUsed = {};
     model.nodes.forEach(function (n) { var t = tierOf(n); if (t) tiersUsed[t] = true; });
-    box.innerHTML = '<div class="lg-sec">선언 출처 (상자)</div>' + Object.keys(model.tiers).filter(function (t) { return tiersUsed[t]; }).map(function (t) {
+    box.innerHTML = '<div class="lg-sec">선언 출처 (열)</div>' + Object.keys(model.tiers).filter(function (t) { return tiersUsed[t]; }).map(function (t) {
       return '<button type="button" data-tier="' + t + '" aria-pressed="' + String(!hiddenTiers[t]) + '"><span class="dot sq" style="background:' +
         tierColor(t) + '"></span>' + esc(model.tiers[t].label) + '<span class="n" data-tcount="' + t + '"></span></button>';
     }).join("") + '<details class="lg-types"' + (typesOpen ? " open" : "") + '><summary class="lg-sec">항목 타입 (점 색)</summary>' + Object.keys(DT).map(function (k) {
@@ -1316,7 +1359,7 @@ code, .mono { font-family: var(--mono); }
         var t = b.getAttribute("data-tier");
         hiddenTiers[t] = !hiddenTiers[t];
         b.setAttribute("aria-pressed", String(!hiddenTiers[t]));
-        update(0.3);
+        update();
       };
     });
     box.querySelectorAll("button[data-type]").forEach(function (b) {
@@ -1324,7 +1367,7 @@ code, .mono { font-family: var(--mono); }
         var k = b.getAttribute("data-type");
         hiddenTypes[k] = !hiddenTypes[k];
         b.setAttribute("aria-pressed", String(!hiddenTypes[k]));
-        update(0.3);
+        update();
       };
     });
   }
@@ -1379,7 +1422,7 @@ code, .mono { font-family: var(--mono); }
           var ids = (slot.getAttribute("data-nodes") || "").split(" ").filter(Boolean);
           if (!ids.length) return;
           if (ids.length === 1) { selectNode(ids[0], true); return; }
-          showNodes(ids); update(0.3);
+          showNodes(ids); update();
           var set = new Set(ids);
           regionFocus = null; selected = null;
           pinned = { nodes: set, edges: edgesAmong(set), primaries: set, regions: [rid], slotNodes: set };
@@ -1455,8 +1498,7 @@ code, .mono { font-family: var(--mono); }
     scenario = s; stepIdx = 0;
     var all = [];
     s.steps.forEach(function (st) { all = all.concat(st.nodes); });
-    if (showNodes(all)) update(0.5);
-    $("km-detail").hidden = true;
+    if (showNodes(all)) update();
     $("km-caption").hidden = false;
     showStep();
   }
@@ -1545,7 +1587,7 @@ code, .mono { font-family: var(--mono); }
       rebuild(true);
       var id = model.lookup.resolve(name);
       showNodes([id].concat(tid ? [tid] : []));
-      update(0.6);
+      update();
       selectNode(id, true);
       toast(existing ? "연결 추가됨" : "'" + name + "' 추가됨");
       ["name", "summary", "target", "label"].forEach(function (k) { f[k].value = ""; });
@@ -1554,7 +1596,7 @@ code, .mono { font-family: var(--mono); }
       if (!additions.nodes.length && !additions.edges.length) { toast("지울 추가 항목이 없습니다"); return; }
       if (!window.confirm("브라우저에 저장된 내 추가 노드 " + additions.nodes.length + "개, 연결 " + additions.edges.length + "개를 지울까요?")) return;
       additions = { nodes: [], edges: [] };
-      saveAdditions(); rebuild(true); update(0.5); clearPinned(true);
+      saveAdditions(); rebuild(true); update(); clearPinned(true);
     };
   }
   function removeAddition(n) {
@@ -1565,7 +1607,7 @@ code, .mono { font-family: var(--mono); }
         return [M.norm(e[0]), M.norm(e[1])].every(function (k) { return k !== key && k !== keyName; });
       });
     }
-    saveAdditions(); rebuild(true); update(0.4); clearPinned(true);
+    saveAdditions(); rebuild(true); update(); clearPinned(true);
     toast("'" + n.title + "' 추가분 삭제됨");
   }
 
@@ -1574,13 +1616,18 @@ code, .mono { font-family: var(--mono); }
     setupSearch();
     setupAddForm();
     document.querySelectorAll(".km-seg button").forEach(function (b) { b.onclick = function () { setView(b.getAttribute("data-view")); }; });
-    $("km-legend-toggle").onclick = function () {
-      var lg = $("km-legend"); lg.classList.toggle("closed");
-      this.setAttribute("aria-expanded", String(!lg.classList.contains("closed")));
+    document.querySelectorAll(".km-tab").forEach(function (b) { b.onclick = function () { showTab(b.getAttribute("data-tab")); }; });
+    $("km-flows").onclick = function () { showFlows = !showFlows; this.setAttribute("aria-pressed", String(showFlows)); updateLod(); };
+    $("km-legend-btn").onclick = function () {
+      var lg = $("km-legend"); lg.hidden = !lg.hidden;
+      this.setAttribute("aria-expanded", String(!lg.hidden));
+    };
+    $("km-legend-close").onclick = function () {
+      $("km-legend").hidden = true;
+      $("km-legend-btn").setAttribute("aria-expanded", "false");
     };
     $("km-reset").onclick = function () {
-      hiddenTypes = {}; hiddenTiers = {};
-      Object.keys(boxState).forEach(function (k) { boxState[k].fx = null; boxState[k].fy = null; });
+      hiddenTypes = {}; hiddenTiers = {}; showFlows = false; rowH = {}; saveRowH();
       closeScenario(true); clearPinned(true);
       setView("core"); renderLegend(); renderLegendCounts(); fitAll();
     };
@@ -1609,7 +1656,7 @@ code, .mono { font-family: var(--mono); }
     setupSvg();
     rebuild(false);
     setupUI();
-    update(1);
+    update();
     fitAll();
     $("km-loading").remove();
     // /kernel-map/view/#IRP → open that node (glossary ids and names both work)
