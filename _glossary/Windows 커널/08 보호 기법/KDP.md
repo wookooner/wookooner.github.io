@@ -2,7 +2,7 @@
 title: "KDP"
 ko: "커널 데이터 보호"
 kind: mitigation
-aliases: ["Kernel Data Protection", "MmProtectDriverSection"]
+aliases: ["Kernel Data Protection"]
 summary: "Kernel Data Protection. 중요한 커널 데이터를 VBS로 읽기 전용으로 만들어 커널 쓰기 공격에서 보호하는 기능(Windows 10 2004+)."
 related: ["[[VBS]]", "[[HVCI]]", "[[DSE]]", "[[PatchGuard]]"]
 status: draft

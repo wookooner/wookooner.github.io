@@ -18,3 +18,21 @@ status: draft
 ## 헷갈리는 점
 
 - METHOD_BUFFERED에서 `Information`이 사용자에게 복사될 바이트 수를 정한다. 크게 잡으면 [[Info leak]].
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> A driver sets an IRP's I/O status block to indicate the final status of an I/O request, before calling IoCompleteRequest for the IRP.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+
+### 필드
+
+- [[IO_STATUS_BLOCK.Status|Status]] — 완료 상태
+- [[IO_STATUS_BLOCK.Pointer|Pointer]] — 예약됨
+- [[IO_STATUS_BLOCK.Information|Information]] — 정보 값
+
+### 출처
+
+- Microsoft Learn: [IO_STATUS_BLOCK](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_io_status_block)

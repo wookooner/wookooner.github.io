@@ -7,6 +7,7 @@ summary: "사용자 모드 DeviceIoControl이 커널에서 도달하는 시스�
 defined_in: "ntoskrnl.exe · 시스템 서비스"
 related: ["[[DeviceIoControl]]", "[[IRP_MJ_DEVICE_CONTROL]]", "[[IOCTL]]", "[[IRP]]", "[[Transfer type]]"]
 status: draft
+decl: ntifs
 ---
 
 ## 어떻게 쓰이나
@@ -23,3 +24,37 @@ status: draft
 ## 확인 방법
 
 - `DeviceIoControl` 호출을 WinDbg에서 `bp nt!NtDeviceIoControlFile`으로 잡아 인자를 본다.
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> Learn more about the NtDeviceIoControlFile function.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `ntifs.h` |
+| IRQL | PASSIVE_LEVEL (see Remarks section) |
+| 라이브러리 | NtosKrnl.lib · NtosKrnl.exe |
+| 최소 지원 | Windows 2000 |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `FileHandle` | in | Handle returned by ZwCreateFile or ZwOpenFile for the file object representing the device to which the control information should be given or from which information should be returned. | [[NtCreateFile]], [[NtOpenFile]], [[ZwCreateFile]], [[NtOpenFile]] |
+| `Event` | in, optional | Handle for a caller-created event. |  |
+| `ApcRoutine` | in, optional | Address of an optional, caller-supplied APC routine to be called when the requested operation completes. |  |
+| `ApcContext` | in, optional | Pointer to a caller-determined context area. |  |
+| `IoStatusBlock` | out | Pointer to a variable that receives the final completion status and information about the operation. |  |
+| `IoControlCode` | in | IOCTL_*Xxx* code that indicates which device I/O control operation is to be carried out on, usually by the underlying device driver. |  |
+| `InputBuffer` | in, optional | Pointer to a caller-allocated input buffer that contains device-specific information to be given to the target device. | [[IO_STACK_LOCATION]] |
+| `InputBufferLength` | in | Size, in bytes, of the buffer at InputBuffer. | [[IO_STACK_LOCATION]] |
+| `OutputBuffer` | out, optional | Pointer to a caller-allocated output buffer in which information is returned from the target device. | [[IO_STACK_LOCATION]] |
+| `OutputBufferLength` | in | Size, in bytes, of the buffer at OutputBuffer. | [[IO_STACK_LOCATION]] |
+
+### 반환값
+
+ZwDeviceIoControlFile returns STATUS_SUCCESS if the underlying driver(s) successfully carried out the requested operation.
+
+### 출처
+
+- Microsoft Learn: [NtDeviceIoControlFile](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntdeviceiocontrolfile)

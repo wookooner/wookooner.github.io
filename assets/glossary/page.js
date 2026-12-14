@@ -33,8 +33,22 @@
     Array.prototype.forEach.call(app.querySelectorAll(".gl-entry"), function (e) { entries[e.id] = e; });
     var kind = "";
 
+    // bodies of generated reference notes come from one JSON, fetched the first time one is opened
+    var lazyHtml = null;
+    function fillLazy(sec) {
+      var box = sec && sec.querySelector(".gl-html[data-lazy]");
+      if (!box) return;
+      if (!lazyHtml) {
+        lazyHtml = fetch(app.getAttribute("data-lazy-src")).then(function (r) { return r.json(); });
+      }
+      lazyHtml.then(function (map) {
+        if (map[sec.id] != null) { box.innerHTML = map[sec.id]; box.removeAttribute("data-lazy"); }
+      }).catch(function () { lazyHtml = null; box.innerHTML = '<p class="gl-muted">본문을 불러오지 못했습니다. 새로고침해 주세요.</p>'; });
+    }
+
     function select(id, scroll) {
       var target = entries[id] || null;
+      fillLazy(target);
       Object.keys(entries).forEach(function (k) { entries[k].hidden = entries[k] !== target; });
       intro.hidden = !!target;
       links.forEach(function (a) {

@@ -2,7 +2,7 @@
 title: "Bug check"
 ko: "버그체크 (BSOD)"
 kind: concept
-aliases: ["버그체크", "BSOD", "KeBugCheckEx", "블루스크린"]
+aliases: ["버그체크", "BSOD", "블루스크린"]
 summary: "커널이 더 진행하면 위험하다고 판단해 시스템을 의도적으로 멈추는 것. 흔히 말하는 블루스크린(BSOD)."
 related: ["[[Bug check codes]]", "[[CrashControl]]", "[[WinDbg commands]]"]
 status: draft

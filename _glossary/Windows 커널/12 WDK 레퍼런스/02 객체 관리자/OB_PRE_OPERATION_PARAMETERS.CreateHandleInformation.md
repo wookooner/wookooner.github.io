@@ -1,0 +1,21 @@
+---
+title: "OB_PRE_OPERATION_PARAMETERS.CreateHandleInformation"
+ko: "핸들 열기 정보"
+kind: field
+summary: "열리는 핸들에 관한 정보가 들어 있는 OB_PRE_CREATE_HANDLE_INFORMATION 구조체이다."
+defined_in: "OB_PRE_OPERATION_PARAMETERS의 필드 (wdm.h)"
+related: ["[[OB_PRE_OPERATION_PARAMETERS]]"]
+autolink: false
+status: draft
+source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_ob_pre_operation_parameters"
+---
+
+## 공식 설명
+
+> An OB_PRE_CREATE_HANDLE_INFORMATION structure that contains information that is specific to a handle that is being opened.
+
+- 소속: [[OB_PRE_OPERATION_PARAMETERS]] (`wdm.h`)
+
+## 출처
+
+- Microsoft Learn: [OB_PRE_OPERATION_PARAMETERS](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_ob_pre_operation_parameters)

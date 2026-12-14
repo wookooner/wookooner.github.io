@@ -34,6 +34,9 @@ module Glossary
     "unknown" => ["미분류", "#6b7280"],
   }.freeze
 
+  # Notes under this folder (generated from the official reference) are many and long: the glossary tab
+  # lists them but loads their bodies from /assets/glossary-html.json when one is opened.
+  LAZY_DIR = "WDK 레퍼런스"
   JSON_KEYS = %w(id title ko kind kind_label path summary defined_in aliases status url autolink).freeze
   # Element ids the Chirpy theme (and our tab page) already use; a term id must not shadow them.
   RESERVED_IDS = %w(
@@ -141,7 +144,7 @@ module Glossary
       "kinds" => KINDS.transform_values { |(label, color)| { "label" => label, "color" => color } },
       "kinds_used" => kinds_used(entries),
       "warnings" => warnings,
-    }
+    }.tap { |r| r["by_id"] = r["terms"].to_h { |t| [t["id"], t] } } # tree.html looks terms up by id (O(1))
   end
 
   def kinds_used(entries)
@@ -177,6 +180,7 @@ module Glossary
         "status" => blank?(data["status"]) ? "draft" : data["status"].to_s,
         "autolink" => data["autolink"] != false,
         "path" => dirs.map { |p| p.sub(%r{\A\d+\s+}, "") },
+        "lazy" => dirs.any? { |p| p.sub(%r{\A\d+\s+}, "") == LAZY_DIR },
         "url" => "#{baseurl}/glossary/##{id}",
         "map" => map_fields(data),
         "_dirs" => dirs, "_content" => d["content"].to_s,
@@ -325,6 +329,7 @@ if defined?(Jekyll)
         Glossary.index = Glossary::Index.new(result["terms"])
         site.data["glossary"] = result
         site.pages << json_page(site, result)
+        site.pages << lazy_html_page(site, result)
         site.pages << kernel_map_page(site, result, md)
         register_tab_titles(site)
       end
@@ -362,6 +367,15 @@ if defined?(Jekyll)
                                    :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
         page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "data.json")
         page.content = JSON.generate(data)
+        page.data["layout"] = nil
+        page.data["render_with_liquid"] = false
+        page.data["sitemap"] = false
+        page
+      end
+
+      def lazy_html_page(site, result)
+        page = Jekyll::PageWithoutAFile.new(site, site.source, "assets", "glossary-html.json")
+        page.content = JSON.generate(result["terms"].select { |t| t["lazy"] }.to_h { |t| [t["id"], t["html"]] })
         page.data["layout"] = nil
         page.data["render_with_liquid"] = false
         page.data["sitemap"] = false

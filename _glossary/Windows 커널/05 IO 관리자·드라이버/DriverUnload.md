@@ -2,7 +2,7 @@
 title: "DriverUnload"
 ko: "드라이버 언로드 루틴"
 kind: function
-aliases: ["Unload routine", "IoDeleteDevice"]
+aliases: ["Unload routine"]
 summary: "드라이버를 내릴 때 불리는 정리 함수. DriverEntry에서 만든 것(장치, 링크, 콜백, 타이머)을 모두 정리한다."
 defined_in: "각 드라이버가 구현 · DRIVER_OBJECT.DriverUnload"
 related: ["[[DriverEntry]]", "[[DRIVER_OBJECT]]", "[[Kernel callbacks]]"]

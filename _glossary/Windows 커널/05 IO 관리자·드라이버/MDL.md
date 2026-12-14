@@ -23,3 +23,26 @@ status: draft
 ## 확인 방법
 
 - `dt nt!_MDL <주소>`
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> An MDL structure is a partially opaque structure that represents a memory descriptor list (MDL).
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+
+### 필드
+
+- [[MDL.Next|Next]] — 다음 MDL
+- [[MDL.Size|Size]] — 크기
+- [[MDL.MdlFlags|MdlFlags]] — MDL 플래그
+- [[MDL.Process|Process]] — 프로세스
+- [[MDL.MappedSystemVa|MappedSystemVa]] — 매핑된 시스템 VA
+- [[MDL.StartVa|StartVa]] — 시작 VA
+- [[MDL.ByteCount|ByteCount]] — 바이트 수
+- [[MDL.ByteOffset|ByteOffset]] — 바이트 오프셋
+
+### 출처
+
+- Microsoft Learn: [MDL](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_mdl)

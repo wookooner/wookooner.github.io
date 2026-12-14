@@ -2,7 +2,7 @@
 title: "시스템 스레드"
 ko: "System thread"
 kind: concept
-aliases: ["System thread", "PsCreateSystemThread", "System worker thread", "IoQueueWorkItem"]
+aliases: ["System thread", "System worker thread"]
 summary: "System 프로세스(PID 4)에 속해 커널 코드만 실행하는 스레드. PreviousMode가 KernelMode라서 이 스레드에서 하는 호출은 검사가 생략된다."
 defined_in: "ntoskrnl.exe · PsCreateSystemThread로 생성 (wdm.h)"
 related: ["[[System process]]", "[[PreviousMode]]", "[[ETHREAD]]", "[[KeStackAttachProcess]]", "[[Access mode mismatch]]"]

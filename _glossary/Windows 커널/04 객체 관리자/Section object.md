@@ -2,7 +2,7 @@
 title: "섹션 객체"
 ko: "Section object"
 kind: concept
-aliases: ["Section object", "ZwCreateSection", "ZwMapViewOfSection", "ZwUnmapViewOfSection", "File mapping"]
+aliases: ["Section object", "File mapping"]
 summary: "공유 메모리·파일 매핑을 나타내는 커널 객체. 사용자 모드의 CreateFileMapping에 해당한다."
 defined_in: "ntoskrnl.exe · Memory Manager"
 related: ["[[Memory Manager]]", "[[Virtual memory]]", "[[Double fetch]]"]

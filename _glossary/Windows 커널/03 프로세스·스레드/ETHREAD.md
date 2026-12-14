@@ -2,7 +2,7 @@
 title: "_ETHREAD"
 ko: "실행부 스레드 블록"
 kind: struct
-aliases: ["ETHREAD", "PETHREAD", "PsGetCurrentThread"]
+aliases: ["ETHREAD", "PETHREAD"]
 summary: "스레드 하나를 나타내는 커널 객체(실행부 부분). 맨 앞 필드 Tcb가 _KTHREAD다."
 defined_in: "ntoskrnl.exe · 비공개 구조체 (PETHREAD만 노출)"
 related: ["[[KTHREAD]]", "[[EPROCESS]]", "[[TEB]]", "[[Impersonation]]"]

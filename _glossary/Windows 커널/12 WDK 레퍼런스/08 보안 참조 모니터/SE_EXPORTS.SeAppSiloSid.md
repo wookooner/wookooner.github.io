@@ -1,0 +1,21 @@
+---
+title: "SE_EXPORTS.SeAppSiloSid"
+ko: "앱 사일로 SID"
+kind: field
+summary: "Windows Store 앱이 실행되는 보안 경계인 앱 사일로를 나타내는 SID이다."
+defined_in: "SE_EXPORTS의 필드 (ntifs.h)"
+related: ["[[SE_EXPORTS]]"]
+autolink: false
+status: draft
+source: "https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_se_exports"
+---
+
+## 공식 설명
+
+> SID that represents an app silo, which is a security boundary within which Windows Store apps run.
+
+- 소속: [[SE_EXPORTS]] (`ntifs.h`)
+
+## 출처
+
+- Microsoft Learn: [SE_EXPORTS](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_se_exports)

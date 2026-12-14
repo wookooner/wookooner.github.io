@@ -2,7 +2,7 @@
 title: "SECURITY_SUBJECT_CONTEXT"
 ko: "보안 주체 컨텍스트"
 kind: struct
-aliases: ["_SECURITY_SUBJECT_CONTEXT", "SeCaptureSubjectContext", "SeReleaseSubjectContext", "SubjectSecurityContext", "SubjectContext"]
+aliases: ["_SECURITY_SUBJECT_CONTEXT", "SubjectSecurityContext", "SubjectContext"]
 summary: "접근 검사 시점의 '누가 요청했나'를 담은 구조체. 현재 스레드의 가장 토큰과 프로세스의 기본 토큰을 붙잡아 둔다."
 defined_in: "WDK 헤더 (wdm.h) · 필드는 불투명하게 다루라고 권고"
 related: ["[[TOKEN]]", "[[Impersonation]]", "[[Access check]]", "[[ACCESS_STATE]]", "[[SePrivilegeCheck]]"]
@@ -22,3 +22,22 @@ status: draft
 ## 확인 방법
 
 - `dt nt!_SECURITY_SUBJECT_CONTEXT`
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> The SECURITY_SUBJECT_CONTEXT structure is used to capture subject security context for access validation and auditing.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+
+### 필드
+
+- [[SECURITY_SUBJECT_CONTEXT.ClientToken|ClientToken]] — 시스템 예약
+- [[SECURITY_SUBJECT_CONTEXT.ImpersonationLevel|ImpersonationLevel]] — 시스템 예약
+- [[SECURITY_SUBJECT_CONTEXT.PrimaryToken|PrimaryToken]] — 시스템 예약
+- [[SECURITY_SUBJECT_CONTEXT.ProcessAuditId|ProcessAuditId]] — 시스템 예약
+
+### 출처
+
+- Microsoft Learn: [SECURITY_SUBJECT_CONTEXT](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_security_subject_context)

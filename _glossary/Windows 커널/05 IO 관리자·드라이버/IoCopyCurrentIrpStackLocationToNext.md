@@ -7,6 +7,7 @@ summary: "현재 I/O 스택 위치 내용을 다음 칸으로 복사한다. 완�
 defined_in: "WDM I/O 관리자"
 related: ["[[IO_STACK_LOCATION]]", "[[IoSetCompletionRoutine]]", "[[IoSkipCurrentIrpStackLocation]]", "[[IoCallDriver]]"]
 status: "draft"
+decl: wdm
 ---
 
 ## 어떻게 쓰이나
@@ -22,3 +23,23 @@ status: "draft"
 ## 확인 방법
 
 - [IoCopyCurrentIrpStackLocationToNext (wdm.h)](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-iocopycurrentirpstacklocationtonext)
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> The IoCopyCurrentIrpStackLocationToNext routine copies the IRP stack parameters from the current I/O stack location to the stack location of the next-lower driver.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+| IRQL | <= DISPATCH_LEVEL |
+| 최소 지원 | Available starting with Windows 2000. |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `Irp` | in, out | A pointer to the IRP. |  |
+
+### 출처
+
+- Microsoft Learn: [IoCopyCurrentIrpStackLocationToNext](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-iocopycurrentirpstacklocationtonext)

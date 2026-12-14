@@ -2,7 +2,7 @@
 title: "접근 검사"
 ko: "Access check"
 kind: concept
-aliases: ["Access check", "SeAccessCheck", "접근 제어 검사"]
+aliases: ["Access check", "접근 제어 검사"]
 summary: "객체를 열 때 토큰과 보안 설명자를 비교해 요청한 권한을 줄지 결정하는 과정. 커널 함수 SeAccessCheck."
 related: ["[[TOKEN]]", "[[Security descriptor]]", "[[Integrity level]]", "[[Privilege]]", "[[Access mode mismatch]]"]
 status: draft

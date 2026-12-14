@@ -2,7 +2,7 @@
 title: "DPC"
 ko: "지연 프로시저 호출"
 kind: concept
-aliases: ["KDPC", "Deferred Procedure Call", "KeInsertQueueDpc"]
+aliases: ["KDPC", "Deferred Procedure Call"]
 summary: "Deferred Procedure Call. 인터럽트 처리에서 급하지 않은 뒷일을 DISPATCH_LEVEL에서 나중에 실행하는 장치."
 related: ["[[IRQL]]", "[[APC]]"]
 status: draft

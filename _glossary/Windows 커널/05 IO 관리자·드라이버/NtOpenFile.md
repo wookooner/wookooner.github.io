@@ -22,3 +22,33 @@ status: draft
 ## 확인 방법
 
 - `bp nt!NtOpenFile`
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> Learn more about the NtOpenFile routine.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `ntifs.h` |
+| IRQL | PASSIVE_LEVEL (see Remarks section) |
+| 라이브러리 | NtosKrnl.lib · NtosKrnl.exe |
+| 최소 지원 | Windows 2000 |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `FileHandle` | out | Pointer to a HANDLE variable that receives a handle to the file. |  |
+| `DesiredAccess` | in | Specifies an ACCESS_MASK value that determines the requested access to the object. | [[NtCreateFile]], [[ACCESS_MASK]] |
+| `ObjectAttributes` | in | Pointer to an OBJECT_ATTRIBUTES structure that specifies the object name and other attributes. | [[OBJECT_ATTRIBUTES]] |
+| `IoStatusBlock` | out | Pointer to an IO_STATUS_BLOCK structure that receives the final completion status and information about the requested operation. | [[IO_STATUS_BLOCK]] |
+| `ShareAccess` | in | Specifies the type of share access for the file. | [[NtCreateFile]] |
+| `OpenOptions` | in | Specifies the options to apply when opening the file. | [[NtCreateFile]] |
+
+### 반환값
+
+NtOpenFile returns STATUS_SUCCESS or the appropriate NTSTATUS error code.
+
+### 출처
+
+- Microsoft Learn: [NtOpenFile](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntopenfile)

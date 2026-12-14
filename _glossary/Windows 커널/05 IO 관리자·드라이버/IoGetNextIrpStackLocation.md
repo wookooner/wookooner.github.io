@@ -7,6 +7,7 @@ summary: "아래 드라이버에게 넘길 '다음' I/O 스택 위치 포인터�
 defined_in: "WDM I/O 관리자"
 related: ["[[IO_STACK_LOCATION]]", "[[IoCallDriver]]", "[[IoSetCompletionRoutine]]", "[[IoCopyCurrentIrpStackLocationToNext]]"]
 status: "draft"
+decl: wdm
 ---
 
 ## 어떻게 쓰이나
@@ -23,3 +24,27 @@ status: "draft"
 ## 확인 방법
 
 - [IoGetNextIrpStackLocation (wdm.h)](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-iogetnextirpstacklocation)
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> The IoGetNextIrpStackLocation routine gives a higher level driver access to the next-lower driver's I/O stack location in an IRP so the caller can set it up for the lower driver.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+| IRQL | Any level |
+| 최소 지원 | Available starting with Windows 2000. |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `Irp` | in | A pointer to the IRP. |  |
+
+### 반환값
+
+IoGetNextIrpStackLocation returns a pointer to the next-lower-level driver's I/O stack location in the given IRP.
+
+### 출처
+
+- Microsoft Learn: [IoGetNextIrpStackLocation](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-iogetnextirpstacklocation)

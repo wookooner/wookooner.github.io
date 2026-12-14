@@ -2,7 +2,7 @@
 title: "PsGetCurrentProcess"
 ko: "현재 프로세스 얻기"
 kind: function
-aliases: ["IoGetCurrentProcess", "PsGetCurrentProcessId"]
+aliases: []
 summary: "지금 실행 중인 스레드가 붙어 있는 프로세스의 PEPROCESS를 돌려준다. 참조 카운트는 올리지 않는다."
 defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
 related: ["[[EPROCESS]]", "[[PsLookupProcessByProcessId]]", "[[KeStackAttachProcess]]"]

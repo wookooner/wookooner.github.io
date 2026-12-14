@@ -23,3 +23,33 @@ status: draft
 ## 확인 방법
 
 - `!drvobj \Driver\<이름> 2` (MajorFunction 표까지)
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> Each driver object represents the image of a loaded kernel-mode driver.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+
+### 필드
+
+- [[DRIVER_OBJECT.Type|Type]] — 객체 유형 식별자
+- [[DRIVER_OBJECT.Size|Size]] — 드라이버 객체 크기
+- [[DRIVER_OBJECT.DeviceObject|DeviceObject]] — 첫 번째 장치 객체
+- [[DRIVER_OBJECT.Flags|Flags]] — 드라이버 플래그
+- [[DRIVER_OBJECT.DriverStart|DriverStart]] — 드라이버 시작 주소
+- [[DRIVER_OBJECT.DriverSize|DriverSize]] — 드라이버 이미지 크기
+- [[DRIVER_OBJECT.DriverSection|DriverSection]] — 드라이버 섹션 객체
+- [[DRIVER_OBJECT.DriverExtension|DriverExtension]] — 드라이버 확장
+- [[DRIVER_OBJECT.DriverName|DriverName]] — 드라이버 이름
+- [[DRIVER_OBJECT.HardwareDatabase|HardwareDatabase]] — 하드웨어 DB 경로
+- [[FastIoDispatch|FastIoDispatch]]
+- [[DRIVER_OBJECT.DriverInit|DriverInit]] — DriverEntry 진입점
+- [[DRIVER_OBJECT.DriverStartIo|DriverStartIo]] — StartIo 진입점
+- [[DriverUnload|DriverUnload]]
+- [[MajorFunction|MajorFunction]]
+
+### 출처
+
+- Microsoft Learn: [DRIVER_OBJECT](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/ns-wdm-_driver_object)

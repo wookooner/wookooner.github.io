@@ -7,6 +7,7 @@ summary: "다음 I/O 스택 위치에 완료 콜백을 설치한다. 아래 드�
 defined_in: "WDM I/O 관리자"
 related: ["[[IO_STACK_LOCATION]]", "[[IO_STACK_LOCATION.CompletionRoutine]]", "[[IoCompleteRequest]]", "[[IoCopyCurrentIrpStackLocationToNext]]", "[[Use-after-free]]"]
 status: "draft"
+decl: wdm
 ---
 
 ## 어떻게 쓰이나
@@ -24,3 +25,27 @@ status: "draft"
 ## 확인 방법
 
 - [IoSetCompletionRoutine (wdm.h)](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-iosetcompletionroutine)
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> The IoSetCompletionRoutine routine registers an IoCompletion routine, which will be called when the next-lower-level driver has completed the requested operation for the given IRP.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+| IRQL | <= DISPATCH_LEVEL |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `Irp` | in | Pointer to the IRP that the driver is processing. | [[IRP]] |
+| `CompletionRoutine` | in, optional | Specifies the entry point for the driver-supplied IoCompletion routine, which is called when the next-lower driver completes the packet. | [[IO_COMPLETION_ROUTINE]] |
+| `Context` | in, optional | Pointer to a driver-determined context to pass to the IoCompletion routine. | [[IO_COMPLETION_ROUTINE]] |
+| `InvokeOnSuccess` | in | Specifies whether the completion routine is called if the IRP is completed with a success status value in the IRP's IO_STATUS_BLOCK structure, based on results of the NT_SUCCESS macro (see Using NTSTATUS values). | [[IO_STATUS_BLOCK]], [[NTSTATUS]] |
+| `InvokeOnError` | in | Specifies whether the completion routine is called if the IRP is completed with a nonsuccess status value in the IRP's IO_STATUS_BLOCK structure. | [[IO_STATUS_BLOCK]] |
+| `InvokeOnCancel` | in | Specifies whether the completion routine is called if a driver or the kernel has called IoCancelIrp to cancel the IRP. | [[IoCancelIrp]] |
+
+### 출처
+
+- Microsoft Learn: [IoSetCompletionRoutine](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-iosetcompletionroutine)

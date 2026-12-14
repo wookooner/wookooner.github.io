@@ -2,7 +2,7 @@
 title: "커널 콜백"
 ko: "Kernel callbacks"
 kind: concept
-aliases: ["Kernel callbacks", "PsSetCreateProcessNotifyRoutineEx", "PsSetCreateThreadNotifyRoutine", "PsSetLoadImageNotifyRoutine", "ObRegisterCallbacks", "CmRegisterCallbackEx", "Notify routine"]
+aliases: ["Kernel callbacks", "CmRegisterCallbackEx", "Notify routine"]
 summary: "프로세스 생성, 스레드 생성, 이미지 로드, 핸들 열기, 레지스트리 작업 때 드라이버에게 알려주는 등록식 알림."
 related: ["[[Process Manager]]", "[[Configuration Manager]]", "[[DriverUnload]]", "[[BYOVD]]"]
 status: draft

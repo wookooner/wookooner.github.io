@@ -2,7 +2,7 @@
 title: "심볼릭 링크 (객체)"
 ko: "Symbolic link object"
 kind: concept
-aliases: ["Symbolic link", "SymbolicLink", "Symlink", "IoDeleteSymbolicLink"]
+aliases: ["Symbolic link", "SymbolicLink", "Symlink"]
 summary: "객체 네임스페이스 안의 별칭 객체. \\??\\MyDevice → \\Device\\MyDevice처럼 다른 이름을 가리킨다."
 related: ["[[Object namespace]]", "[[IoCreateSymbolicLink]]", "[[DEVICE_OBJECT]]"]
 status: draft

@@ -23,3 +23,28 @@ status: draft
 ## 확인 방법
 
 - [공식 문서](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-mmgetsystemaddressformdlsafe)에서 우선순위 인자와 반환 조건을 확인한다.
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> Learn more about: MmGetSystemAddressForMdlSafe
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `wdm.h` |
+| IRQL | <= DISPATCH_LEVEL |
+| 최소 지원 | Windows 2000 |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `Mdl` | in | Pointer to a buffer whose corresponding base virtual address is to be mapped. |  |
+| `Priority` | in | Specifies an MM_PAGE_PRIORITY value that indicates the importance of success under low available PTE conditions. |  |
+
+### 반환값
+
+MmGetSystemAddressForMdlSafe returns the base system-space virtual address that maps the physical pages that the specified MDL describes.
+
+### 출처
+
+- Microsoft Learn: [MmGetSystemAddressForMdlSafe](https://learn.microsoft.com/windows-hardware/drivers/ddi/wdm/nf-wdm-mmgetsystemaddressformdlsafe)

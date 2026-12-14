@@ -2,7 +2,7 @@
 title: "_KTHREAD"
 ko: "커널 스레드 블록"
 kind: struct
-aliases: ["KTHREAD", "Tcb", "KeGetCurrentThread"]
+aliases: ["KTHREAD", "Tcb"]
 summary: "스레드 객체의 커널 계층 부분. 스케줄링 상태, 커널 스택, PreviousMode 등을 담는다."
 defined_in: "ntoskrnl.exe · 비공개 구조체"
 related: ["[[ETHREAD]]", "[[PreviousMode]]", "[[KPCR]]", "[[APC]]"]

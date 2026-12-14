@@ -22,3 +22,37 @@ status: draft
 ## 확인 방법
 
 - `!drvobj <드라이버> 2`에서 `IRP_MJ_FILE_SYSTEM_CONTROL` 항목 확인.
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> Learn more about the NtFsControlFile routine.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `ntifs.h` |
+| IRQL | PASSIVE_LEVEL (see Remarks section) |
+| 라이브러리 | NtosKrnl.lib · NtosKrnl.exe |
+| 최소 지원 | Windows 2000 |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `FileHandle` | in | Handle returned by NtCreateFile or NtOpenFile for the file object representing the file or directory on which the specified action is to be performed. | [[NtCreateFile]], [[NtOpenFile]] |
+| `Event` | in, optional | Handle for a caller-created event. |  |
+| `ApcRoutine` | in, optional | Address of a caller-supplied APC routine to be called when the requested operation completes. |  |
+| `ApcContext` | in, optional | Pointer to a caller-determined context area. |  |
+| `IoStatusBlock` | out | Pointer to an IO_STATUS_BLOCK structure that receives the final completion status and information about the operation. |  |
+| `FsControlCode` | in | FSCTL_*XXX* code that indicates which file system control operation is to be carried out. | [[DeviceIoControl]] |
+| `InputBuffer` | in, optional | Pointer to a caller-allocated input buffer that contains device-specific information to be given to the target driver. |  |
+| `InputBufferLength` | in | Size, in bytes, of the buffer at InputBuffer. |  |
+| `OutputBuffer` | out, optional | Pointer to a caller-allocated output buffer in which information is returned from the target driver. |  |
+| `OutputBufferLength` | in | Size, in bytes, of the buffer at OutputBuffer. |  |
+
+### 반환값
+
+NtFsControlFile returns STATUS_SUCCESS if the control operation was successfully queued to the I/O system.
+
+### 출처
+
+- Microsoft Learn: [NtFsControlFile](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntfscontrolfile)

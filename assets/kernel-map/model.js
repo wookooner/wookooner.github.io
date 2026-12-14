@@ -338,18 +338,20 @@
 
     // 9. edges
     var edges = [];
-    var pairs = {};
+    var pairs = {}, flowKeys = {};
     function pairKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
     function addEdge(from, to, label, type, source) {
       if (!from || !to || from === to) return;
       var key = from + ">" + to;
       if (type !== "link" && type !== "member") {
-        var dup = edges.filter(function (e) { return e.key === key && e.type === "flow"; })[0];
-        if (dup) return;
+        if (flowKeys[key]) return;
+        flowKeys[key] = true;
       }
       if ((type === "link" || type === "member") && pairs[pairKey(from, to)]) return;
       pairs[pairKey(from, to)] = true;
-      edges.push({ key: key, source: from, target: to, label: label || "", type: type, origin: source });
+      var e = { key: key, source: from, target: to, label: label || "", type: type, origin: source };
+      edges.push(e);
+      return e;
     }
     function flowFrom(spec, source, fromId) {
       var f = fromId || lookup.resolve(spec[0]), t = lookup.resolve(spec[1]);
@@ -357,7 +359,9 @@
         warnings.push("edge: " + spec[0] + " → " + spec[1] + " (" + (!f ? spec[0] : spec[1]) + " 노드 없음)");
         return;
       }
-      addEdge(f, t, spec[2] || "관련", "flow", source);
+      // a 4th element names the official page the edge was read from (pipeline edges)
+      var e = addEdge(f, t, spec[2] || "관련", "flow", source);
+      if (e && spec[3]) e.ref = String(spec[3]);
     }
     (overlay.edges || []).forEach(function (e) { flowFrom(e, "overlay"); });
     nodes.forEach(function (n) {
@@ -491,11 +495,14 @@
     // 11. scenarios
     var scenarios = (overlay.scenarios || []).map(function (s) {
       return {
-        id: s.id, title: s.title,
+        id: s.id, title: s.title, section: s.section || "",
         steps: (s.steps || []).map(function (st) {
+          var ids = list(st.nodes).map(function (r) { return lookup.resolve(r); });
+          list(st.nodes).forEach(function (r, i) { if (!ids[i]) warnings.push("scenario " + s.id + ": " + r + " 노드 없음"); });
           return {
-            nodes: list(st.nodes).map(function (r) { return lookup.resolve(r); }).filter(Boolean),
+            nodes: ids.filter(Boolean),
             regions: list(st.regions), text: st.text || "",
+            source: st.source || "", quote: st.quote || "",
           };
         }),
       };
@@ -504,9 +511,9 @@
     // 12. core view
     var core = {};
     list(overlay.core).forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; });
-    edges.forEach(function (e) { if (e.type === "flow") { core[e.source] = true; core[e.target] = true; } });
+    edges.forEach(function (e) { if (e.type === "flow" && !e.ref) { core[e.source] = true; core[e.target] = true; } });
     regions.forEach(function (r) { r.slots.forEach(function (s) { s.nodes.forEach(function (id) { core[id] = true; }); }); });
-    scenarios.forEach(function (s) { s.steps.forEach(function (st) { st.nodes.forEach(function (id) { core[id] = true; }); }); });
+    scenarios.forEach(function (s) { if (!s.section) s.steps.forEach(function (st) { st.nodes.forEach(function (id) { core[id] = true; }); }); });
     anchors.forEach(function (a) { if (a.node) core[a.node] = true; });
     nodes.forEach(function (n) { n.core = !!core[n.id] || n.source === "user" || !!n.userEdited; });
 

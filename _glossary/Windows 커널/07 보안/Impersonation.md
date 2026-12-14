@@ -2,7 +2,7 @@
 title: "가장 (Impersonation)"
 ko: "Impersonation"
 kind: concept
-aliases: ["Impersonation", "Impersonation token", "가장 토큰", "ImpersonateNamedPipeClient", "SeImpersonateClientEx"]
+aliases: ["Impersonation", "Impersonation token", "가장 토큰", "ImpersonateNamedPipeClient"]
 summary: "서버 스레드가 잠시 클라이언트의 토큰을 입고 그 사용자 권한으로 일하는 것."
 related: ["[[TOKEN]]", "[[Privilege]]", "[[Named pipe]]", "[[ETHREAD]]"]
 status: draft

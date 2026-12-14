@@ -22,3 +22,32 @@ status: draft
 ## 확인 방법
 
 - `bp nt!IopOpenLinkOrRenameTarget` 후 이름 바꾸기 실행 → `kb`
+
+## 공식 레퍼런스 (Microsoft Learn)
+
+> The NtSetInformationFile routine in ntifs.h changes various kinds of information about a file object.
+
+| 항목 | 값 |
+|---|---|
+| 헤더 | `ntifs.h` |
+| IRQL | PASSIVE_LEVEL (see Remarks section) |
+| 라이브러리 | NtosKrnl.lib · NtosKrnl.exe |
+| 최소 지원 | Windows 2000. |
+
+### 매개변수
+
+| 이름 | 방향 | 원문 설명 | 관련 |
+|---|---|---|---|
+| `FileHandle` | in | Handle to the file object. | [[NtCreateFile]], [[NtOpenFile]] |
+| `IoStatusBlock` | out | Pointer to an IO_STATUS_BLOCK structure that receives the final completion status and information about the requested operation. | [[IO_STATUS_BLOCK]] |
+| `FileInformation` | in | Pointer to a buffer that contains the information to set for the file. |  |
+| `Length` | in | The size, in bytes, of the FileInformation buffer. |  |
+| `FileInformationClass` | in | The type of information, supplied in the buffer pointed to by FileInformation, to set for the file. | [[NtSetInformationFile]], [[ACCESS_MASK]], [[NtSetInformationFile]] |
+
+### 반환값
+
+NtSetInformationFile returns STATUS_SUCCESS or an appropriate error status.
+
+### 출처
+
+- Microsoft Learn: [NtSetInformationFile](https://learn.microsoft.com/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationfile)
