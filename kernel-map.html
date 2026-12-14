@@ -60,7 +60,11 @@ code, .mono { font-family: var(--mono); }
 .km-link:hover { color: var(--accent); }
 
 /* layout */
-.km-main { position: absolute; top: 48px; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 70% 30%; }
+.km-main { position: absolute; top: 48px; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: minmax(0,1fr) 6px var(--rightw, 30%); }
+.km-divider { background: var(--border); cursor: col-resize; transition: background .15s ease; position: relative; z-index: 5; }
+.km-divider::before { content: ""; position: absolute; inset: 0 -5px; }
+.km-divider:hover, .km-divider.drag { background: var(--accent); }
+body.km-coldrag { cursor: col-resize; user-select: none; }
 .km-graph { position: relative; overflow: hidden; border-right: 1px solid var(--border); }
 #km-svg { width: 100%; height: 100%; display: block; background:
   radial-gradient(circle at 1px 1px, rgba(125,139,171,.08) 1px, transparent 0) 0 0 / 26px 26px, var(--bg); }
@@ -253,7 +257,11 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .ins-dl { display: grid; grid-template-columns: 72px 1fr; gap: 4px 8px; font-size: 12px; margin: 4px 0 2px; }
 .ins-dl dt { color: var(--muted); } .ins-dl dd { margin: 0; word-break: break-word; }
 .ins-dl code, .ins-check code { background: #0b1222; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 11px; color: #ffd27a; }
+.fm-play { font: 600 10.5px var(--sans); color: #1a1205; background: #ffd166; border: none; border-radius: 999px; padding: 2px 10px; cursor: pointer; line-height: 1.5; box-shadow: 0 1px 4px rgba(255,209,102,.3); transition: filter .12s ease, background .12s ease; }
+.fm-play:hover { filter: brightness(1.08); }
+.fm-play.on { background: #ff6b6b; color: #fff; box-shadow: 0 1px 6px rgba(255,107,107,.45); }
 .ins-hint { margin-left: auto; font: 400 10px var(--mono); color: var(--dim); }
+.ins-sec h3 .fm-play + .ins-hint { margin-left: auto; }
 .km-flowmini { overflow: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); margin: 6px 0 2px; }
 .km-flowmini svg { display: block; margin: 0 auto; }
 .fm-node { cursor: pointer; }
@@ -265,6 +273,14 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 .fm-node.end rect { stroke: #f85149; }
 .fm-edge { fill: none; stroke: #6b7fa8; stroke-width: 1.4; marker-end: url(#fm-arrow); }
 .fm-el { fill: #ffe9a8; font: 9px var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--panel2); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
+.km-packet { fill: #ffd166; stroke: #fff6d8; stroke-width: 1.5; filter: drop-shadow(0 0 7px rgba(255,209,102,.9)); }
+.km-packet.tail { fill: rgba(255,209,102,.5); filter: none; }
+.edge.flowing { display: inline !important; stroke: #ffd166 !important; stroke-width: 2.6 !important; opacity: 1 !important; marker-end: url(#arrow-flow) !important; }
+.node.flowing circle, .row.flowing circle { stroke: #ffd166; stroke-width: 3; }
+/* when a flow trace is pinned, keep its lines readable but calm */
+svg.tracing .edge.hl { stroke: #6b7fa8; stroke-width: 1.3; opacity: .5; }
+.fm-node.flowing rect { stroke: #ffd166; stroke-width: 2.4; }
+.fm-edge.flowing { stroke: #ffd166; stroke-width: 2.4; }
 .ins-na { margin: 2px 0 4px; font-size: 11.5px; color: var(--dim); }
 .ins-na .hint { color: var(--muted); }
 .ins-check { margin: 4px 0 2px; padding-left: 16px; font-size: 12px; color: var(--text); }
@@ -344,7 +360,8 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
 
 .km-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-family: var(--mono); }
 @media (max-width: 900px) {
-  .km-main { grid-template-columns: 1fr; grid-template-rows: 62% 38%; }
+  .km-main { grid-template-columns: 1fr; grid-template-rows: minmax(0,1fr) 6px var(--righth, 38%); }
+  .km-divider { cursor: row-resize; }
   .km-graph { border-right: 0; border-bottom: 1px solid var(--border); }
   .km-caption { width: calc(100% - 20px); top: auto; bottom: 54px; }
   .km-brand span, .km-link.opt { display: none; }
@@ -416,6 +433,8 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     </div>
     <div class="km-toast" id="km-toast" role="status"></div>
   </section>
+
+  <div class="km-divider" id="km-divider" role="separator" aria-orientation="vertical" title="드래그로 패널 너비 조절"></div>
 
   <aside class="km-right" aria-label="오른쪽 패널">
     <div class="km-tabs" role="tablist">
@@ -494,7 +513,8 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
   var hoverState = null;
   var scenario = null, stepIdx = 0;
   var regionFocus = null;
-  var svg, root, gBg, gPipes, gCells, gEdges, gLabels, gHeads, zoom;
+  var svg, root, gBg, gPipes, gCells, gEdges, gLabels, gHeads, gPacket, zoom;
+  var playing = false, playRAF = 0, playId = null;
   var transform = d3.zoomIdentity;
   var nodeSel = null, rowSel = null, cellSel = null, edgeSel = null, simEdges = [];
   var L = null;              // current layout
@@ -716,7 +736,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
   function setupSvg() {
     svg = d3.select("#km-svg");
     var defs = svg.append("defs");
-    [["arrow", "#8b9bc4", 7], ["arrow-hl", "#f0f6ff", 7], ["pipe-arrow", "#3b5680", 9]].forEach(function (m) {
+    [["arrow", "#8b9bc4", 7], ["arrow-hl", "#f0f6ff", 7], ["arrow-flow", "#ffd166", 8], ["pipe-arrow", "#3b5680", 9]].forEach(function (m) {
       defs.append("marker").attr("id", m[0]).attr("viewBox", "0 -5 10 10").attr("refX", 9).attr("refY", 0)
         .attr("markerWidth", m[2]).attr("markerHeight", m[2]).attr("orient", "auto")
         .append("path").attr("d", "M0,-4.5L10,0L0,4.5Z").attr("fill", m[1]);
@@ -728,9 +748,11 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     gHeads = root.append("g").attr("class", "heads");
     gEdges = root.append("g").attr("class", "edges");
     gLabels = root.append("g").attr("class", "edge-labels");
+    gPacket = root.append("g").attr("class", "packets");
 
     // wheel = scroll (like a document); ctrl/⌘ + wheel or pinch = zoom
     zoom = d3.zoom().scaleExtent([0.08, 3])
+      .wheelDelta(function (ev) { return -ev.deltaY * (ev.deltaMode === 1 ? 0.025 : ev.deltaMode ? 0.5 : 0.0012); })
       .filter(function (ev) { return (ev.type !== "wheel" || ev.ctrlKey || ev.metaKey) && !ev.button; })
       .on("zoom", function (ev) {
         transform = ev.transform;
@@ -1048,7 +1070,9 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
         '<circle cx="12" cy="' + (NH / 2) + '" r="4" fill="' + DT[n.dtype].color + '"></circle>' +
         '<text x="23" y="' + (NH / 2 + 4) + '">' + esc(label) + "</text><title>" + esc(n.title) + "</title></g>";
     }).join("");
-    return '<section class="ins-sec"><h3><b>\u21c4</b> \uCC98\uB9AC \uACBD\uB85C \xB7 \uC0C1\uD638\uC791\uC6A9<span class="ins-hint">\uC2DC\uC791(\u25CB\uCD08\uB85D) \u2192 \uB05D(\u25CB\uBE68\uAC15) \xB7 ' + ids.length + '\uAC1C \xB7 \uD074\uB9AD=\uC774\uB3D9</span></h3>' +
+    return '<section class="ins-sec"><h3><b>\u21c4</b> \uCC98\uB9AC \uACBD\uB85C \xB7 \uC0C1\uD638\uC791\uC6A9' +
+      '<button type="button" class="fm-play" data-flow="' + esc(id) + '" title="\uBA54\uC778 \uD45C\uC5D0\uC11C \uD328\uD0B7\uC774 \uC120\uC744 \uB530\uB77C \uC21C\uC11C\uB300\uB85C \uD750\uB985\uB2C8\uB2E4">\u25B6 \uC7AC\uC0DD</button>' +
+      '<span class="ins-hint">\uC2DC\uC791(\u25CB\uCD08\uB85D) \u2192 \uB05D(\u25CB\uBE68\uAC15) \xB7 ' + ids.length + '\uAC1C \xB7 \uD074\uB9AD=\uC774\uB3D9</span></h3>' +
       '<div class="km-flowmini"><svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="\uC120\uD0DD \uB178\uB4DC\uC758 \uCC98\uB9AC \uACBD\uB85C">' +
       '<defs><marker id="fm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#6b7fa8"></path></marker></defs>' +
       paths + nodes + "</svg></div></section>";
@@ -1063,6 +1087,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     if (!nodeSel) return;
     var st = hoverState || pinned;
     svg.classed("focus", !!st);
+    svg.classed("tracing", !!(pinned && pinned.trace) && !hoverState);
     var isHl = function (n) { return !!st && st.nodes.has(n.id); };
     var isPrimary = function (n) { return !!st && (st.primary === n.id || !!(st.primaries && st.primaries.has(n.id))); };
     var isTrail = function (n) { return !!(pinned && pinned.trail && pinned.trail.has(n.id)); };
@@ -1102,10 +1127,100 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     $("km-mem").classList.toggle("dimming", regs.size > 0);
   }
   function clearPinned(closeDetail) {
+    if (playing) stopFlow();
     pinned = null; selected = null; regionFocus = null;
     if (scenario) closeScenario(true);
     if (closeDetail) { $("km-detail").innerHTML = INSPECTOR_EMPTY; showTab("mem"); }
     refreshHighlight();
+  }
+
+  // ── flow playback: 선택 노드의 흐름 체인을 따라 패킷을 순서대로 날린다 ─────
+  // Kahn 위상정렬로 간선을 "앞에서 뒤로" 순서화한다(상류→하류). interactionSection 과 같은 논리.
+  function orderedFlowEdges(tr) {
+    var ids = Array.from(tr.ids), indeg = {}, outE = {};
+    ids.forEach(function (x) { indeg[x] = 0; outE[x] = []; });
+    tr.edges.forEach(function (e) { indeg[e.target]++; outE[e.source].push(e); });
+    var lo = {}; model.layers.forEach(function (l, i) { lo[l.id] = i; });
+    var cmp = function (a, b) {
+      var A = model.byId[a], B = model.byId[b];
+      return (lo[A.layer] || 0) - (lo[B.layer] || 0) || A.title.localeCompare(B.title);
+    };
+    var deg = {}; ids.forEach(function (x) { deg[x] = indeg[x]; });
+    var q = ids.filter(function (x) { return !indeg[x]; }).sort(cmp);
+    var out = [], emitted = {}, seen = {}, guard = 0;
+    while (q.length && guard++ < 6000) {
+      var x = q.shift(); if (seen[x]) continue; seen[x] = 1;
+      outE[x].sort(function (a, b) { return cmp(a.target, b.target); }).forEach(function (e) {
+        if (!emitted[e.key]) { emitted[e.key] = 1; out.push(e); }
+        if (--deg[e.target] <= 0 && !seen[e.target]) { q.push(e.target); q.sort(cmp); }
+      });
+    }
+    tr.edges.forEach(function (e) { if (!emitted[e.key]) { emitted[e.key] = 1; out.push(e); } }); // 사이클 잔여
+    return out;
+  }
+  function setFlowingNode(id, on) {
+    if (nodeSel) nodeSel.filter(function (n) { return n.id === id; }).classed("flowing", on);
+    if (rowSel) rowSel.filter(function (r) { return r.node.id === id; }).classed("flowing", on);
+  }
+  function setPlayBtn(on) {
+    document.querySelectorAll(".fm-play").forEach(function (b) {
+      b.textContent = on ? "⏹ 정지" : "▶ 재생";
+      b.classList.toggle("on", on);
+    });
+  }
+  function stopFlow() {
+    playing = false; playId = null;
+    if (playRAF) { cancelAnimationFrame(playRAF); playRAF = 0; }
+    if (gPacket) gPacket.selectAll("*").remove();
+    if (edgeSel) edgeSel.classed("flowing", false);
+    if (nodeSel) nodeSel.classed("flowing", false);
+    if (rowSel) rowSel.classed("flowing", false);
+    setPlayBtn(false);
+  }
+  function toggleFlow(id) { if (playing && playId === id) stopFlow(); else playFlow(id); }
+  function playFlow(id) {
+    stopFlow();
+    if (selected !== id) selectNode(id, false);
+    var tr = flowTrace(id);
+    if (!tr.edges.length) { toast("이 노드에는 데이터 흐름이 없습니다"); return; }
+    var map = {}; simEdges.forEach(function (l) { map[l.e.key] = l; });
+    var seq = orderedFlowEdges(tr).map(function (e) { return map[e.key]; }).filter(Boolean);
+    if (!seq.length) return;
+    flyTo(Array.from(tr.ids).map(function (x) { return model.byId[x]; }).filter(Boolean));
+    playing = true; playId = id; setPlayBtn(true);
+    var packet = gPacket.append("circle").attr("class", "km-packet").attr("r", 5.5);
+    var tmp = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    var i = 0;
+    function runEdge() {
+      if (!playing) return;
+      if (i >= seq.length) {  // 한 바퀴 끝 → 잠깐 쉬고 반복
+        edgeSel.classed("flowing", false);
+        playRAF = requestAnimationFrame(function () {
+          setTimeout(function () { if (playing) { i = 0; runEdge(); } }, 650);
+        });
+        return;
+      }
+      var l = seq[i], d = edgePath(l);
+      tmp.setAttribute("d", d);
+      var len = tmp.getTotalLength(), dur = Math.min(900, Math.max(320, len * 1.25)), t0 = 0;
+      edgeSel.classed("flowing", false);
+      edgeSel.filter(function (e) { return e === l; }).classed("flowing", true).raise();
+      setFlowingNode(l.source.id, true);
+      function frame(now) {
+        if (!playing) return;
+        if (!t0) t0 = now;
+        var pr = Math.min(1, (now - t0) / dur), pt = tmp.getPointAtLength(pr * len);
+        packet.attr("cx", pt.x).attr("cy", pt.y);
+        if (pr < 1) { playRAF = requestAnimationFrame(frame); }
+        else {
+          setFlowingNode(l.target.id, true);
+          i++;
+          playRAF = requestAnimationFrame(function () { setTimeout(runEdge, 120); });
+        }
+      }
+      playRAF = requestAnimationFrame(frame);
+    }
+    runEdge();
   }
 
   // ── actions ─────────────────────────────────────────────────────────────
@@ -1118,11 +1233,23 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
   function selectNode(id, fly) {
     var n = model.byId[id];
     if (!n) return;
+    if (playing) stopFlow();
     if (scenario) closeScenario(true);
     regionFocus = null;
-    if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(); }
+    var tr = flowTrace(id);
+    if (tr.edges.length) {
+      // 흐름이 있으면: 그 흐름 체인(상류→하류)을 메인 표 위에 연결선으로 그대로 띄운다
+      if (!isShown(n)) { showNodes([id].concat(Array.from(tr.ids))); update(); }
+      var regs = {};
+      tr.ids.forEach(function (x) { var m = model.byId[x]; if (m) m.regions.forEach(function (r) { regs[r] = true; }); });
+      var eset = new Set();
+      tr.edges.forEach(function (e) { eset.add(e.key + ":" + e.type); });
+      pinned = { nodes: tr.ids, edges: eset, primary: id, trail: tr.ids, regions: Object.keys(regs), slotNodes: new Set([id]), trace: true };
+    } else {
+      if (!isShown(n)) { showNodes([id].concat(neighborIds(id, 24))); update(); }
+      pinned = neighborhood(id); pinned.edges = new Set();  // 흐름이 없는 노드는 메인 표를 어지럽히지 않는다
+    }
     selected = id;
-    pinned = neighborhood(id); pinned.edges = new Set();  // 연결선은 메인 표가 아니라 인스펙터 처리 경로 섹션에만
     refreshHighlight();
     (isDriver(n) ? showDriverInspector : showDetail)(n);
     if (fly) flyTo([n]);
@@ -1237,6 +1364,46 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     var el = document.getElementById("km-zpct");
     if (el) el.textContent = Math.round((transform.k || 1) * 100) + "%";
   }
+  var PANEL_STORE = "kernel-map.panel.v1";
+  function setupDivider() {
+    var dv = $("km-divider"), main = document.querySelector(".km-main");
+    try {
+      var saved = JSON.parse(localStorage.getItem(PANEL_STORE) || "null");
+      if (saved && saved.w) main.style.setProperty("--rightw", saved.w);
+      if (saved && saved.h) main.style.setProperty("--righth", saved.h);
+    } catch (e) {}
+    var raf = 0;
+    function reflow() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; if (typeof updateColHead === "function") updateColHead(); if (typeof updateLod === "function") updateLod(); }); }
+    dv.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      var cols = window.innerWidth > 900;
+      dv.setPointerCapture(ev.pointerId);
+      dv.classList.add("drag"); document.body.classList.add("km-coldrag");
+      function move(e) {
+        var r = main.getBoundingClientRect();
+        if (cols) {
+          var w = Math.max(300, Math.min(r.width - 360, r.right - e.clientX));
+          main.style.setProperty("--rightw", w + "px");
+        } else {
+          var h = Math.max(160, Math.min(r.height - 220, r.bottom - e.clientY));
+          main.style.setProperty("--righth", h + "px");
+        }
+        reflow();
+      }
+      function up() {
+        dv.classList.remove("drag"); document.body.classList.remove("km-coldrag");
+        dv.removeEventListener("pointermove", move); dv.removeEventListener("pointerup", up);
+        try { localStorage.setItem(PANEL_STORE, JSON.stringify({ w: main.style.getPropertyValue("--rightw"), h: main.style.getPropertyValue("--righth") })); } catch (e) {}
+        reflow();
+      }
+      dv.addEventListener("pointermove", move); dv.addEventListener("pointerup", up);
+    });
+    dv.addEventListener("dblclick", function () {
+      main.style.removeProperty("--rightw"); main.style.removeProperty("--righth");
+      try { localStorage.removeItem(PANEL_STORE); } catch (e) {}
+      reflow();
+    });
+  }
   function setView(v) {
     view = v;
     document.querySelectorAll(".km-seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === v)); });
@@ -1305,6 +1472,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     el.scrollTop = 0;
     showTab("inspector");
     el.querySelector(".x").onclick = function () { showTab("mem"); clearPinned(false); };
+    el.querySelectorAll(".fm-play").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); toggleFlow(b.getAttribute("data-flow")); }; });
     el.querySelectorAll("[data-node]").forEach(function (x) { x.onclick = function () { selectNode(x.getAttribute("data-node"), true); }; });
     el.querySelectorAll("[data-region]").forEach(function (x) { x.onclick = function () { focusRegion(x.getAttribute("data-region")); }; });
     el.querySelectorAll("[data-cell]").forEach(function (x) { x.onclick = function () { var k = x.getAttribute("data-cell"); if (L && L.cells[k]) { selectCell(k); flyToCell(k); } }; });
@@ -1760,6 +1928,7 @@ svg.km-resizing .row-grip { fill: rgba(110,168,254,.35); }
     $("km-zout").onclick = function () { svg.transition().duration(200).ease(d3.easeCubicOut).call(zoom.scaleBy, 1 / 1.4); };
     $("km-zpct").onclick = function () { svg.transition().duration(260).ease(d3.easeCubicOut).call(zoom.scaleTo, 1); };
     $("km-zfit").onclick = fitWhole;
+    setupDivider();
     $("km-help-btn").onclick = function () { $("km-help").hidden = false; };
     $("km-help-close").onclick = function () { $("km-help").hidden = true; };
     $("km-help").onclick = function (ev) { if (ev.target === this) this.hidden = true; };

@@ -2,7 +2,7 @@
 title: "IO_STACK_LOCATION.Parameters.DeviceIoControl"
 ko: "IOCTL 인자 묶음"
 kind: "field"
-aliases: ["Parameters.DeviceIoControl", "DeviceIoControl"]
+aliases: ["Parameters.DeviceIoControl"]
 summary: "IRP_MJ_DEVICE_CONTROL일 때 쓰는 Parameters union 멤버. IOCTL 코드와 입·출력 버퍼 길이, NEITHER용 입력 주소를 담는다."
 defined_in: "IO_STACK_LOCATION 구조체의 멤버"
 related: ["[[IO_STACK_LOCATION]]", "[[IOCTL]]", "[[Type3InputBuffer]]", "[[Double fetch]]"]
