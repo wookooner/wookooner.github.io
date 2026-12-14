@@ -1,0 +1,459 @@
+/*
+ * Kernel map (/kernel-map/view/): turns assets/kernel-map/data.json (glossary notes + _data/kernel_map.yml)
+ * and the user's own additions into graph nodes, edges, memory regions and scenarios.
+ * Pure functions only; the page script draws them. Unit tests: node --test tools/test/
+ */
+(function (root) {
+  "use strict";
+
+  var DTYPES = {
+    module: { label: "모듈·드라이버", color: "#4f8cff", r: 15 },
+    component: { label: "커널 구성요소", color: "#39c5cf", r: 13 },
+    "function": { label: "함수", color: "#3fb950", r: 8 },
+    struct: { label: "구조체", color: "#e3b341", r: 9 },
+    field: { label: "필드", color: "#a88a2c", r: 5 },
+    registry: { label: "레지스트리", color: "#a371f7", r: 9 },
+    data: { label: "타입·상수·변수", color: "#d18b47", r: 6 },
+    concept: { label: "개념", color: "#8b949e", r: 7 },
+    mitigation: { label: "보호 기법", color: "#f85149", r: 7 },
+    bugclass: { label: "취약점·익스플로잇", color: "#f778ba", r: 7 },
+  };
+
+  var KIND_TO_DTYPE = {
+    file: "module", tool: "module", component: "component", framework: "component",
+    "function": "function", struct: "struct", field: "field", type: "data", constant: "data",
+    variable: "data", setting: "registry", concept: "concept", mitigation: "mitigation",
+    bugclass: "bugclass", unknown: "concept",
+  };
+
+  var DTYPE_TO_KIND = {
+    module: "file", component: "component", "function": "function", struct: "struct", field: "field",
+    registry: "setting", data: "variable", concept: "concept", mitigation: "mitigation", bugclass: "bugclass",
+  };
+
+  var RINGS = ["user", "boundary", "kernel"];
+
+  /** "[[Name|label]]" / "Name#heading" / " Name " → "name" */
+  function norm(value) {
+    var s = String(value == null ? "" : value).trim();
+    var m = s.match(/^\[\[([\s\S]*)\]\]$/);
+    if (m) s = m[1];
+    return s.split("|")[0].split("#")[0].trim().toLowerCase();
+  }
+
+  function slug(text) {
+    var s = String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (s) return s;
+    var h = 0;
+    for (var i = 0; i < String(text).length; i++) h = (h * 31 + String(text).charCodeAt(i)) >>> 0;
+    return "n" + h.toString(16);
+  }
+
+  function list(value) {
+    if (value == null || value === "") return [];
+    return (Array.isArray(value) ? value : [value]).map(function (v) { return String(v).trim(); })
+      .filter(Boolean);
+  }
+
+  function uniq(arr) {
+    var seen = {};
+    return arr.filter(function (x) { if (seen[x]) return false; seen[x] = true; return true; });
+  }
+
+  /** "포함 → [[IO_STACK_LOCATION]]" → { label: "포함", target: "IO_STACK_LOCATION" } */
+  function parseEdge(text) {
+    var m = String(text).match(/\[\[([^\]]+)\]\]/);
+    if (!m) return null;
+    var label = String(text).replace(m[0], " ").replace(/(→|->|=>)/g, " ").replace(/\s+/g, " ").trim();
+    return { target: m[1].split("|")[0].trim(), label: label || "관련" };
+  }
+
+  /** Name lookup: file name / title first, aliases after (like the glossary's own index). */
+  function Lookup() {
+    this.primary = {};
+    this.alias = {};
+  }
+  Lookup.prototype.add = function (node) {
+    var self = this;
+    [node.name, node.title].forEach(function (k) {
+      k = norm(k);
+      if (k && !self.primary[k]) self.primary[k] = node.id;
+    });
+    (node.aliases || []).forEach(function (a) {
+      a = norm(a);
+      if (a && !self.alias[a]) self.alias[a] = node.id;
+    });
+  };
+  Lookup.prototype.resolve = function (ref) {
+    var k = norm(ref);
+    if (!k) return null;
+    return this.primary[k] || this.alias[k] || null;
+  };
+
+  function folderOf(term) {
+    var p = term.path || [];
+    return p.length ? p[p.length - 1] : "";
+  }
+
+  function dtypeOfTerm(term) {
+    var folder = folderOf(term);
+    if (folder === "설정값·레지스트리" && (term.kind === "concept" || term.kind === "constant")) return "registry";
+    if (folder === "익스플로잇·분석 용어") return "bugclass";
+    return KIND_TO_DTYPE[term.kind] || "concept";
+  }
+
+  function regexOrNull(src) {
+    try { return src ? new RegExp(src) : null; } catch (e) { return null; }
+  }
+
+  /**
+   * data: { terms, overlay, kinds, glossary_url }  (assets/kernel-map/data.json)
+   * additions: { nodes: [{name, type, ring, cluster, memory, summary}], edges: [[from, to, label]] }
+   */
+  function buildModel(data, additions) {
+    data = data || {};
+    var overlay = data.overlay || {};
+    var rules = overlay.rules || {};
+    additions = additions || {};
+    var nodes = [];
+    var byId = {};
+    var lookup = new Lookup();
+    var warnings = [];
+
+    function addNode(n) {
+      var id = n.id, i = 2;
+      while (byId[id]) id = n.id + "-" + i++;
+      n.id = id;
+      nodes.push(n);
+      byId[id] = n;
+      return n;
+    }
+
+    // 1. glossary notes
+    (data.terms || []).forEach(function (t) {
+      addNode({
+        id: t.id, name: t.name || t.title, title: t.title, ko: t.ko || "", kind: t.kind,
+        kindLabel: t.kind_label || "", path: t.path || [], summary: t.summary || "",
+        definedIn: t.defined_in || "", aliases: t.aliases || [], status: t.status || "draft",
+        url: t.url || "", html: t.html || "", links: t.links || [], map: t.map || {},
+        source: "glossary", dtype: dtypeOfTerm(t),
+        set: {}, // explicit settings: ring, cluster, memory, dtype
+      });
+    });
+    nodes.forEach(function (n) { lookup.add(n); });
+
+    // 2. overlay nodes, then 3. the user's additions: new map-only nodes or placement overrides
+    function applyNodeSpec(spec, source) {
+      if (!spec || !spec.name) return;
+      var id = lookup.primary[norm(spec.name)] || lookup.primary[norm(spec.title)];
+      var n = id ? byId[id] : null;
+      if (!n) {
+        n = addNode({
+          id: (source === "user" ? "user:" : "map:") + slug(spec.name), name: spec.name,
+          title: spec.title || spec.name, ko: spec.ko || "", kind: DTYPE_TO_KIND[spec.type] || "concept",
+          kindLabel: "", path: [], summary: spec.summary || "", definedIn: spec.defined_in || "",
+          aliases: list(spec.aliases), status: "draft", url: "", html: spec.html || "", links: [], map: {},
+          source: source, dtype: DTYPES[spec.type] ? spec.type : "concept", set: {},
+        });
+        lookup.add(n);
+      } else if (source === "user" && spec.summary && !n.summary) {
+        n.summary = spec.summary;
+      }
+      if (spec.ring) n.set.ring = spec.ring;
+      if (spec.cluster) n.set.cluster = spec.cluster;
+      if (spec.memory) n.set.memory = list(spec.memory);
+      if (spec.type && DTYPES[spec.type] && n.source !== "glossary") n.dtype = spec.type;
+      if (source === "user") n.userEdited = true;
+    }
+    (overlay.nodes || []).forEach(function (s) { applyNodeSpec(s, "overlay"); });
+    (additions.nodes || []).forEach(function (s) { applyNodeSpec(s, "user"); });
+
+    // a note's own front matter wins over the overlay
+    nodes.forEach(function (n) {
+      var m = n.map || {};
+      if (m.ring) n.set.ring = m.ring;
+      if (m.module) n.set.cluster = m.module;
+      if (m.memory) n.set.memory = list(m.memory);
+    });
+
+    // 4. anchors and groups
+    var groups = {};
+    var anchors = [];
+    (overlay.anchors || []).forEach(function (a) {
+      var ring = RINGS.indexOf(a.ring) >= 0 ? a.ring : "kernel";
+      if (a.group) {
+        groups[a.group] = { id: a.group, label: a.label || a.group, ring: ring, x: +a.x, y: +a.y };
+        anchors.push({ group: a.group, ring: ring, x: +a.x, y: a.y == null ? 0.5 : +a.y });
+        return;
+      }
+      var id = lookup.resolve(a.ref);
+      if (!id) { warnings.push("anchor: '" + a.ref + "' 노드 없음"); return; }
+      byId[id].anchor = { ring: ring, x: +a.x, y: a.y == null ? 0.5 : +a.y };
+      anchors.push({ node: id, ring: ring, x: +a.x, y: a.y == null ? 0.5 : +a.y });
+    });
+
+    function resolveCluster(ref) {
+      if (!ref) return null;
+      var s = String(ref).trim();
+      if (/^grp:/.test(s)) return groups[s] ? s : null;
+      return lookup.resolve(s);
+    }
+
+    // 5. field → parent struct ("IRP.AssociatedIrp.MasterIrp" → IRP)
+    nodes.forEach(function (n) {
+      if (n.dtype !== "field") return;
+      var parts = String(n.title).split(".");
+      for (var k = parts.length - 1; k >= 1; k--) {
+        var pid = lookup.resolve(parts.slice(0, k).join("."));
+        if (pid && pid !== n.id) { n.parent = pid; break; }
+      }
+    });
+
+    // 6. cluster
+    var prefixRules = (rules.prefix || []).map(function (r) { return { re: regexOrNull(r.pattern), cluster: r.cluster }; });
+    var definedRules = (rules.defined_in || []).map(function (r) { return { re: regexOrNull(r.pattern), cluster: r.cluster }; });
+    var typeKinds = list(rules.type_kinds);
+    function ruleCluster(n) {
+      if (n.set.cluster) return resolveCluster(n.set.cluster);
+      if (typeKinds.indexOf(n.kind) >= 0 && groups["grp:types"]) return "grp:types";
+      var i, c;
+      for (i = 0; i < prefixRules.length; i++) {
+        if (prefixRules[i].re && (prefixRules[i].re.test(n.name) || prefixRules[i].re.test(n.title))) {
+          c = resolveCluster(prefixRules[i].cluster);
+          if (c) return c;
+        }
+      }
+      for (i = 0; i < definedRules.length; i++) {
+        if (definedRules[i].re && n.definedIn && definedRules[i].re.test(n.definedIn)) {
+          c = resolveCluster(definedRules[i].cluster);
+          if (c) return c;
+        }
+      }
+      if (rules.kinds && rules.kinds[n.kind]) {
+        c = resolveCluster(rules.kinds[n.kind]);
+        if (c) return c;
+      }
+      var folder = folderOf(n);
+      if (rules.folders && folder && rules.folders[folder]) return resolveCluster(rules.folders[folder]);
+      return null;
+    }
+    nodes.forEach(function (n) {
+      var c = n.anchor ? null : ruleCluster(n);
+      n.cluster = c === n.id ? null : c;
+    });
+    nodes.forEach(function (n) {
+      if (n.parent && !n.set.cluster && byId[n.parent]) n.cluster = byId[n.parent].cluster || n.parent;
+    });
+
+    // 7. ring
+    var userDefined = regexOrNull(rules.user_defined_in);
+    var userKinds = list(rules.user_kinds);
+    var userNames = list(rules.user_names).map(norm);
+    function clusterRing(c) {
+      if (!c) return null;
+      if (groups[c]) return groups[c].ring;
+      var cn = byId[c];
+      return cn && cn.anchor ? cn.anchor.ring : null;
+    }
+    nodes.forEach(function (n) {
+      var r = RINGS.indexOf(n.set.ring) >= 0 ? n.set.ring : null;
+      if (!r && n.anchor) r = n.anchor.ring;
+      if (!r && (userNames.indexOf(norm(n.name)) >= 0 || userNames.indexOf(norm(n.title)) >= 0)) r = "user";
+      if (!r && userKinds.indexOf(n.kind) >= 0 && n.source === "glossary") r = "user";
+      if (!r && userDefined && n.definedIn && userDefined.test(n.definedIn)) r = "user";
+      if (!r && n.parent && byId[n.parent]) r = null; // decided after parents
+      if (!r) r = clusterRing(n.cluster) === "user" ? "user" : null;
+      n.ring = r;
+    });
+    nodes.forEach(function (n) {
+      if (!n.ring) n.ring = (n.parent && byId[n.parent] && byId[n.parent].ring) || "kernel";
+      if (n.ring === "boundary" && !n.anchor) n.ring = "kernel";
+    });
+
+    // 8. memory regions
+    var regions = (overlay.regions || []).map(function (r) {
+      return {
+        id: r.id, name: r.name || r.id, tag: r.tag || "", range: r.range || "", note: r.note || "",
+        color: r.color || "#8b949e", primary: !!r.primary,
+        slots: (r.slots || []).map(function (s) {
+          var refs = list(s.refs);
+          var ids = [];
+          refs.forEach(function (ref) {
+            var id = lookup.resolve(ref);
+            if (id) ids.push(id); else warnings.push("slot: '" + ref + "' 노드 없음");
+          });
+          return { label: s.label, nodes: uniq(ids) };
+        }),
+      };
+    });
+    var regionIndex = {};
+    regions.forEach(function (r) {
+      [r.id, r.name, r.tag].forEach(function (k) { if (k) regionIndex[String(k).toLowerCase()] = r.id; });
+    });
+    nodes.forEach(function (n) { n.regions = []; });
+    nodes.forEach(function (n) {
+      (n.set.memory || []).forEach(function (m) {
+        var rid = regionIndex[String(m).toLowerCase()];
+        if (rid) n.regions.push(rid); else warnings.push(n.title + ": 메모리 영역 '" + m + "' 없음");
+      });
+    });
+    regions.forEach(function (r) {
+      r.slots.forEach(function (s) { s.nodes.forEach(function (id) { byId[id].regions.push(r.id); }); });
+    });
+    nodes.forEach(function (n) {
+      if (n.dtype === "module" && /\.(sys|exe)$/i.test(n.name) && n.ring !== "user" && regionIndex.images) {
+        n.regions.push("images");
+      }
+      if (n.dtype === "module" && /\.dll$/i.test(n.name) && n.ring === "user" && regionIndex.user) {
+        n.regions.push("user");
+      }
+      n.regions = uniq(n.regions);
+    });
+
+    // 9. edges
+    var edges = [];
+    var pairs = {};
+    function pairKey(a, b) { return a < b ? a + "|" + b : b + "|" + a; }
+    function addEdge(from, to, label, type, source) {
+      if (!from || !to || from === to) return;
+      var key = from + ">" + to;
+      if (type !== "link" && type !== "member") {
+        var dup = edges.filter(function (e) { return e.key === key && e.type === "flow"; })[0];
+        if (dup) return;
+      }
+      if ((type === "link" || type === "member") && pairs[pairKey(from, to)]) return;
+      pairs[pairKey(from, to)] = true;
+      edges.push({ key: key, source: from, target: to, label: label || "", type: type, origin: source });
+    }
+    function flowFrom(spec, source, fromId) {
+      var f = fromId || lookup.resolve(spec[0]), t = lookup.resolve(spec[1]);
+      if (!f || !t) {
+        warnings.push("edge: " + spec[0] + " → " + spec[1] + " (" + (!f ? spec[0] : spec[1]) + " 노드 없음)");
+        return;
+      }
+      addEdge(f, t, spec[2] || "관련", "flow", source);
+    }
+    (overlay.edges || []).forEach(function (e) { flowFrom(e, "overlay"); });
+    nodes.forEach(function (n) {
+      list((n.map || {}).edges).forEach(function (s) {
+        var pe = parseEdge(s);
+        if (pe) flowFrom([n.title, pe.target, pe.label], "note", n.id);
+      });
+    });
+    (additions.edges || []).forEach(function (e) { flowFrom(e, "user"); });
+    nodes.forEach(function (n) { if (n.parent) addEdge(n.parent, n.id, "멤버", "member", "auto"); });
+    nodes.forEach(function (n) {
+      n.links.forEach(function (to) { if (byId[to]) addEdge(n.id, to, "링크", "link", "note"); });
+    });
+
+    // 10. scenarios
+    var scenarios = (overlay.scenarios || []).map(function (s) {
+      return {
+        id: s.id, title: s.title,
+        steps: (s.steps || []).map(function (st) {
+          return {
+            nodes: list(st.nodes).map(function (r) { return lookup.resolve(r); }).filter(Boolean),
+            regions: list(st.regions), text: st.text || "",
+          };
+        }),
+      };
+    });
+
+    // 11. core view
+    var core = {};
+    list(overlay.core).forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; });
+    edges.forEach(function (e) { if (e.type === "flow") { core[e.source] = true; core[e.target] = true; } });
+    regions.forEach(function (r) { r.slots.forEach(function (s) { s.nodes.forEach(function (id) { core[id] = true; }); }); });
+    scenarios.forEach(function (s) { s.steps.forEach(function (st) { st.nodes.forEach(function (id) { core[id] = true; }); }); });
+    anchors.forEach(function (a) { if (a.node) core[a.node] = true; });
+    nodes.forEach(function (n) { n.core = !!core[n.id] || n.source === "user" || !!n.userEdited; });
+
+    // degree (for size)
+    nodes.forEach(function (n) { n.degree = 0; });
+    edges.forEach(function (e) { byId[e.source].degree++; byId[e.target].degree++; });
+
+    return {
+      nodes: nodes, byId: byId, edges: edges, regions: regions, groups: groups, anchors: anchors,
+      scenarios: scenarios, warnings: warnings, lookup: lookup, glossaryUrl: data.glossary_url || "",
+    };
+  }
+
+  /** Ranked search over title, aliases, Korean name, summary and defined_in. */
+  function search(nodes, query, limit) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return [];
+    var words = q.split(/\s+/);
+    var compact = q.replace(/\s+/g, "");
+    var out = [];
+    nodes.forEach(function (n) {
+      var title = String(n.title).toLowerCase();
+      var aliases = (n.aliases || []).map(function (a) { return String(a).toLowerCase(); });
+      var ko = String(n.ko || "").toLowerCase();
+      var s = 0;
+      if (title === q || String(n.name).toLowerCase() === q) s = 100;
+      else if (aliases.indexOf(q) >= 0) s = 90;
+      else if (title.indexOf(q) === 0) s = 80;
+      else if (aliases.some(function (a) { return a.indexOf(q) === 0; })) s = 65;
+      else if (title.indexOf(q) >= 0) s = 55;
+      else if (aliases.some(function (a) { return a.indexOf(q) >= 0; })) s = 45;
+      else if (ko && ko.indexOf(q) >= 0) s = 40;
+      else {
+        var hay = [title, aliases.join(" "), ko, n.summary, n.definedIn].join(" ").toLowerCase();
+        if (words.every(function (w) { return hay.indexOf(w) >= 0; })) s = 10;
+        else if (compact.length > 1 && hay.replace(/\s+/g, "").indexOf(compact) >= 0) s = 5; // "스핀잠금" → "스핀 잠금"
+      }
+      if (s) out.push({ node: n, score: s + (n.core ? 3 : 0) + Math.min(n.degree || 0, 20) / 10 });
+    });
+    out.sort(function (a, b) {
+      return b.score - a.score || String(a.node.title).length - String(b.node.title).length ||
+        String(a.node.title).localeCompare(String(b.node.title));
+    });
+    return out.slice(0, limit || 12).map(function (x) { return x.node; });
+  }
+
+  /** A glossary note (Obsidian template + map fields) for a node the user added in the viewer. */
+  function noteMarkdown(node, outEdges, byId) {
+    function q(s) { return JSON.stringify(String(s || "")); }
+    var edgeLines = (outEdges || []).map(function (e) {
+      return q(e.label + " [[" + (byId[e.target] ? byId[e.target].title : e.target) + "]]");
+    });
+    var cluster = node.cluster && byId[node.cluster] ? "[[" + byId[node.cluster].title + "]]" : "";
+    return [
+      "---",
+      "title: " + q(node.title),
+      "ko: ",
+      "kind: " + (DTYPE_TO_KIND[node.dtype] || "concept"),
+      "aliases: []",
+      "summary: " + q(node.summary),
+      "defined_in: " + (node.definedIn ? q(node.definedIn) : ""),
+      "related: []",
+      "status: draft",
+      "ring: " + node.ring,
+      "module: " + (cluster ? q(cluster) : ""),
+      "memory: [" + (node.regions || []).join(", ") + "]",
+      "edges: [" + edgeLines.join(", ") + "]",
+      "---",
+      "",
+      "## 어떻게 쓰이나",
+      "",
+      "- ",
+      "",
+      "## 헷갈리는 점",
+      "",
+      "- ",
+      "",
+      "## 확인 방법",
+      "",
+      "- ",
+      "",
+    ].join("\n");
+  }
+
+  var api = {
+    DTYPES: DTYPES, KIND_TO_DTYPE: KIND_TO_DTYPE, DTYPE_TO_KIND: DTYPE_TO_KIND,
+    norm: norm, slug: slug, parseEdge: parseEdge, buildModel: buildModel, search: search,
+    noteMarkdown: noteMarkdown,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.KernelMapModel = api;
+})(typeof window !== "undefined" ? window : this);

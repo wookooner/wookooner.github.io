@@ -1,0 +1,608 @@
+# 커널 맵(/kernel-map/) 오버레이.
+#
+# 용어의 내용(요약·본문·링크)은 _glossary/ 노트에서 온다. 이 파일은 노트만으로는 알 수 없는
+#   - 그래프 배치(유저/커널, 어느 모듈 주변에 모일지)
+#   - 메모리 영역(오른쪽 메모리 맵)과 슬롯
+#   - 라벨 붙은 호출·데이터 흐름 화살표
+#   - 시나리오(단계별 재생)
+# 와, 아직 노트가 없는 맵 전용 노드를 정한다.
+#
+# 노드 참조는 노트의 파일 이름·title·별칭 또는 아래 nodes의 name. 대소문자는 무시한다.
+# 노트 쪽에서도 frontmatter에 ring / module / memory / edges를 적으면 여기보다 우선한다 (_glossary/_가이드.md).
+
+# ── 클러스터 중심 ────────────────────────────────────────────────────────────────
+# x, y: 해당 영역(user / kernel / boundary) 안에서의 비율 (0~1).
+# ref는 노드(그 노드가 그 자리에 고정됨), group은 노드 없는 묶음(라벨만 그려짐).
+anchors:
+  # 유저 모드
+  - { ref: ntdll.dll, ring: user, x: 0.50, y: 0.74 }
+  - { ref: kernelbase.dll, ring: user, x: 0.35, y: 0.36 }
+  - { ref: advapi32.dll, ring: user, x: 0.63, y: 0.36 }
+  - { ref: ws2_32.dll, ring: user, x: 0.12, y: 0.30 }
+  - { ref: mswsock.dll, ring: user, x: 0.22, y: 0.70 }
+  - { group: "grp:userproc", label: "유저 프로세스 구조", ring: user, x: 0.79, y: 0.42 }
+  - { group: "grp:tools", label: "디버깅·도구", ring: user, x: 0.95, y: 0.40 }
+  # 경계 (syscall)
+  - { ref: "커널 모드 / 사용자 모드", ring: boundary, x: 0.24 }
+  - { ref: System call, ring: boundary, x: 0.38 }
+  - { ref: KiSystemCall64, ring: boundary, x: 0.50 }
+  - { ref: SSDT, ring: boundary, x: 0.62 }
+  - { ref: KUSER_SHARED_DATA, ring: boundary, x: 0.84 }
+  # 커널 모드: ntoskrnl.exe와 그 안의 구성요소
+  - { ref: ntoskrnl.exe, ring: kernel, x: 0.50, y: 0.07 }
+  - { ref: I/O Manager, ring: kernel, x: 0.31, y: 0.30 }
+  - { ref: Object Manager, ring: kernel, x: 0.52, y: 0.30 }
+  - { ref: Process Manager, ring: kernel, x: 0.69, y: 0.14 }
+  - { ref: Security Reference Monitor, ring: kernel, x: 0.83, y: 0.31 }
+  - { ref: Memory Manager, ring: kernel, x: 0.65, y: 0.53 }
+  - { ref: Configuration Manager, ring: kernel, x: 0.85, y: 0.57 }
+  # 커널 모드: 드라이버
+  - { ref: afd.sys, ring: kernel, x: 0.07, y: 0.09 }
+  - { ref: netio.sys, ring: kernel, x: 0.19, y: 0.15 }
+  - { ref: tcpip.sys, ring: kernel, x: 0.06, y: 0.30 }
+  - { ref: ndis.sys, ring: kernel, x: 0.09, y: 0.54 }
+  - { group: "grp:network", label: "네트워크 스택", ring: kernel, x: 0.20, y: 0.40 }
+  - { ref: fltmgr.sys, ring: kernel, x: 0.28, y: 0.63 }
+  - { ref: Wdf01000.sys, ring: kernel, x: 0.45, y: 0.63 }
+  - { group: "grp:echo", label: "Echo KMDF 샘플", ring: kernel, x: 0.49, y: 0.80 }
+  - { group: "grp:storage", label: "파일·스토리지 스택", ring: kernel, x: 0.13, y: 0.80 }
+  - { group: "grp:device", label: "PnP·장치 스택", ring: kernel, x: 0.32, y: 0.86 }
+  - { ref: HAL, ring: kernel, x: 0.22, y: 0.97 }
+  - { ref: win32k.sys, ring: kernel, x: 0.96, y: 0.07 }
+  - { group: "grp:graphics", label: "그래픽·오디오", ring: kernel, x: 0.96, y: 0.26 }
+  - { group: "grp:mitigation", label: "보호 기법·VBS", ring: kernel, x: 0.80, y: 0.85 }
+  - { group: "grp:bugs", label: "취약점·익스플로잇", ring: kernel, x: 0.62, y: 0.91 }
+  - { group: "grp:types", label: "기본 타입", ring: kernel, x: 0.95, y: 0.95 }
+
+# ── 자동 분류 규칙 (노트에 ring/module이 없을 때) ─────────────────────────────────
+# 위에서부터 처음 맞는 규칙이 쓰인다. cluster는 노드 참조 또는 grp:… 묶음.
+rules:
+  # 유저 모드로 둘 노트: defined_in 정규식 / kind / 이름
+  # 맨 앞이 유저 모드 DLL인 경우만 (예: "ntoskrnl.exe · …, 사용자 모드는 ntdll 스텁"은 커널)
+  user_defined_in: "^(kernel32|kernelbase|advapi32|user32|ws2_32|mswsock)"
+  user_kinds: [tool]
+  user_names: [ntdll.dll, PEB, TEB, CSRSS, NTVDM, UMDF, CreateFile, CloseHandle, 세그먼트 힙]
+  # 이름 접두사 → 클러스터
+  prefix:
+    - { pattern: "^Afd", cluster: afd.sys }
+    - { pattern: "^(Flt|FLT_)", cluster: fltmgr.sys }
+    - { pattern: "^(Wdf|WDF|PWDF|Evt)", cluster: Wdf01000.sys }
+    - { pattern: "^Echo", cluster: "grp:echo" }
+    - { pattern: "^(Ndis|NDIS|NET_BUFFER|Filter[A-Z]|Miniport|Protocol[A-Z])", cluster: ndis.sys }
+    - { pattern: "^(Cm|CM_|HCELL|HHIVE|Nt\\w*Key$|REG_|KEY_|HKEY)", cluster: Configuration Manager }
+    - { pattern: "^(Mm|Mi[A-Z]|ExAllocatePool|ExFreePool|_?POOL_|PTE|PFN|VAD)", cluster: Memory Manager }
+    - { pattern: "^(Ob|_?OBJECT_)", cluster: Object Manager }
+    - { pattern: "^(Ps|_?[EK]PROCESS|_?[EK]THREAD)", cluster: Process Manager }
+    - { pattern: "^(Se[A-Z]|SECURITY_|_?TOKEN$|SID$|ACL$|ACE$|ACCESS_)", cluster: Security Reference Monitor }
+    - { pattern: "^(Io|IRP|IO_|IOCTL|Csq|IoCsq)", cluster: I/O Manager }
+    - { pattern: "^(Ki|Ke|Kd|_?KPCR|Dbg)", cluster: ntoskrnl.exe }
+  # defined_in 정규식 → 클러스터
+  defined_in:
+    - { pattern: "NDIS", cluster: ndis.sys }
+    - { pattern: "WDF|KMDF|Wdf01000", cluster: Wdf01000.sys }
+    - { pattern: "fltmgr|필터 관리자", cluster: fltmgr.sys }
+    - { pattern: "Echo", cluster: "grp:echo" }
+    - { pattern: "네트워크|Filtering Platform|SMB", cluster: "grp:network" }
+    - { pattern: "스토리지|파일·스토리지|파일·네트워크 경로|CLFS|파일 서비스|파일 접근", cluster: "grp:storage" }
+    - { pattern: "그래픽|오디오", cluster: "grp:graphics" }
+    - { pattern: "장치 스택|장치·버스", cluster: "grp:device" }
+    - { pattern: "보안·가상화|가상화·부팅|부팅 및 가상화|Hyper-V", cluster: "grp:mitigation" }
+    - { pattern: "레지스트리|Configuration Manager", cluster: Configuration Manager }
+    - { pattern: "메모리", cluster: Memory Manager }
+  # kind → 클러스터
+  kinds:
+    mitigation: "grp:mitigation"
+    bugclass: "grp:bugs"
+    tool: "grp:tools"
+  # 폴더(숫자 접두사 뺀 이름) → 클러스터
+  folders:
+    "CPU·실행 모드": ntoskrnl.exe
+    "커널 구성요소": ntoskrnl.exe
+    "프로세스·스레드": Process Manager
+    "객체 관리자": Object Manager
+    "IO 관리자·드라이버": I/O Manager
+    "메모리 관리자": Memory Manager
+    "보안": Security Reference Monitor
+    "보호 기법": "grp:mitigation"
+    "설정값·레지스트리": Configuration Manager
+    "디버깅·도구": "grp:tools"
+    "취약점 유형": "grp:bugs"
+    "익스플로잇·분석 용어": "grp:bugs"
+  # 이 kind의 노트는 기본 타입 묶음으로 (폴더 규칙보다 먼저)
+  type_kinds: [type]
+
+# ── 노드: 맵 전용 노드 추가 + 노트 노드 배치 덮어쓰기 ─────────────────────────────
+# name이 노트와 같으면 그 노트의 배치만 바꾼다. 없으면 맵 전용 노드를 만든다
+#   (type: module | component | function | struct | registry | concept | data).
+# body는 마크다운. [[링크]]는 용어집 노트로 연결된다.
+nodes:
+  # 유저 모드 모듈
+  - name: kernelbase.dll
+    title: "kernel32 / kernelbase.dll"
+    type: module
+    ring: user
+    aliases: [kernel32.dll, kernelbase]
+    summary: "Win32 API의 실제 구현이 있는 유저 모드 DLL. kernel32.dll의 상당수 export가 kernelbase.dll로 포워딩된다."
+    defined_in: "C:\\Windows\\System32\\kernelbase.dll"
+  - name: advapi32.dll
+    type: module
+    ring: user
+    summary: "레지스트리·서비스·보안 Win32 API(Reg*, Open*Service …)를 내보내는 DLL. 레지스트리 함수 다수는 kernelbase.dll로 포워딩된다."
+    defined_in: "C:\\Windows\\System32\\advapi32.dll"
+  - name: ws2_32.dll
+    type: module
+    ring: user
+    summary: "Winsock API(socket, send, recv, WSAIoctl). 실제 전송은 서비스 공급자 mswsock.dll을 거쳐 \\Device\\Afd로 간다."
+    defined_in: "C:\\Windows\\System32\\ws2_32.dll"
+  - name: mswsock.dll
+    type: module
+    ring: user
+    summary: "기본 Winsock 서비스 공급자. 소켓 요청을 NtDeviceIoControlFile 등으로 [[afd.sys]]에 보낸다."
+    defined_in: "C:\\Windows\\System32\\mswsock.dll"
+  - name: RegOpenKeyExW
+    type: function
+    ring: user
+    cluster: advapi32.dll
+    summary: "레지스트리 키를 여는 Win32 API. kernelbase.dll 구현이 ntdll의 NtOpenKeyEx 스텁으로 시스템 콜을 건다."
+    defined_in: "advapi32.dll → kernelbase.dll · Win32 API (winreg.h)"
+    body: |
+      - 커널에서는 [[NtOpenKey]](Ex) → [[ObOpenObjectByName]] → Key 타입의 [[파스 루틴 (Parse procedure)|파스 루틴]](`CmpParseKey`)으로 이어진다.
+      - 반환되는 `HKEY`는 커널 키 객체([[CM_KEY_BODY]])를 가리키는 핸들이다.
+  - name: DeviceIoControl
+    cluster: kernelbase.dll
+  - name: CreateFile
+    cluster: kernelbase.dll
+  - name: CloseHandle
+    cluster: kernelbase.dll
+  - name: GetNamedPipeClientProcessId
+    cluster: kernelbase.dll
+  - name: PEB
+    cluster: "grp:userproc"
+  - name: TEB
+    cluster: "grp:userproc"
+  - name: CSRSS
+    cluster: "grp:userproc"
+  - name: NTVDM
+    cluster: "grp:userproc"
+  - name: 세그먼트 힙
+    cluster: "grp:userproc"
+  - name: UMDF
+    cluster: "grp:userproc"
+
+  # 커널 모듈 (노트 없음)
+  - name: fltmgr.sys
+    type: module
+    ring: kernel
+    aliases: [Filter Manager, 필터 관리자]
+    summary: "파일 시스템 필터 관리자. 미니필터를 등록받아 파일 시스템 I/O 앞뒤에 콜백(pre/post operation)을 걸어 준다."
+    defined_in: "C:\\Windows\\System32\\drivers\\fltmgr.sys"
+    body: |
+      - 미니필터는 [[FltRegisterFilter]]에 [[FLT_REGISTRATION]]을 넘겨 등록하고 [[FltStartFiltering]]으로 시작한다.
+      - 레거시 필터처럼 장치 스택에 직접 붙지 않고, fltmgr가 대신 붙어서 콜백을 분배한다.
+  - name: Wdf01000.sys
+    type: module
+    ring: kernel
+    aliases: [KMDF runtime]
+    summary: "KMDF 런타임 라이브러리. Wdf* 함수 호출은 이 드라이버의 함수 테이블을 거쳐 처리된다."
+    defined_in: "C:\\Windows\\System32\\drivers\\Wdf01000.sys"
+    body: |
+      - KMDF 드라이버는 내부적으로 WDM 드라이버다. 프레임워크가 [[IRP]]를 받아 [[WDFREQUEST]]로 감싸고 [[WDFQUEUE]]로 분배한다.
+  - name: KMDF
+    cluster: Wdf01000.sys
+  - name: WDF
+    cluster: Wdf01000.sys
+  - name: 미니필터
+    cluster: fltmgr.sys
+  - name: WDM
+    cluster: I/O Manager
+  - name: Executive
+    cluster: ntoskrnl.exe
+  - name: NDIS
+    cluster: ndis.sys
+  - name: srv2.sys
+    cluster: "grp:network"
+  - { name: Smb2CreateFile, cluster: srv2.sys }
+  - { name: SrvGraftName, cluster: srv2.sys }
+  - { name: WS2IFSL, cluster: "grp:network" }
+  - { name: CLFS, cluster: "grp:storage" }
+  - { name: 이름 있는 파이프, cluster: "grp:storage" }
+  - { name: I/O Ring, cluster: I/O Manager }
+  - { name: ALPC, cluster: ntoskrnl.exe }
+  - { name: WNF, cluster: ntoskrnl.exe }
+  - { name: ETW, cluster: ntoskrnl.exe }
+  - { name: GUID, cluster: "grp:types" }
+  - { name: LARGE_INTEGER, cluster: "grp:types" }
+  - { name: HEVD, ring: kernel, cluster: "grp:bugs" }
+  - { name: Driver Verifier, ring: kernel, cluster: I/O Manager }
+
+  # I/O 경로 (afd.sys 정적 분석 글 기준)
+  - name: IopXxxControlFile
+    type: function
+    ring: kernel
+    cluster: I/O Manager
+    summary: "NtDeviceIoControlFile·NtFsControlFile이 공유하는 비공개 루틴. 핸들→FILE_OBJECT, IRP 할당, 전송 방식별 버퍼 준비 후 IoCallDriver로 넘긴다."
+    defined_in: "ntoskrnl.exe · 비공개 함수 (I/O Manager)"
+    body: |
+      1. 핸들을 [[ObReferenceObjectByHandle]]로 [[FILE_OBJECT]]로 바꾸고 접근 권한을 검사한다.
+      2. [[IRP]]를 할당하고 다음 스택 위치([[IO_STACK_LOCATION]])에 `IRP_MJ_DEVICE_CONTROL`(0x0E), IOCTL 코드, 입출력 길이를 적는다.
+      3. IOCTL 코드 하위 2비트([[버퍼 전달 방식 (METHOD_*)|METHOD_*]])로 버퍼를 준비한다.
+         - BUFFERED: `max(inLen, outLen)` 크기의 [[SystemBuffer]]를 NonPagedPoolNx에서 할당하고 입력을 복사
+         - IN/OUT_DIRECT: 입력은 SystemBuffer, 출력은 사용자 페이지를 고정하고 [[MDL]]을 `Irp->MdlAddress`에
+         - NEITHER: 사용자 주소를 [[Type3InputBuffer]] / `Irp->UserBuffer`에 그대로
+      4. `IoCallDriver`로 대상 장치의 드라이버에 넘긴다.
+  - name: IoCallDriver
+    type: function
+    ring: kernel
+    cluster: I/O Manager
+    aliases: [IofCallDriver]
+    summary: "IRP의 스택 위치를 한 칸 내리고 대상 DEVICE_OBJECT의 DriverObject->MajorFunction[irpSp->MajorFunction]을 호출한다. 실제 export는 IofCallDriver."
+    defined_in: "ntoskrnl.exe · 익스포트 (wdm.h 매크로 → IofCallDriver)"
+    body: |
+      - 호출 대상: `DeviceObject->DriverObject->MajorFunction[irpSp->MajorFunction](DeviceObject, Irp)`
+      - 장치 스택 위쪽 드라이버가 아래 드라이버로 넘길 때도 같은 함수를 쓴다 → [[장치 스택]]
+  - name: NtLoadDriver
+    type: function
+    ring: kernel
+    cluster: I/O Manager
+    summary: "서비스 키 경로(\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Services\\<이름>)를 받아 드라이버를 로드하는 시스템 콜. SeLoadDriverPrivilege가 필요하다."
+    defined_in: "ntoskrnl.exe · 시스템 서비스"
+    body: |
+      - demand-start 드라이버는 SCM(services.exe)이 이 함수로 로드한다. boot/system-start 드라이버는 부팅 중 로드된다.
+      - 서비스 키의 `ImagePath`로 이미지를 찾아 시스템 공간에 매핑하고(서명 검사 → [[DSE]]), [[DRIVER_OBJECT]]를 만든 뒤 [[DriverEntry]]를 부른다.
+  - name: AfdDispatch
+    type: function
+    ring: kernel
+    cluster: afd.sys
+    summary: "afd.sys의 기본 디스패치 함수. MajorFunction 28칸을 이 함수로 채운 뒤 일부만 덮어쓴다. irpSp->MajorFunction으로 AfdCreate·AfdReceive·AfdSend 등에 분배."
+    defined_in: "afd.sys 10.0.26100.9949 · IDA 정적 분석"
+  - name: AfdDispatchDeviceControl
+    type: function
+    ring: kernel
+    cluster: afd.sys
+    summary: "afd.sys의 MajorFunction[0x0E] (IRP_MJ_DEVICE_CONTROL). IOCTL 코드로 인덱스를 구해 AfdIoctlTable과 비교한 뒤 AfdIrpCallDispatch[idx]를 호출한다."
+    defined_in: "afd.sys 10.0.26100.9949 · IDA 정적 분석"
+    body: |
+      ```c
+      idx = (ioControlCode >> 2) & 0x3FF;
+      if (idx < AFD_NUM_IOCTLS && AfdIoctlTable[idx] == ioControlCode)
+          return AfdIrpCallDispatch[idx](Irp, irpSp);
+      ```
+      - 인덱스만이 아니라 코드 값 전체를 비교하므로, Method 비트만 바꾼 코드(예: `0x12027`)는 핸들러에 닿지 못한다.
+      - 사용자 버퍼 검증은 이 함수가 아니라 각 핸들러의 책임이다(대다수 IOCTL이 METHOD_NEITHER).
+  - name: AfdIoctlTable
+    type: data
+    ring: kernel
+    cluster: afd.sys
+    summary: "IOCTL 정수값 배열(74개). 항목 k의 코드는 (code>>2)&0x3FF == k. Method 분포: NEITHER 62 / BUFFERED 11 / OUT_DIRECT 1."
+    defined_in: "afd.sys .rdata · 바이너리 정적 분석 (VERIFIED)"
+  - name: AfdIrpCallDispatch
+    type: data
+    ring: kernel
+    cluster: afd.sys
+    summary: "IOCTL 인덱스별 핸들러 함수 포인터 배열. AfdIoctlTable과 같은 인덱스로 조회한다."
+    defined_in: "afd.sys · 디컴파일 결과 정리"
+
+  # 메모리 맵 전용
+  - name: _KDPC
+    type: struct
+    ring: kernel
+    cluster: ntoskrnl.exe
+    aliases: [PKDPC, PRKDPC]
+    summary: "DPC 객체. 실행할 루틴·인자·대상 큐를 담는다. DISPATCH_LEVEL에서 접근되므로 반드시 비페이지 메모리에 있어야 한다."
+    defined_in: "WDK 헤더 (wdm.h) · 불투명 구조체"
+    body: |
+      - `KeInitializeDpc`로 초기화하고 `KeInsertQueueDpc`로 프로세서의 DPC 큐에 넣는다 → [[DPC]]
+      - 흔히 [[DEVICE_OBJECT.DeviceExtension|DeviceExtension]] 안에 둔다(그래서 둘 다 비페이지 풀).
+  - name: MmMapIoSpace
+    type: function
+    ring: kernel
+    cluster: Memory Manager
+    summary: "물리 주소 범위(장치 레지스터 등)를 시스템 PTE를 써서 커널 가상 주소에 매핑한다. 해제는 MmUnmapIoSpace."
+    defined_in: "ntoskrnl.exe · 익스포트 (wdm.h)"
+  - name: ImagePath
+    type: registry
+    ring: kernel
+    cluster: Configuration Manager
+    summary: "서비스 키의 드라이버 이미지 경로 값(REG_EXPAND_SZ). 예: \\SystemRoot\\System32\\drivers\\afd.sys"
+    defined_in: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\<이름>"
+  - name: "Start / Type"
+    type: registry
+    ring: kernel
+    cluster: Configuration Manager
+    aliases: [Start 값, Type 값]
+    summary: "서비스 키의 REG_DWORD 값. Type 1 = 커널 드라이버, 2 = 파일 시스템 드라이버. Start 0 boot / 1 system / 2 auto / 3 demand / 4 disabled."
+    defined_in: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\<이름>"
+
+  # 메모리 영역 지정 (슬롯 외 추가)
+  - { name: Nonpaged pool, memory: [nonpaged] }
+  - { name: Paged pool, memory: [paged] }
+  - { name: 커널 풀, memory: [nonpaged, paged] }
+  - { name: ExAllocatePool2, memory: [nonpaged, paged] }
+  - { name: ExAllocatePool3, memory: [nonpaged, paged] }
+  - { name: ExAllocatePoolWithTag, memory: [nonpaged, paged] }
+  - { name: ExFreePoolWithTag, memory: [nonpaged, paged] }
+  - { name: _POOL_HEADER, memory: [nonpaged, paged] }
+  - { name: 풀 태그, memory: [nonpaged, paged] }
+  - { name: Pool overflow, memory: [nonpaged, paged] }
+  - { name: Pool spray, memory: [nonpaged, paged] }
+  - { name: IoAllocateMdl, memory: [nonpaged] }
+  - { name: MmProbeAndLockPages, memory: [user, ptes] }
+  - { name: ProbeForRead, memory: [user] }
+  - { name: MmUserProbeAddress, memory: [user] }
+  - { name: IoCreateDevice, memory: [nonpaged] }
+  - { name: KEVENT, memory: [nonpaged] }
+  - { name: IO_CSQ, memory: [nonpaged] }
+  - { name: _HANDLE_TABLE, memory: [paged] }
+  - { name: _OBJECT_HEADER, memory: [nonpaged, paged] }
+  - { name: CM_KEY_NODE, memory: [registry] }
+  - { name: CM_KEY_VALUE, memory: [registry] }
+  - { name: CM_KEY_SECURITY, memory: [registry] }
+  - { name: HCELL_INDEX, memory: [registry] }
+  - { name: HHIVE, memory: [paged] }
+  - { name: 레지스트리 하이브, memory: [registry] }
+  - { name: 세션, memory: [session] }
+  - { name: VAD, memory: [user] }
+  - { name: KVA Shadow, memory: [ptes] }
+
+# ── 흐름 화살표 [from, to, 라벨] ─────────────────────────────────────────────────
+edges:
+  # DeviceIoControl → afd.sys
+  - [ws2_32.dll, mswsock.dll, "서비스 공급자 호출"]
+  - [mswsock.dll, ntdll.dll, "NtDeviceIoControlFile 스텁"]
+  - [DeviceIoControl, ntdll.dll, "NtDeviceIoControlFile 스텁"]
+  - [DeviceIoControl, NtDeviceIoControlFile, "시스템 콜 (논리 경로)"]
+  - [ntdll.dll, KiSystemCall64, "syscall (SSN in eax)"]
+  - [KiSystemCall64, SSDT, "SSN으로 서비스 조회"]
+  - [SSDT, NtDeviceIoControlFile, "디스패치"]
+  - [NtDeviceIoControlFile, IopXxxControlFile, "공통 처리로 위임"]
+  - [IopXxxControlFile, ObReferenceObjectByHandle, "핸들 → 객체"]
+  - [ObReferenceObjectByHandle, FILE_OBJECT, "참조 획득"]
+  - [IopXxxControlFile, IRP, "할당 (IoAllocateIrp)"]
+  - [IRP, IO_STACK_LOCATION, "스택 위치 배열"]
+  - [IopXxxControlFile, SystemBuffer, "BUFFERED: 할당·입력 복사"]
+  - [IopXxxControlFile, MDL, "DIRECT: 페이지 고정 + MDL"]
+  - [IopXxxControlFile, Type3InputBuffer, "NEITHER: 유저 주소 그대로"]
+  - [IopXxxControlFile, IoCallDriver, "IRP 전달"]
+  - [IoCallDriver, DEVICE_OBJECT, "대상 장치"]
+  - [DEVICE_OBJECT, DRIVER_OBJECT, "DriverObject"]
+  - [DRIVER_OBJECT, MajorFunction, "디스패치 테이블"]
+  - [MajorFunction, AfdDispatchDeviceControl, "[0x0E] DEVICE_CONTROL"]
+  - [MajorFunction, AfdDispatch, "[나머지] CREATE·READ·WRITE…"]
+  - [IoCallDriver, AfdDispatchDeviceControl, "MajorFunction[0x0E] 호출"]
+  - [AfdDispatchDeviceControl, IO_STACK_LOCATION, "IoControlCode 읽기"]
+  - [AfdDispatchDeviceControl, AfdIoctlTable, "코드 일치 확인"]
+  - [AfdDispatchDeviceControl, AfdIrpCallDispatch, "idx로 핸들러 호출"]
+  - [AfdDispatch, FILE_OBJECT, "FileObject->FsContext"]
+  - [FILE_OBJECT, FsContext, "드라이버 전용 포인터"]
+  - [AfdDispatchDeviceControl, IoCompleteRequest, "완료 (IofCompleteRequest)"]
+  - [IoCompleteRequest, IRP, "Status·Information 기록"]
+  - [MDL, MmGetSystemAddressForMdlSafe, "커널 VA로 매핑"]
+  - [afd.sys, netio.sys, "NMR로 전송 공급자 연결"]
+  - [afd.sys, tcpip.sys, "TL NPI 호출"]
+  - [tcpip.sys, ndis.sys, "NET_BUFFER_LIST 송수신"]
+  # 레지스트리
+  - [RegOpenKeyExW, ntdll.dll, "NtOpenKeyEx 스텁"]
+  - [ntdll.dll, NtOpenKey, "syscall"]
+  - [NtOpenKey, ObOpenObjectByName, "이름으로 열기"]
+  - [ObOpenObjectByName, "파스 루틴 (Parse procedure)", "Key 타입 파스 (CmpParseKey)"]
+  - ["파스 루틴 (Parse procedure)", CM_KEY_CONTROL_BLOCK, "KCB 조회·생성"]
+  - [CM_KEY_CONTROL_BLOCK, CM_KEY_NODE, "KeyCell"]
+  - [CM_KEY_NODE, HCELL_INDEX, "하위 키·값 목록"]
+  - [HCELL_INDEX, 레지스트리 하이브, "셀 위치"]
+  - [ObOpenObjectByName, CM_KEY_BODY, "키 객체 생성"]
+  - [CM_KEY_BODY, CM_KEY_CONTROL_BLOCK, "KeyControlBlock"]
+  - [CM_KEY_BODY, HANDLE, "핸들 반환"]
+  - [Services 레지스트리 키, 레지스트리 하이브, "SYSTEM 하이브에 저장"]
+  - [Services 레지스트리 키, ImagePath, "값"]
+  - [Services 레지스트리 키, "Start / Type", "값"]
+  - [CM_KEY_NODE, CM_KEY_SECURITY, "Security"]
+  - [CM_KEY_NODE, CM_KEY_VALUE, "ValueList"]
+  # 드라이버 로드
+  - [NtLoadDriver, Services 레지스트리 키, "서비스 키 읽기"]
+  - [NtLoadDriver, DRIVER_OBJECT, "생성"]
+  - [NtLoadDriver, DriverEntry, "호출 (DriverObject, RegistryPath)"]
+  - [DriverEntry, IoCreateDevice, "장치 생성"]
+  - [IoCreateDevice, DEVICE_OBJECT, "NonPagedPool에 할당"]
+  - [DriverEntry, MajorFunction, "디스패치 등록"]
+  - [DriverEntry, IoCreateSymbolicLink, "유저용 이름 노출"]
+  - [FltRegisterFilter, FLT_REGISTRATION, "등록 정보"]
+  - [fltmgr.sys, 미니필터, "콜백 분배"]
+  - [Wdf01000.sys, KMDF, "런타임"]
+  # 인터럽트 → DPC
+  - [ISR, _KDPC, "KeInsertQueueDpc"]
+  - [_KDPC, DPC, "구조체"]
+  - [DPC, DISPATCH_LEVEL, "실행 IRQL"]
+  - [Spin lock, DISPATCH_LEVEL, "획득 시 IRQL 상승"]
+  # 모듈 소속(대표만)
+  - [ntoskrnl.exe, I/O Manager, "구성요소"]
+  - [ntoskrnl.exe, Object Manager, "구성요소"]
+  - [ntoskrnl.exe, Memory Manager, "구성요소"]
+  - [ntoskrnl.exe, Process Manager, "구성요소"]
+  - [ntoskrnl.exe, Configuration Manager, "구성요소"]
+  - [ntoskrnl.exe, Security Reference Monitor, "구성요소"]
+  - [ntoskrnl.exe, KiSystemCall64, "시스템 콜 진입점"]
+  - [kernelbase.dll, ntdll.dll, "Nt* 스텁 사용"]
+  - [advapi32.dll, kernelbase.dll, "Reg* 포워딩"]
+
+# ── 메모리 맵 (오른쪽 패널) ──────────────────────────────────────────────────────
+# primary: 처음 요청한 5개 영역. 나머지(user, images)는 맥락용.
+# slots.refs의 노드는 그 영역에 할당되는 것으로 간주된다.
+regions:
+  - id: user
+    name: "User VA (프로세스별)"
+    tag: "Ring 3 주소 공간"
+    range: "0x00000000`00000000 – 0x00007FFF`FFFFFFFF"
+    color: "#58a6ff"
+    note: "프로세스마다 다른 매핑(CR3). 커널은 요청한 스레드의 프로세스 문맥에서만 이 주소를 그대로 쓸 수 있다. SMAP이 켜져 있으면 명시적 허용 없이는 커널에서 접근 불가."
+    slots:
+      - { label: "PEB · TEB", refs: [PEB, TEB] }
+      - { label: "ntdll · kernelbase 이미지", refs: [ntdll.dll, kernelbase.dll] }
+      - { label: "METHOD_NEITHER 사용자 버퍼", refs: [Type3InputBuffer, IRP.UserBuffer] }
+      - { label: "KUSER_SHARED_DATA (0x7FFE0000, 읽기 전용)", refs: [KUSER_SHARED_DATA] }
+  - id: nonpaged
+    primary: true
+    name: "Non-Paged Pool"
+    tag: "NonPagedPoolNx"
+    range: "동적 시스템 VA (KASLR)"
+    color: "#ff7b72"
+    note: "할당된 동안 항상 물리 메모리에 상주. DISPATCH_LEVEL 이상에서 접근하는 데이터는 반드시 여기. Windows 8부터 기본 비페이지 풀은 실행 불가(Nx)."
+    slots:
+      - { label: "_IRP (+ IO_STACK_LOCATION 배열)", refs: [IRP, IO_STACK_LOCATION] }
+      - { label: "_KDPC", refs: [_KDPC, DPC] }
+      - { label: "_DEVICE_OBJECT (+ DeviceExtension)", refs: [DEVICE_OBJECT, DEVICE_OBJECT.DeviceExtension] }
+      - { label: "_MDL", refs: [MDL] }
+      - { label: "SpinLock", refs: [Spin lock] }
+      - { label: "METHOD_BUFFERED SystemBuffer", refs: [SystemBuffer] }
+      - { label: "_DRIVER_OBJECT · _FILE_OBJECT", refs: [DRIVER_OBJECT, FILE_OBJECT] }
+      - { label: "_EPROCESS · _ETHREAD", refs: [_EPROCESS, _ETHREAD] }
+  - id: paged
+    primary: true
+    name: "Paged Pool"
+    tag: "PagedPool"
+    range: "동적 시스템 VA (KASLR)"
+    color: "#79c0ff"
+    note: "내용이 페이지 파일로 나갈 수 있다. 페이지 폴트를 처리할 수 있는 IRQL(APC_LEVEL 이하, 보통 PASSIVE_LEVEL)에서만 접근해야 한다."
+    slots:
+      - { label: "드라이버 컨텍스트 (PASSIVE에서만 쓰는 것)", refs: [] }
+      - { label: "경로 문자열 버퍼 (UNICODE_STRING.Buffer)", refs: [UNICODE_STRING] }
+      - { label: "Object 디렉토리 (\\Device, \\Driver …)", refs: [객체 네임스페이스, 심볼릭 링크 (객체)] }
+      - { label: "키 객체 · KCB", refs: [CM_KEY_BODY, CM_KEY_CONTROL_BLOCK] }
+      - { label: "_TOKEN", refs: [_TOKEN] }
+  - id: registry
+    primary: true
+    name: "Registry Hive Mapping"
+    tag: "HBIN / Cells"
+    range: "하이브 뷰 (Registry 프로세스)"
+    color: "#d2a8ff"
+    note: "하이브는 4KB 단위 HBIN 블록과 그 안의 셀로 구성되고, 셀은 포인터가 아닌 HCELL_INDEX로 참조된다. 주의: Windows 10 1803부터 하이브 뷰는 시스템 VA가 아니라 'Registry' 최소 프로세스의 유저 주소 공간에 매핑되고, 커널은 그 프로세스에 attach해서 셀을 읽는다(Windows Internals 7판). 개념상 따로 둔 영역이다."
+    slots:
+      - { label: "Services 키 (CM_KEY_NODE)", refs: [Services 레지스트리 키, CM_KEY_NODE] }
+      - { label: "ImagePath", refs: [ImagePath] }
+      - { label: "Start / Type 값 (CM_KEY_VALUE)", refs: ["Start / Type", CM_KEY_VALUE] }
+      - { label: "Security Descriptor (CM_KEY_SECURITY)", refs: [CM_KEY_SECURITY, 보안 설명자] }
+      - { label: "셀 인덱스 → 하이브", refs: [HCELL_INDEX, 레지스트리 하이브] }
+  - id: ptes
+    primary: true
+    name: "System PTEs & Kernel Stack"
+    tag: "System PTE 영역"
+    range: "동적 시스템 VA (KASLR)"
+    color: "#56d4dd"
+    note: "페이지 단위로 시스템 가상 주소를 받아 직접 PTE를 채우는 영역. 커널 스택, MDL이 설명하는 페이지의 시스템 매핑, 장치 메모리 매핑이 여기서 나온다."
+    slots:
+      - { label: "커널 스레드 스택 (KTHREAD.StackBase)", refs: [_KTHREAD] }
+      - { label: "MDL 시스템 매핑 주소", refs: [MmGetSystemAddressForMdlSafe] }
+      - { label: "MmMapIoSpace (장치 레지스터)", refs: [MmMapIoSpace] }
+      - { label: "PTE", refs: [PTE] }
+  - id: session
+    primary: true
+    name: "Session Space"
+    tag: "win32k.sys"
+    range: "세션별 매핑"
+    color: "#e3b341"
+    note: "세션마다 따로 매핑되는 커널 영역. 같은 세션의 프로세스끼리만 같은 내용을 본다. win32k*.sys의 데이터와 GUI 객체가 여기 있다."
+    slots:
+      - { label: "win32k*.sys 이미지·데이터", refs: [win32k.sys] }
+      - { label: "세션별 GUI 객체 (tagWND, 메뉴 …)", refs: [] }
+      - { label: "HWND 핸들 테이블 (USER 핸들)", refs: [] }
+      - { label: "세션", refs: [세션] }
+  - id: images
+    name: "System Images"
+    tag: "ntoskrnl · HAL · *.sys"
+    range: "동적 시스템 VA (KASLR)"
+    color: "#8b949e"
+    note: "커널과 드라이버 이미지가 매핑되는 곳. KASLR로 부팅마다 기준 주소가 바뀐다. .sys/.exe 모듈 노드는 자동으로 여기 연결된다."
+    slots:
+      - { label: "ntoskrnl.exe (.text · SSDT)", refs: [ntoskrnl.exe, SSDT, KiSystemCall64] }
+      - { label: "드라이버 이미지 (afd.sys, netio.sys …)", refs: [afd.sys, netio.sys, fltmgr.sys, Wdf01000.sys] }
+      - { label: "AFD 테이블 (.rdata · .data)", refs: [AfdIoctlTable, AfdIrpCallDispatch] }
+
+# ── 시나리오 (상단 드롭다운, 단계별 재생) ────────────────────────────────────────
+scenarios:
+  - id: ioctl
+    title: "DeviceIoControl → afd.sys (IOCTL 한 건)"
+    steps:
+      - nodes: [DeviceIoControl]
+        regions: [user]
+        text: "유저 앱이 소켓 핸들·IOCTL 코드·입출력 버퍼로 DeviceIoControl을 호출한다. 이 시점의 버퍼는 전부 유저 VA에 있다."
+      - nodes: [DeviceIoControl, ntdll.dll]
+        regions: [user]
+        text: "kernelbase → ntdll!NtDeviceIoControlFile 스텁. 시스템 서비스 번호(SSN)를 eax에 넣고 syscall."
+      - nodes: [ntdll.dll, KiSystemCall64, SSDT]
+        regions: [images]
+        text: "Ring 0 진입. KiSystemCall64가 커널 스택으로 바꾸고 SSN으로 SSDT에서 서비스 주소를 찾는다. 스레드의 PreviousMode = UserMode."
+      - nodes: [SSDT, NtDeviceIoControlFile, IopXxxControlFile]
+        text: "NtDeviceIoControlFile은 FsControl과 공유하는 IopXxxControlFile로 넘긴다."
+      - nodes: [IopXxxControlFile, ObReferenceObjectByHandle, FILE_OBJECT]
+        regions: [nonpaged]
+        text: "핸들 → FILE_OBJECT (핸들 테이블 조회 + 접근 검사). 드라이버에 도착하는 것은 핸들 값이 아니라 객체 포인터다."
+      - nodes: [IopXxxControlFile, IRP, IO_STACK_LOCATION]
+        regions: [nonpaged]
+        text: "IRP를 비페이지 풀(lookaside)에서 할당하고, 드라이버 몫 IO_STACK_LOCATION에 0x0E·IoControlCode·입출력 길이를 적는다."
+      - nodes: [IopXxxControlFile, SystemBuffer, MDL, Type3InputBuffer]
+        regions: [nonpaged, ptes, user]
+        text: "Method(코드 & 3)에 따라 버퍼 준비 — BUFFERED: SystemBuffer 할당·복사 / DIRECT: 페이지 고정 + MDL / NEITHER: 유저 주소 그대로 전달."
+      - nodes: [IoCallDriver, DEVICE_OBJECT, DRIVER_OBJECT, MajorFunction]
+        regions: [nonpaged]
+        text: "IoCallDriver가 스택 위치를 한 칸 내리고 DeviceObject->DriverObject->MajorFunction[0x0E]을 호출한다."
+      - nodes: [AfdDispatchDeviceControl, AfdIoctlTable, AfdIrpCallDispatch]
+        regions: [images]
+        text: "idx = (code>>2)&0x3FF → AfdIoctlTable[idx] == code 확인 → AfdIrpCallDispatch[idx]. AFD IOCTL 74개 중 62개가 NEITHER라 유저 버퍼 검증은 각 핸들러 몫."
+      - nodes: [AfdDispatchDeviceControl, IoCompleteRequest, IRP]
+        regions: [nonpaged, user]
+        text: "완료: Status/Information 기록. BUFFERED면 I/O Manager가 Information 바이트만큼 SystemBuffer → 유저 출력 버퍼로 복사. 보류 시 STATUS_PENDING 반환 후 나중에 완료."
+  - id: registry
+    title: "RegOpenKeyExW → 하이브 셀"
+    steps:
+      - nodes: [RegOpenKeyExW, advapi32.dll]
+        regions: [user]
+        text: "유저 앱이 RegOpenKeyExW 호출. advapi32 → kernelbase 구현으로 포워딩된다."
+      - nodes: [RegOpenKeyExW, ntdll.dll, NtOpenKey]
+        text: "ntdll!NtOpenKeyEx 스텁 → syscall → 커널 NtOpenKey(Ex)."
+      - nodes: [NtOpenKey, ObOpenObjectByName, "파스 루틴 (Parse procedure)"]
+        regions: [paged]
+        text: "\\Registry\\Machine\\… 경로를 Object Manager가 따라가다 Key 객체 타입의 파스 루틴(CmpParseKey)에 나머지 경로를 넘긴다."
+      - nodes: ["파스 루틴 (Parse procedure)", CM_KEY_CONTROL_BLOCK]
+        regions: [paged]
+        text: "열린 키마다 하나인 KCB를 캐시에서 찾거나 만든다(페이지 풀)."
+      - nodes: [CM_KEY_CONTROL_BLOCK, CM_KEY_NODE, HCELL_INDEX, 레지스트리 하이브]
+        regions: [registry]
+        text: "KCB의 KeyCell(HCELL_INDEX)로 하이브의 CM_KEY_NODE 셀을 찾는다. 셀 인덱스는 하이브 안의 위치이지 포인터가 아니다."
+      - nodes: [ObOpenObjectByName, CM_KEY_BODY, HANDLE]
+        regions: [paged]
+        text: "키 객체(CM_KEY_BODY)를 만들어 프로세스 핸들 테이블에 넣고, 그 핸들이 HKEY로 유저에게 돌아간다."
+  - id: driverload
+    title: "드라이버 로드: Services 키 → DriverEntry"
+    steps:
+      - nodes: [Services 레지스트리 키, ImagePath, "Start / Type"]
+        regions: [registry]
+        text: "HKLM\\SYSTEM\\CurrentControlSet\\Services\\<이름>: ImagePath(이미지 경로), Type(1 = 커널 드라이버), Start(0 boot ~ 3 demand)."
+      - nodes: [NtLoadDriver, Services 레지스트리 키]
+        text: "demand-start는 SCM(services.exe)이 NtLoadDriver(서비스 키 경로)를 호출한다. SeLoadDriverPrivilege 필요."
+      - nodes: [NtLoadDriver, DSE, ntoskrnl.exe]
+        regions: [images]
+        text: "이미지를 시스템 공간에 매핑하며 코드 무결성(서명) 검사 — DSE / HVCI."
+      - nodes: [NtLoadDriver, DRIVER_OBJECT, DriverEntry]
+        regions: [nonpaged]
+        text: "I/O Manager가 DRIVER_OBJECT(비페이지)를 만들고 DriverEntry(DriverObject, RegistryPath)를 호출한다."
+      - nodes: [DriverEntry, IoCreateDevice, DEVICE_OBJECT, IoCreateSymbolicLink]
+        regions: [nonpaged, paged]
+        text: "IoCreateDevice로 \\Device\\Xxx 장치 객체(+ DeviceExtension, 비페이지)를 만들고, 심볼릭 링크로 유저가 열 이름을 노출한다(객체 디렉토리, 페이지 풀)."
+      - nodes: [DriverEntry, MajorFunction, DRIVER_OBJECT]
+        regions: [nonpaged]
+        text: "MajorFunction[]에 디스패치 함수를 등록. DriverEntry는 등록만 하고, 이후 요청이 오면 I/O Manager가 이 표로 호출한다."
+  - id: dpc
+    title: "인터럽트 → DPC (IRQL과 비페이지 메모리)"
+    steps:
+      - nodes: [ISR, IRQL]
+        text: "장치 인터럽트 → ISR이 DIRQL에서 최소한의 일만 한다."
+      - nodes: [ISR, _KDPC]
+        regions: [nonpaged]
+        text: "KeInsertQueueDpc로 _KDPC를 현재 프로세서의 DPC 큐에 넣는다. _KDPC는 비페이지 메모리에 있어야 한다."
+      - nodes: [_KDPC, DPC, DISPATCH_LEVEL]
+        text: "IRQL이 DISPATCH_LEVEL 아래로 내려갈 때 DPC 루틴 실행. 아무 스레드 문맥에서나 돌므로 유저 주소를 가정하면 안 된다."
+      - nodes: [Spin lock, DISPATCH_LEVEL, Nonpaged pool]
+        regions: [nonpaged]
+        text: "DISPATCH_LEVEL에서는 페이지 폴트를 처리할 수 없다 → 스핀락과 그것이 보호하는 데이터는 비페이지 풀에."
+
+# 처음 화면에 보일 노드 (edges·slots·scenarios·anchors의 노드는 자동 포함)
+core: [DPC, IRQL, Spin lock, _EPROCESS, _TOKEN, PreviousMode, ProbeForRead, 버퍼 전달 방식 (METHOD_*)]

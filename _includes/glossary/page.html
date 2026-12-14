@@ -23,6 +23,7 @@
       <div id="gl-intro" class="gl-intro">
         <p>용어 <strong>{{ gl.terms.size }}</strong>개. 왼쪽 트리에서 고르거나 위에서 검색하세요.
           블로그 글 본문에서도 등록된 용어에 마우스를 올리면 설명 카드가 뜹니다.</p>
+        <p>유저/커널 구조와 메모리 영역 위에서 보려면 <a href="{{ '/kernel-map/view/' | relative_url }}">커널 맵</a>.</p>
         <p class="gl-muted">모든 설명은 공부용 정리입니다. <span class="gl-status">초안</span> 표시는 아직 직접 확인하지 않은 항목입니다.</p>
         {%- if gl.missing.size > 0 %}
         <h2 class="gl-h">아직 없는 용어 <span class="gl-count">{{ gl.missing.size }}</span></h2>

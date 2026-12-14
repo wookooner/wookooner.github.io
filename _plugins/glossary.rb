@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # Glossary: turns the notes in _glossary/ (an Obsidian vault) into
-#   - site.data["glossary"]   → rendered by _tabs/glossary.html
-#   - /assets/glossary.json   → used by the hover cards in posts
+#   - site.data["glossary"]            → rendered by _tabs/glossary.html
+#   - /assets/glossary.json            → used by the hover cards in posts
+#   - /assets/kernel-map/data.json     → the graph viewer (/kernel-map/view/), notes + _data/kernel_map.yml
 # and converts Obsidian [[wikilinks]] in glossary notes and posts.
 #
 # Content problems never fail the build: they are logged as warnings.
@@ -42,6 +43,8 @@ module Glossary
     sidebar sidebar-trigger tags tail-wrapper toc toc-bar toc-popup toc-popup-close toc-popup-content
     toc-solo-trigger toc-wrapper topbar topbar-title topbar-wrapper gl-app gl-search gl-intro
   ).freeze
+  # Optional front matter read by the kernel map viewer (see _glossary/_가이드.md).
+  MAP_KEYS = %w(ring module memory edges).freeze
   INLINE = %r{(?<code>(?<ticks>`+).+?\k<ticks>)|\[\[(?<target>[^\[\]|]+?)(?:\|(?<label>[^\[\]]+?))?\]\]}.freeze
   FENCE_OPEN = %r{\A {0,3}(`{3,}|~{3,})}.freeze
 
@@ -175,6 +178,7 @@ module Glossary
         "autolink" => data["autolink"] != false,
         "path" => dirs.map { |p| p.sub(%r{\A\d+\s+}, "") },
         "url" => "#{baseurl}/glossary/##{id}",
+        "map" => map_fields(data),
         "_dirs" => dirs, "_content" => d["content"].to_s,
         "_related" => Array(data["related"]).flatten.map(&:to_s),
       }
@@ -206,6 +210,40 @@ module Glossary
     end
     entry["_links"] = (body.scan(%r{data-gl="([^"]+)"}).flatten +
                        entry["related"].filter_map { |r| r["id"] }).uniq - [entry["id"]]
+    entry["links"] = entry["_links"]
+  end
+
+  # ring: "user" | "kernel" | "boundary"; module: one name; memory / edges: lists of strings.
+  def map_fields(data)
+    out = {}
+    MAP_KEYS.each do |key|
+      list = Array(data[key]).flatten.map { |v| v.to_s.strip }.reject(&:empty?)
+      next if list.empty?
+
+      out[key] = %w(memory edges).include?(key) ? list : list.first
+    end
+    out
+  end
+
+  KERNEL_MAP_TERM_KEYS = %w(id name title ko kind kind_label path summary defined_in aliases status url html links map).freeze
+
+  # Data for the kernel map viewer: every glossary term (with rendered body and outgoing links)
+  # plus the overlay from _data/kernel_map.yml, whose node bodies are rendered the same way.
+  def kernel_map(result, overlay, markdown:, baseurl:)
+    index = Index.new(result["terms"])
+    overlay = overlay.is_a?(Hash) ? Marshal.load(Marshal.dump(overlay)) : {}
+    Array(overlay["nodes"]).each do |node|
+      next unless node.is_a?(Hash) && !blank?(node["body"])
+
+      body, = convert_wikilinks(node.delete("body").to_s, index, baseurl)
+      node["html"] = markdown.call(body)
+    end
+    {
+      "terms" => result["terms"].map { |t| t.slice(*KERNEL_MAP_TERM_KEYS) },
+      "kinds" => result["kinds"],
+      "overlay" => overlay,
+      "glossary_url" => "#{baseurl}/glossary/",
+    }
   end
 
   def add_backlinks(entries)
@@ -287,7 +325,8 @@ if defined?(Jekyll)
         Glossary.index = Glossary::Index.new(result["terms"])
         site.data["glossary"] = result
         site.pages << json_page(site, result)
-        register_tab_title(site)
+        site.pages << kernel_map_page(site, result, md)
+        register_tab_titles(site)
       end
 
       private
@@ -303,17 +342,30 @@ if defined?(Jekyll)
       end
 
       # Chirpy's <title> for a tab comes only from site.data.locales[lang].tabs[title|downcase],
-      # with no fallback; add the glossary tab's own title instead of copying a whole locale file.
-      def register_tab_title(site)
-        tab = site.collections["tabs"]&.docs&.find { |d| d.url == "/glossary/" }
-        title = tab && tab.data["title"].to_s
-        return if title.nil? || title.empty?
+      # with no fallback; add our tabs' own titles instead of copying a whole locale file.
+      def register_tab_titles(site)
+        %w(/glossary/ /kernel-map/).each do |url|
+          tab = site.collections["tabs"]&.docs&.find { |d| d.url == url }
+          title = tab && tab.data["title"].to_s
+          next if title.nil? || title.empty?
 
-        (site.data["locales"] || {}).each_value do |locale|
-          next unless locale.is_a?(Hash)
+          (site.data["locales"] || {}).each_value do |locale|
+            next unless locale.is_a?(Hash)
 
-          (locale["tabs"] ||= {})[title.downcase] ||= title
+            (locale["tabs"] ||= {})[title.downcase] ||= title
+          end
         end
+      end
+
+      def kernel_map_page(site, result, md)
+        data = Glossary.kernel_map(result, site.data["kernel_map"],
+                                   :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
+        page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "data.json")
+        page.content = JSON.generate(data)
+        page.data["layout"] = nil
+        page.data["render_with_liquid"] = false
+        page.data["sitemap"] = false
+        page
       end
 
       def json_page(site, result)

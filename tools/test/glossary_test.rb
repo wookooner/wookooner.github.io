@@ -254,3 +254,55 @@ class BuildTest < Minitest::Test
     assert j[0].key?("summary")
   end
 end
+
+class KernelMapTest < Minitest::Test
+  MD = ->(s) { "<p>#{s.strip}</p>" }
+
+  def doc(path, data, content = "")
+    { "path" => path, "data" => data, "content" => content }
+  end
+
+  def result
+    Glossary.build([
+      doc("W/05 IO/IRP.md",
+          { "title" => "IRP", "kind" => "struct", "summary" => "요청 패킷",
+            "ring" => "kernel", "module" => "[[ntoskrnl.exe]]", "memory" => "nonpaged",
+            "edges" => ["포함 [[IO_STACK_LOCATION]]", ""], "related" => ["[[MDL]]"] },
+          "[[MDL]]을 쓴다"),
+      doc("W/05 IO/MDL.md", { "title" => "MDL", "kind" => "struct", "summary" => "페이지 목록" }),
+    ], markdown: MD, baseurl: "")
+  end
+
+  def test_map_front_matter_is_kept_as_strings_and_lists
+    irp = result["terms"].find { |t| t["id"] == "irp" }
+    assert_equal({ "ring" => "kernel", "module" => "[[ntoskrnl.exe]]", "memory" => ["nonpaged"],
+                   "edges" => ["포함 [[IO_STACK_LOCATION]]"] }, irp["map"])
+    assert_equal({}, result["terms"].find { |t| t["id"] == "mdl" }["map"])
+  end
+
+  def test_terms_carry_outgoing_links_without_duplicates
+    assert_equal ["mdl"], result["terms"].find { |t| t["id"] == "irp" }["links"]
+  end
+
+  def test_kernel_map_keeps_body_and_links_and_renders_overlay_bodies
+    overlay = { "nodes" => [{ "name" => "IoCallDriver", "body" => "see [[IRP]]" }, { "name" => "x" }],
+                "edges" => [%w(a b c)] }
+    data = Glossary.kernel_map(result, overlay, markdown: MD, baseurl: "/blog")
+    irp = data["terms"].find { |t| t["id"] == "irp" }
+    assert_includes irp["html"], "data-gl=\"mdl\""
+    assert_equal ["mdl"], irp["links"]
+    refute irp.key?("backlinks")
+    node = data["overlay"]["nodes"][0]
+    refute node.key?("body")
+    assert_includes node["html"], 'href="/blog/glossary/#irp"'
+    assert_equal [%w(a b c)], data["overlay"]["edges"]
+    assert_equal "/blog/glossary/", data["glossary_url"]
+    assert overlay["nodes"][0].key?("body"), "the site's data must not be modified"
+  end
+
+  def test_kernel_map_without_overlay_is_still_valid
+    data = Glossary.kernel_map(result, nil, markdown: MD, baseurl: "")
+    assert_equal({}, data["overlay"])
+    assert_equal 2, data["terms"].size
+  end
+end
