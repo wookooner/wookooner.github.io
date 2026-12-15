@@ -2,9 +2,10 @@
 title: "FilterNetPnPEvent"
 ko: "네트워크 PnP 이벤트 처리"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "필터가 네트워크 플러그 앤 플레이 또는 전원 이벤트를 처리하도록 한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_NET_PNP_EVENT (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

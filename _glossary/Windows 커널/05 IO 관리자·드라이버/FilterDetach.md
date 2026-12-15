@@ -2,9 +2,10 @@
 title: "FilterDetach"
 ko: "필터 모듈 분리"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "어댑터에서 필터 모듈이 떨어질 때 그 모듈의 자원을 정리한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_DETACH (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

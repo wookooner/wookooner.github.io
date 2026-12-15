@@ -2,9 +2,10 @@
 title: "FilterCancelDirectOidRequest"
 ko: "직접 OID 요청 취소"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "직접 OID 경로에서 진행 중인 요청의 취소를 처리한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_CANCEL_DIRECT_OID_REQUEST (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

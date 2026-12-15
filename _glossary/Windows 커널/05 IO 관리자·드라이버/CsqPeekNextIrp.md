@@ -2,11 +2,13 @@
 title: "CsqPeekNextIrp"
 ko: "다음 큐 항목 검색 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "주어진 시작점과 검색 컨텍스트를 기준으로 다음 대기 IRP를 찾는다."
-defined_in: "WDM 취소 안전 큐"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 IO_CSQ_PEEK_NEXT_IRP (wdm.h)"
+related: ["[[IO_CSQ_PEEK_NEXT_IRP]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[IO_CSQ_PEEK_NEXT_IRP]]"]
 ---
 
 ## 어떻게 쓰이나

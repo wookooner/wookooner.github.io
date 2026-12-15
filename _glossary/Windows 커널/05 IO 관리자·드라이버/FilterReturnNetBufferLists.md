@@ -2,9 +2,10 @@
 title: "FilterReturnNetBufferLists"
 ko: "수신 목록 반환 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "위로 올렸던 수신 목록을 상위 계층이 다 쓴 뒤 필터에 돌려준다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_RETURN_NET_BUFFER_LISTS (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

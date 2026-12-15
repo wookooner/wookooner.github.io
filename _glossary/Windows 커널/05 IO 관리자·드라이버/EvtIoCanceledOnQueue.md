@@ -2,9 +2,10 @@
 title: "EvtIoCanceledOnQueue"
 ko: "큐 안에서 취소된 요청 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "프레임워크 큐에 있던 요청이 취소되면 등록된 드라이버 콜백이 후속 정리를 맡는다."
-defined_in: "WDF 이벤트 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 EVT_WDF_IO_QUEUE_IO_CANCELED_ON_QUEUE (wdfio.h)"
 related: ["[[WDF_IO_QUEUE_CONFIG]]"]
 status: "draft"
 ---

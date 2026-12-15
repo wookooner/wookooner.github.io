@@ -1,10 +1,11 @@
 ---
 title: "EX_PUSH_LOCK"
 ko: "푸시 잠금 구조체"
-kind: "struct"
+kind: type
+decl: wdm
 aliases: []
 summary: "커널에서 공유 또는 배타 접근을 조율하는 경량 잠금 형식이다."
-defined_in: "Windows 커널 동기화"
+defined_in: "wdm.h · #define EX_PUSH_LOCK ULONG_PTR (내부 구조는 비공개)"
 related: ["[[Executive]]"]
 status: "draft"
 ---

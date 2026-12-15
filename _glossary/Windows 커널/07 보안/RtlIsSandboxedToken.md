@@ -2,9 +2,10 @@
 title: "RtlIsSandboxedToken"
 ko: "샌드박스 토큰 판별"
 kind: function
+decl: ntifs
 aliases: []
 summary: "호출자 토큰이 샌드박스(낮은 무결성 등)인지 판단하는 커널 함수. AccessMode가 KernelMode면 무조건 '샌드박스 아님'을 돌려준다."
-defined_in: "ntoskrnl.exe (Project Zero 글의 의사코드 기준)"
+defined_in: "ntifs.h · NtosKrnl.exe"
 related: ["[[Symbolic link mitigation]]", "[[Access check]]", "[[Integrity level]]", "[[SECURITY_SUBJECT_CONTEXT]]", "[[PreviousMode]]"]
 status: draft
 ---

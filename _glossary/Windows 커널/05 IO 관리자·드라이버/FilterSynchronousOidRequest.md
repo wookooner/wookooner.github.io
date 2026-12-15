@@ -2,9 +2,10 @@
 title: "FilterSynchronousOidRequest"
 ko: "동기 OID 요청 처리"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "동기 OID 경로에 제시된 요청을 필터가 처리한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_SYNCHRONOUS_OID_REQUEST (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

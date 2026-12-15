@@ -2,11 +2,13 @@
 title: "CsqAcquireLock"
 ko: "큐 잠금 획득 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "취소 안전 큐가 공유 큐 상태에 접근하기 전 드라이버의 잠금을 획득한다."
-defined_in: "WDM 취소 안전 큐"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 IO_CSQ_ACQUIRE_LOCK (wdm.h)"
+related: ["[[IO_CSQ_ACQUIRE_LOCK]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[IO_CSQ_ACQUIRE_LOCK]]"]
 ---
 
 ## 어떻게 쓰이나

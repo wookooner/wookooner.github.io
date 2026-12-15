@@ -2,9 +2,10 @@
 title: "_KPCR"
 ko: "프로세서 제어 영역"
 kind: struct
+decl: ntddk
 aliases: ["KPCR", "KPRCB", "_KPRCB", "Processor Control Region"]
 summary: "Kernel Processor Control Region. CPU(코어)마다 하나씩 있는, 그 CPU의 상태를 담은 커널 구조체."
-defined_in: "ntoskrnl.exe · 비공개 구조체"
+defined_in: "ntddk.h · 일부 필드만 선언된 공개 구조체 (전체 레이아웃은 공개 PDB의 _KPCR)"
 related: ["[[KTHREAD]]", "[[TEB]]", "[[MSR]]"]
 status: draft
 ---

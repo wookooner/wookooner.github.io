@@ -2,9 +2,10 @@
 title: "FilterAttach"
 ko: "필터 모듈 연결"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "필터 인스턴스를 어댑터 스택에 연결할 때 NDIS가 부르는 콜백이다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_ATTACH (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

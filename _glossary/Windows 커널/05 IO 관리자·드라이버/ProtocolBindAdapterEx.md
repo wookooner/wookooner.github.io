@@ -2,9 +2,10 @@
 title: "ProtocolBindAdapterEx"
 ko: "프로토콜의 어댑터 바인딩"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "NDIS 프로토콜 드라이버가 어댑터와의 바인딩을 구성할 기회를 받는다."
-defined_in: "NDIS 네트워크 API"
+defined_in: "드라이버가 구현 · 함수 형식 PROTOCOL_BIND_ADAPTER_EX (ndis.h)"
 related: ["[[NET_BUFFER_LIST]]"]
 status: "draft"
 ---

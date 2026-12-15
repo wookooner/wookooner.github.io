@@ -2,9 +2,10 @@
 title: "FilterCancelOidRequest"
 ko: "필터 OID 취소 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "아직 끝나지 않은 OID 요청의 취소 요청을 필터에서 처리한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_CANCEL_OID_REQUEST (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

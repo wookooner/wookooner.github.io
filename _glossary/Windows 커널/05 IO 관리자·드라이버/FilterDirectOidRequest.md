@@ -2,9 +2,10 @@
 title: "FilterDirectOidRequest"
 ko: "직접 OID 요청 처리"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "NDIS의 직접 OID 요청 경로를 통해 전달된 제어 요청을 처리한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_DIRECT_OID_REQUEST (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

@@ -2,9 +2,10 @@
 title: "FilterDirectOidRequestComplete"
 ko: "직접 OID 완료 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "직접 OID 요청 경로에서 완료된 요청의 상태를 필터에 돌려준다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_DIRECT_OID_REQUEST_COMPLETE (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

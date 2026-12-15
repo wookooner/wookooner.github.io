@@ -1,10 +1,10 @@
 ---
 title: "ACE"
 ko: "접근 제어 항목"
-kind: "struct"
+kind: concept
 aliases: ["Access control entry"]
 summary: "ACL 안에서 보안 주체와 권한 또는 감사 조건 등을 나타내는 개별 항목이다."
-defined_in: "Windows 보안 설명자"
+defined_in: "winnt.h · 공통 머리글 ACE_HEADER + 형식별 구조체 (ACCESS_ALLOWED_ACE 등)"
 related: ["[[Security descriptor]]"]
 status: "draft"
 autolink: false

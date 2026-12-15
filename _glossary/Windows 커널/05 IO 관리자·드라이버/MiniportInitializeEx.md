@@ -2,9 +2,10 @@
 title: "MiniportInitializeEx"
 ko: "미니포트 어댑터 초기화"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "미니포트 드라이버가 어댑터 인스턴스의 자원과 특성을 설정하는 콜백이다."
-defined_in: "NDIS 네트워크 API"
+defined_in: "드라이버가 구현 · 함수 형식 MINIPORT_INITIALIZE (ndis.h)"
 related: ["[[NET_BUFFER_LIST]]"]
 status: "draft"
 ---

@@ -2,9 +2,10 @@
 title: "EvtIoStop"
 ko: "요청 처리 중단 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "전원 관리 큐의 장치가 작동 상태를 벗어날 때 진행 중인 요청을 어떻게 처리할지 드라이버에 알린다."
-defined_in: "WDF 이벤트 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 EVT_WDF_IO_QUEUE_IO_STOP (wdfio.h)"
 related: ["[[WDF_IO_QUEUE_CONFIG]]"]
 status: "draft"
 ---

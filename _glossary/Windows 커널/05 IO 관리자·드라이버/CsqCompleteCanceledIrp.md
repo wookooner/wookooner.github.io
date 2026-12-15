@@ -2,11 +2,13 @@
 title: "CsqCompleteCanceledIrp"
 ko: "취소된 큐 요청 완료 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "취소 안전 큐에서 제거된 취소 요청에 대해 드라이버가 완료 처리를 수행한다."
-defined_in: "WDM 취소 안전 큐"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 IO_CSQ_COMPLETE_CANCELED_IRP (wdm.h)"
+related: ["[[IO_CSQ_COMPLETE_CANCELED_IRP]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[IO_CSQ_COMPLETE_CANCELED_IRP]]"]
 ---
 
 ## 어떻게 쓰이나

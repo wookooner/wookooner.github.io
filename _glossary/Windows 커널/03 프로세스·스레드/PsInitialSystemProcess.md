@@ -2,8 +2,9 @@
 title: "PsInitialSystemProcess"
 ko: "System 프로세스 포인터"
 kind: variable
+decl: ntddk
 summary: "System 프로세스(PID 4)의 _EPROCESS를 가리키는, ntoskrnl이 익스포트하는 전역 변수."
-defined_in: "ntoskrnl.exe · 익스포트 전역 변수"
+defined_in: "ntddk.h · extern NTKERNELAPI PEPROCESS 전역 변수"
 related: ["[[System process]]", "[[EPROCESS]]", "[[Token stealing]]"]
 status: draft
 ---

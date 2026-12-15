@@ -2,9 +2,10 @@
 title: "FilterRestart"
 ko: "필터 모듈 재시작"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "일시 중지된 모듈이 송수신을 다시 처리할 준비를 하게 한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_RESTART (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

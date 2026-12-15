@@ -360,6 +360,33 @@ class CdeclTest < Minitest::Test
     refute_includes k["cdecl"], "<pre>"
   end
 
+  SYMBOLS = {
+    "a" => { "id" => "nt-1", "build" => "10.0.1.5", "pdb" => "ntkrnlmp.pdb", "label" => "",
+             "types" => { "_TOKEN" => { "kind" => "struct", "size" => 16, "fields" => [
+               { "off" => 0, "name" => "TokenSource", "type" => "struct _TOKEN_SOURCE", "depth" => 0 },
+               { "off" => 8, "name" => "Flag", "type" => "unsigned long", "depth" => 0, "bits" => [3, 1] },
+             ] }, "_KPCR" => { "kind" => "struct", "size" => 8, "fields" => [] } } },
+    "b" => { "id" => "nt-0", "build" => "10.0.1.20", "pdb" => "ntkrnlmp.pdb", "types" => {} },
+  }.freeze
+
+  def test_symbol_profiles_newest_build_first_unless_a_default_is_named
+    s = Glossary.symbol_profiles(SYMBOLS)
+    assert_equal "nt-0", s["default"]
+    assert_equal %w(nt-0 nt-1), s["profiles"].map { |p| p["id"] }
+    assert_equal "nt-1", Glossary.symbol_profiles(SYMBOLS, "nt-1")["default"]
+    assert_nil Glossary.symbol_profiles({})
+  end
+
+  def test_private_struct_gets_its_pdb_layout_from_the_profile
+    k = term("_TOKEN", "struct")
+    p = term("_KPCR", "struct")
+    Glossary.attach_cdecl([k, p], CDECL, Glossary.symbol_profiles(SYMBOLS, "nt-1"))
+    assert_includes k["cdecl"], "+0x000 TokenSource : struct _TOKEN_SOURCE"
+    assert_includes k["cdecl"], "+0x008 Flag        : unsigned long  Pos 3, 1 Bit"
+    assert_includes k["cdecl"], "10.0.1.5"
+    assert_includes p["cdecl"], "dt nt!_KPCR"
+  end
+
   def test_only_structs_and_known_names
     f = term("_IRP", "function")
     u = term("FOO", "struct")

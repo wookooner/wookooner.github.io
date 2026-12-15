@@ -2,9 +2,10 @@
 title: "FilterDevicePnPEventNotify"
 ko: "장치 PnP 이벤트 통지"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "하위 어댑터의 장치 PnP 이벤트를 필터 모듈에 알린다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_DEVICE_PNP_EVENT_NOTIFY (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

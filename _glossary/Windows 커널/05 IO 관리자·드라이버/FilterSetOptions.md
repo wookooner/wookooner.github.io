@@ -2,9 +2,10 @@
 title: "FilterSetOptions"
 ko: "필터 드라이버 옵션 설정"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "NDIS 등록 과정에서 필터 드라이버가 선택적 서비스를 설정하는 콜백이다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_SET_OPTIONS (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

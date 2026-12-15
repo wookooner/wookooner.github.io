@@ -2,9 +2,10 @@
 title: "EvtIoDefault"
 ko: "기본 I/O 처리 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "별도의 요청 종류별 처리기가 없는 경우 큐에서 전달한 요청을 받는다."
-defined_in: "WDF 이벤트 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 EVT_WDF_IO_QUEUE_IO_DEFAULT (wdfio.h)"
 related: ["[[WDF_IO_QUEUE_CONFIG]]"]
 status: "draft"
 ---

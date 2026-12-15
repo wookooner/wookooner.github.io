@@ -2,9 +2,10 @@
 title: "OBJ_FORCE_ACCESS_CHECK"
 ko: "강제 접근 검사 (객체 속성)"
 kind: constant
+decl: basetypes
 aliases: ["OFAC"]
 summary: "OBJECT_ATTRIBUTES.Attributes에 넣는 플래그(0x400). 커널 모드에서 연 요청이라도 Object Manager가 이름을 찾는 단계부터 UserMode로 접근 검사를 하게 만든다."
-defined_in: 'wdm.h (#define OBJ_FORCE_ACCESS_CHECK 0x00000400L)'
+defined_in: "ntdef.h (#define OBJ_FORCE_ACCESS_CHECK 0x00000400L)"
 related: ["[[OBJECT_ATTRIBUTES]]", "[[IO_FORCE_ACCESS_CHECK]]", "[[IO_NO_PARAMETER_CHECKING]]", "[[SL_FORCE_ACCESS_CHECK]]", "[[ObOpenObjectByName]]", "[[Access mode mismatch]]"]
 status: draft
 ---

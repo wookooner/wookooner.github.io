@@ -2,11 +2,13 @@
 title: "CsqReleaseLock"
 ko: "큐 잠금 해제 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "큐 조작을 마친 뒤 대응하는 잠금을 해제한다."
-defined_in: "WDM 취소 안전 큐"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 IO_CSQ_RELEASE_LOCK (wdm.h)"
+related: ["[[IO_CSQ_RELEASE_LOCK]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[IO_CSQ_RELEASE_LOCK]]"]
 ---
 
 ## 어떻게 쓰이나

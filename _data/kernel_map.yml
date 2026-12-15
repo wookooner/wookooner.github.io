@@ -177,11 +177,11 @@ declarations:
     - { id: ntddk, label: "ntddk.h", tier: wdk }
     - { id: ntifs, label: "ntifs.h", tier: wdk }
     - { id: fltkernel, label: "fltKernel.h", tier: wdk }
-    - { id: ndis, label: "ndis.h", tier: wdk }
+    - { id: ndis, label: "ndis.h (+ nblapi.h · objectheader.h)", short: "ndis.h", tier: wdk }
     - { id: wdf, label: "wdf*.h (KMDF)", tier: wdk }
     - { id: basetypes, label: "기본 형식 (ntdef.h · ntstatus.h)", short: "기본 형식", tier: wdk }
     - { id: wdk_misc, label: "WDK 공개 (헤더 미기재)", short: "WDK 공개", tier: wdk }
-    - { id: driver_impl, label: "드라이버가 구현 (프로토타입: wdm.h)", short: "드라이버 구현", tier: wdk }
+    - { id: driver_impl, label: "드라이버가 구현 (함수 형식은 WDK 헤더의 typedef)", short: "드라이버 구현", tier: wdk }
     - { id: win32, label: "Win32 API (kernel32·advapi32·ws2_32)", short: "Win32 API", tier: sdk }
     - { id: native, label: "Native API (Nt*/Zw* 시스템 서비스)", short: "Native API", tier: native }
     - { id: winternl, label: "winternl.h (부분 공개)", short: "winternl.h", tier: native }
@@ -670,7 +670,7 @@ edges:
   - ["ObReferenceObjectByHandle", "Object Manager", "참조 카운트 +1", "kernel/life-cycle-of-an-object.md"]
   - ["ObDereferenceObject", "Object Manager", "참조 카운트 -1", "kernel/life-cycle-of-an-object.md"]
   - ["ZwClose", "Object Manager", "핸들 카운트 -1", "wdm/nf-wdm-zwclose.md"]
-  - ["IRP.RequestorMode", "ObReferenceObjectByHandle", "AccessMode 결정", "wdm/nf-wdm-obclosehandle.md"]
+  - ["IRP.RequestorMode", "ObReferenceObjectByHandle", "AccessMode 결정", "kernel/failure-to-validate-object-handles.md"]
   - ["ObReferenceObjectByHandle", "FILE_OBJECT", "본체 포인터 반환", "kernel/failure-to-validate-object-handles.md"]
   - ["ObDereferenceObject", "FILE_OBJECT", "참조 해제", "wdm/nf-wdm-obdereferenceobject.md"]
   - ["ObReferenceObjectByHandle", "ObDereferenceObject", "짝 호출", "kernel/life-cycle-of-an-object.md"]
@@ -880,7 +880,7 @@ edges:
   - ["PsSetCreateThreadNotifyRoutine", "PCREATE_THREAD_NOTIFY_ROUTINE", "콜백 등록", "ntddk/nf-ntddk-pssetcreatethreadnotifyroutine.md"]
   - ["PsSetCreateThreadNotifyRoutineEx", "PCREATE_THREAD_NOTIFY_ROUTINE", "유형 지정 등록", "ntddk/nf-ntddk-pssetcreatethreadnotifyroutineex.md"]
   - ["PCREATE_THREAD_NOTIFY_ROUTINE", "PsLookupThreadByThreadId", "ThreadId로 조회", "ntifs/nf-ntifs-pslookupthreadbythreadid.md"]
-  - ["PsLookupThreadByThreadId", "IoThreadToProcess", "ETHREAD 전달", "ntifs/nf-ntifs-pslookupthreadbythreadid.md"]
+  - ["PsLookupThreadByThreadId", "IoThreadToProcess", "ETHREAD 전달", "ntifs/nf-ntifs-iothreadtoprocess.md"]
   - ["PsLookupThreadByThreadId", "ObDereferenceObject", "참조 해제 필요", "ntifs/nf-ntifs-pslookupthreadbythreadid.md"]
   - ["PsRemoveCreateThreadNotifyRoutine", "PCREATE_THREAD_NOTIFY_ROUTINE", "콜백 제거", "ntddk/nf-ntddk-pssetcreatethreadnotifyroutine.md"]
   - ["PsSetLoadImageNotifyRoutine", "PLOAD_IMAGE_NOTIFY_ROUTINE", "콜백 등록", "ntddk/nf-ntddk-pssetloadimagenotifyroutine.md"]
@@ -897,7 +897,7 @@ edges:
   - ["PsGetCurrentProcess", "PsGetProcessId", "attach된 PID", "wdm/nf-wdm-iogetcurrentprocess.md"]
   - ["AccessMode", "ObReferenceObjectByHandle", "접근 비교 여부", "wdm/nf-wdm-obreferenceobjectbyhandle.md"]
   - ["PCREATE_PROCESS_NOTIFY_ROUTINE", "PsLookupProcessByProcessId", "ProcessId로 조회", "ntifs/nf-ntifs-pslookupprocessbyprocessid.md"]
-  - ["PsLookupProcessByProcessId", "PsGetProcessCreateTimeQuadPart", "EPROCESS 전달", "ntifs/nf-ntifs-pslookupprocessbyprocessid.md"]
+  - ["PsLookupProcessByProcessId", "PsGetProcessCreateTimeQuadPart", "EPROCESS 전달", "kernel/eprocess.md"]
   - ["PsLookupProcessByProcessId", "ObDereferenceObject", "참조 해제 필요", "ntifs/nf-ntifs-pslookupprocessbyprocessid.md"]
   - ["SeCaptureSubjectContext", "SECURITY_SUBJECT_CONTEXT", "보안 컨텍스트 캡처", "wdm/ns-wdm-_security_subject_context.md"]
   - ["SeLockSubjectContext", "SECURITY_SUBJECT_CONTEXT", "토큰 읽기 잠금", "wdm/nf-wdm-selocksubjectcontext.md"]

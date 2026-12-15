@@ -2,11 +2,13 @@
 title: "CsqRemoveIrp"
 ko: "드라이버 큐 제거 콜백"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "CSQ가 지정한 IRP를 드라이버가 관리하는 실제 목록에서 분리한다."
-defined_in: "WDM 취소 안전 큐"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 IO_CSQ_REMOVE_IRP (wdm.h)"
+related: ["[[IO_CSQ_REMOVE_IRP]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[IO_CSQ_REMOVE_IRP]]"]
 ---
 
 ## 어떻게 쓰이나

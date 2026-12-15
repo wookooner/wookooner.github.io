@@ -2,9 +2,10 @@
 title: "EvtDriverDeviceAdd"
 ko: "WDF 장치 추가 이벤트"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "프레임워크가 장치 인스턴스 추가를 알릴 때 호출하는 드라이버 콜백 역할이다."
-defined_in: "WDF 이벤트 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 EVT_WDF_DRIVER_DEVICE_ADD (wdfdriver.h)"
 related: ["[[WDF_IO_QUEUE_CONFIG]]"]
 status: "draft"
 ---

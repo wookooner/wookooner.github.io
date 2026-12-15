@@ -1,7 +1,7 @@
 ---
 title: "WDF_IO_QUEUE_CONFIG_INIT_DEFAULT_QUEUE"
 ko: "기본 큐 설정 초기화"
-kind: "constant"
+kind: function
 aliases: []
 summary: "큐 설정을 초기화하고 이 큐가 장치의 기본 큐가 되도록 표시한다."
 defined_in: "WDF 큐 초기화"

@@ -1,7 +1,7 @@
 ---
 title: "WDF_DRIVER_CONFIG_INIT"
 ko: "드라이버 설정 초기화 매크로"
-kind: "constant"
+kind: function
 aliases: []
 summary: "드라이버 생성에 넘길 설정을 초기화하면서 장치 추가 콜백을 지정한다."
 defined_in: "wdfdriver.h · WDF 드라이버 초기화"

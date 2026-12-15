@@ -4,7 +4,7 @@ ko: "NDIS 객체 공통 헤더"
 kind: "struct"
 aliases: []
 summary: "NDIS 구조체의 종류, 리비전, 바이트 크기를 전달하는 공통 머리부다."
-defined_in: "NDIS 데이터 경로"
+defined_in: "objectheader.h (ndis.h가 포함)"
 related: ["[[NDIS]]"]
 status: "draft"
 ---

@@ -2,9 +2,10 @@
 title: "FilterSetModuleOptions"
 ko: "모듈별 옵션 설정"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "NDIS가 특정 필터 모듈의 선택적 처리 방식을 설정하도록 호출한다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_SET_MODULE_OPTIONS (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

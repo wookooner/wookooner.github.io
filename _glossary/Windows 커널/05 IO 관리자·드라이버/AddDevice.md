@@ -2,11 +2,13 @@
 title: "AddDevice"
 ko: "WDM 장치 추가 루틴"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "PnP 관리자가 새 장치 인스턴스를 처리하도록 드라이버에 호출하는 루틴이다."
-defined_in: "WDM I/O 관리자"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 DRIVER_ADD_DEVICE (wdm.h)"
+related: ["[[DRIVER_ADD_DEVICE]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[DRIVER_ADD_DEVICE]]"]
 ---
 
 ## 어떻게 쓰이나

@@ -2,9 +2,10 @@
 title: "EvtIoResume"
 ko: "요청 처리 재개 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "전원 관리 큐가 다시 동작할 때 보류했던 요청의 처리를 재개하도록 알린다."
-defined_in: "WDF 이벤트 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 EVT_WDF_IO_QUEUE_IO_RESUME (wdfio.h)"
 related: ["[[WDF_IO_QUEUE_CONFIG]]"]
 status: "draft"
 ---

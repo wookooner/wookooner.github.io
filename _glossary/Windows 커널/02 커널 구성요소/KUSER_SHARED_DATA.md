@@ -2,6 +2,7 @@
 title: "KUSER_SHARED_DATA"
 ko: "커널·사용자 공유 데이터 페이지"
 kind: struct
+decl: ntddk
 aliases: ["_KUSER_SHARED_DATA", "SharedUserData"]
 summary: "커널과 모든 사용자 프로세스가 같이 보는 고정 주소의 공유 페이지. 시간·버전 같은 정보가 들어 있다."
 defined_in: "ntoskrnl.exe · 공개 구조체 (ntddk.h)"

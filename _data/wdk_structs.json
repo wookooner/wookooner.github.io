@@ -1177,16 +1177,20 @@
    "decl": "typedef union _DEVICE_RESET_STATUS_FLAGS {\n    struct {\n        ULONGLONG KeepStackReset:1;\n        ULONGLONG RecoveringFromBusError:1;\n        ULONGLONG Reserved:62;\n    } u;\n    ULONGLONG AsUlonglong;\n} DEVICE_RESET_STATUS_FLAGS, *PDEVICE_RESET_STATUS_FLAGS;",
    "fields": [
     {
+     "decl": "struct { … } u;",
+     "path": "u"
+    },
+    {
      "decl": "ULONGLONG KeepStackReset:1;",
-     "path": "KeepStackReset"
+     "path": "u.KeepStackReset"
     },
     {
      "decl": "ULONGLONG RecoveringFromBusError:1;",
-     "path": "RecoveringFromBusError"
+     "path": "u.RecoveringFromBusError"
     },
     {
      "decl": "ULONGLONG Reserved:62;",
-     "path": "Reserved"
+     "path": "u.Reserved"
     },
     {
      "decl": "ULONGLONG AsUlonglong;",
@@ -2379,260 +2383,264 @@
      "path": "Spare2"
     },
     {
+     "decl": "union { … } u;",
+     "path": "u"
+    },
+    {
      "decl": "struct { … } Port;",
-     "path": "Port"
+     "path": "u.Port"
     },
     {
      "decl": "ULONG Length;",
-     "path": "Port.Length"
+     "path": "u.Port.Length"
     },
     {
      "decl": "ULONG Alignment;",
-     "path": "Port.Alignment"
+     "path": "u.Port.Alignment"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Port.MinimumAddress"
+     "path": "u.Port.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Port.MaximumAddress"
+     "path": "u.Port.MaximumAddress"
     },
     {
      "decl": "struct { … } Memory;",
-     "path": "Memory"
+     "path": "u.Memory"
     },
     {
      "decl": "ULONG Length;",
-     "path": "Memory.Length"
+     "path": "u.Memory.Length"
     },
     {
      "decl": "ULONG Alignment;",
-     "path": "Memory.Alignment"
+     "path": "u.Memory.Alignment"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Memory.MinimumAddress"
+     "path": "u.Memory.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Memory.MaximumAddress"
+     "path": "u.Memory.MaximumAddress"
     },
     {
      "decl": "struct { … } Interrupt;",
-     "path": "Interrupt"
+     "path": "u.Interrupt"
     },
     {
      "decl": "ULONG MinimumVector;",
-     "path": "Interrupt.MinimumVector"
+     "path": "u.Interrupt.MinimumVector"
     },
     {
      "decl": "ULONG MaximumVector;",
-     "path": "Interrupt.MaximumVector"
+     "path": "u.Interrupt.MaximumVector"
     },
     {
      "decl": "IRQ_DEVICE_POLICY AffinityPolicy;",
-     "path": "Interrupt.AffinityPolicy"
+     "path": "u.Interrupt.AffinityPolicy"
     },
     {
      "decl": "USHORT Group;",
-     "path": "Interrupt.Group"
+     "path": "u.Interrupt.Group"
     },
     {
      "decl": "IRQ_DEVICE_POLICY AffinityPolicy;",
-     "path": "Interrupt.AffinityPolicy"
+     "path": "u.Interrupt.AffinityPolicy"
     },
     {
      "decl": "IRQ_PRIORITY PriorityPolicy;",
-     "path": "Interrupt.PriorityPolicy"
+     "path": "u.Interrupt.PriorityPolicy"
     },
     {
      "decl": "KAFFINITY TargetedProcessors;",
-     "path": "Interrupt.TargetedProcessors"
+     "path": "u.Interrupt.TargetedProcessors"
     },
     {
      "decl": "struct { … } Dma;",
-     "path": "Dma"
+     "path": "u.Dma"
     },
     {
      "decl": "ULONG MinimumChannel;",
-     "path": "Dma.MinimumChannel"
+     "path": "u.Dma.MinimumChannel"
     },
     {
      "decl": "ULONG MaximumChannel;",
-     "path": "Dma.MaximumChannel"
+     "path": "u.Dma.MaximumChannel"
     },
     {
      "decl": "struct { … } DmaV3;",
-     "path": "DmaV3"
+     "path": "u.DmaV3"
     },
     {
      "decl": "ULONG RequestLine;",
-     "path": "DmaV3.RequestLine"
+     "path": "u.DmaV3.RequestLine"
     },
     {
      "decl": "ULONG Reserved;",
-     "path": "DmaV3.Reserved"
+     "path": "u.DmaV3.Reserved"
     },
     {
      "decl": "ULONG Channel;",
-     "path": "DmaV3.Channel"
+     "path": "u.DmaV3.Channel"
     },
     {
      "decl": "ULONG TransferWidth;",
-     "path": "DmaV3.TransferWidth"
+     "path": "u.DmaV3.TransferWidth"
     },
     {
      "decl": "struct { … } Generic;",
-     "path": "Generic"
+     "path": "u.Generic"
     },
     {
      "decl": "ULONG Length;",
-     "path": "Generic.Length"
+     "path": "u.Generic.Length"
     },
     {
      "decl": "ULONG Alignment;",
-     "path": "Generic.Alignment"
+     "path": "u.Generic.Alignment"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Generic.MinimumAddress"
+     "path": "u.Generic.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Generic.MaximumAddress"
+     "path": "u.Generic.MaximumAddress"
     },
     {
      "decl": "struct { … } DevicePrivate;",
-     "path": "DevicePrivate"
+     "path": "u.DevicePrivate"
     },
     {
      "decl": "ULONG Data[3];",
-     "path": "DevicePrivate.Data"
+     "path": "u.DevicePrivate.Data"
     },
     {
      "decl": "struct { … } BusNumber;",
-     "path": "BusNumber"
+     "path": "u.BusNumber"
     },
     {
      "decl": "ULONG Length;",
-     "path": "BusNumber.Length"
+     "path": "u.BusNumber.Length"
     },
     {
      "decl": "ULONG MinBusNumber;",
-     "path": "BusNumber.MinBusNumber"
+     "path": "u.BusNumber.MinBusNumber"
     },
     {
      "decl": "ULONG MaxBusNumber;",
-     "path": "BusNumber.MaxBusNumber"
+     "path": "u.BusNumber.MaxBusNumber"
     },
     {
      "decl": "ULONG Reserved;",
-     "path": "BusNumber.Reserved"
+     "path": "u.BusNumber.Reserved"
     },
     {
      "decl": "struct { … } ConfigData;",
-     "path": "ConfigData"
+     "path": "u.ConfigData"
     },
     {
      "decl": "ULONG Priority;",
-     "path": "ConfigData.Priority"
+     "path": "u.ConfigData.Priority"
     },
     {
      "decl": "ULONG Reserved1;",
-     "path": "ConfigData.Reserved1"
+     "path": "u.ConfigData.Reserved1"
     },
     {
      "decl": "ULONG Reserved2;",
-     "path": "ConfigData.Reserved2"
+     "path": "u.ConfigData.Reserved2"
     },
     {
      "decl": "struct { … } Memory40;",
-     "path": "Memory40"
+     "path": "u.Memory40"
     },
     {
      "decl": "ULONG Length40;",
-     "path": "Memory40.Length40"
+     "path": "u.Memory40.Length40"
     },
     {
      "decl": "ULONG Alignment40;",
-     "path": "Memory40.Alignment40"
+     "path": "u.Memory40.Alignment40"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Memory40.MinimumAddress"
+     "path": "u.Memory40.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Memory40.MaximumAddress"
+     "path": "u.Memory40.MaximumAddress"
     },
     {
      "decl": "struct { … } Memory48;",
-     "path": "Memory48"
+     "path": "u.Memory48"
     },
     {
      "decl": "ULONG Length48;",
-     "path": "Memory48.Length48"
+     "path": "u.Memory48.Length48"
     },
     {
      "decl": "ULONG Alignment48;",
-     "path": "Memory48.Alignment48"
+     "path": "u.Memory48.Alignment48"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Memory48.MinimumAddress"
+     "path": "u.Memory48.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Memory48.MaximumAddress"
+     "path": "u.Memory48.MaximumAddress"
     },
     {
      "decl": "struct { … } Memory64;",
-     "path": "Memory64"
+     "path": "u.Memory64"
     },
     {
      "decl": "ULONG Length64;",
-     "path": "Memory64.Length64"
+     "path": "u.Memory64.Length64"
     },
     {
      "decl": "ULONG Alignment64;",
-     "path": "Memory64.Alignment64"
+     "path": "u.Memory64.Alignment64"
     },
     {
      "decl": "PHYSICAL_ADDRESS MinimumAddress;",
-     "path": "Memory64.MinimumAddress"
+     "path": "u.Memory64.MinimumAddress"
     },
     {
      "decl": "PHYSICAL_ADDRESS MaximumAddress;",
-     "path": "Memory64.MaximumAddress"
+     "path": "u.Memory64.MaximumAddress"
     },
     {
      "decl": "struct { … } Connection;",
-     "path": "Connection"
+     "path": "u.Connection"
     },
     {
      "decl": "UCHAR Class;",
-     "path": "Connection.Class"
+     "path": "u.Connection.Class"
     },
     {
      "decl": "UCHAR Type;",
-     "path": "Connection.Type"
+     "path": "u.Connection.Type"
     },
     {
      "decl": "UCHAR Reserved1;",
-     "path": "Connection.Reserved1"
+     "path": "u.Connection.Reserved1"
     },
     {
      "decl": "UCHAR Reserved2;",
-     "path": "Connection.Reserved2"
+     "path": "u.Connection.Reserved2"
     },
     {
      "decl": "ULONG IdLowPart;",
-     "path": "Connection.IdLowPart"
+     "path": "u.Connection.IdLowPart"
     },
     {
      "decl": "ULONG IdHighPart;",
-     "path": "Connection.IdHighPart"
+     "path": "u.Connection.IdHighPart"
     }
    ],
    "header": "wdm.h",
@@ -5374,6 +5382,29 @@
     "NDIS_FILTER_DRIVER_CHARACTERISTICS"
    ]
   },
+  "NDIS_OBJECT_HEADER": {
+   "decl": "typedef struct _NDIS_OBJECT_HEADER {\n    UCHAR\n        Type;\n    UCHAR\n        Revision;\n    USHORT\n        Size;\n} NDIS_OBJECT_HEADER, *PNDIS_OBJECT_HEADER;",
+   "fields": [
+    {
+     "decl": "UCHAR Type;",
+     "path": "Type"
+    },
+    {
+     "decl": "UCHAR Revision;",
+     "path": "Revision"
+    },
+    {
+     "decl": "USHORT Size;",
+     "path": "Size"
+    }
+   ],
+   "header": "objectheader.h",
+   "kind": "struct",
+   "tag": "_NDIS_OBJECT_HEADER",
+   "typedefs": [
+    "NDIS_OBJECT_HEADER"
+   ]
+  },
   "NET_BUFFER": {
    "decl": "typedef struct _NET_BUFFER {\n    union\n    {\n        struct\n        {\n            NET_BUFFER *Next;\n            MDL *CurrentMdl;\n            ULONG CurrentMdlOffset;\n            union\n            {\n                ULONG DataLength;\n                SIZE_T stDataLength;\n            };\n            MDL *MdlChain;\n            ULONG DataOffset;\n        };\n        SLIST_HEADER Link;\n    #ifdef NDIS_INCLUDE_LEGACY_NAMES\n        NET_BUFFER_HEADER NetBufferHeader;\n    #endif\n    };\n    USHORT ChecksumBias;\n    USHORT Reserved;\n    NDIS_HANDLE NdisPoolHandle;\n    DECLSPEC_ALIGN(MEMORY_ALLOCATION_ALIGNMENT) PVOID NdisReserved[2];\n    DECLSPEC_ALIGN(MEMORY_ALLOCATION_ALIGNMENT) PVOID ProtocolReserved[6];\n    DECLSPEC_ALIGN(MEMORY_ALLOCATION_ALIGNMENT) PVOID MiniportReserved[4];\n    PHYSICAL_ADDRESS DataPhysicalAddress;\n    #if NDIS_SUPPORT_NDIS620\n    union\n    {\n        NET_BUFFER_SHARED_MEMORY *SharedMemoryInfo;\n        SCATTER_GATHER_LIST *ScatterGatherList;\n    };\n    #endif\n} NET_BUFFER, *PNET_BUFFER;",
    "fields": [
@@ -5899,32 +5930,36 @@
      "path": "Flags"
     },
     {
+     "decl": "union { … } u;",
+     "path": "u"
+    },
+    {
      "decl": "ULONG CounterIndex;",
-     "path": "CounterIndex"
+     "path": "u.CounterIndex"
     },
     {
      "decl": "struct { … } Range;",
-     "path": "Range"
+     "path": "u.Range"
     },
     {
      "decl": "ULONG Begin;",
-     "path": "Range.Begin"
+     "path": "u.Range.Begin"
     },
     {
      "decl": "ULONG End;",
-     "path": "Range.End"
+     "path": "u.Range.End"
     },
     {
      "decl": "PPHYSICAL_COUNTER_OVERFLOW_HANDLER OverflowHandler;",
-     "path": "OverflowHandler"
+     "path": "u.OverflowHandler"
     },
     {
      "decl": "PHYSICAL_COUNTER_EVENT_BUFFER_CONFIGURATION EventBufferConfiguration;",
-     "path": "EventBufferConfiguration"
+     "path": "u.EventBufferConfiguration"
     },
     {
      "decl": "ULONG IdentificationTag;",
-     "path": "IdentificationTag"
+     "path": "u.IdentificationTag"
     }
    ],
    "header": "ntddk.h",

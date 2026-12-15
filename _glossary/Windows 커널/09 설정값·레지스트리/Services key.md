@@ -2,7 +2,7 @@
 title: "Services 레지스트리 키"
 ko: "Services key"
 kind: setting
-aliases: ["Services key", "HKLM\\SYSTEM\\CurrentControlSet\\Services", "sc create", "sc start", "ImagePath", "NtLoadDriver"]
+aliases: ["Services key", "HKLM\\SYSTEM\\CurrentControlSet\\Services", "sc create", "sc start"]
 summary: "HKLM\\SYSTEM\\CurrentControlSet\\Services. 드라이버와 서비스의 등록 정보(종류, 시작 방식, 파일 경로)가 있는 곳."
 defined_in: "레지스트리 · SYSTEM 하이브"
 related: ["[[Driver]]", "[[DriverEntry]]", "[[Registry hive]]", "[[Privilege]]"]

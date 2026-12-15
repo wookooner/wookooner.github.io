@@ -150,11 +150,38 @@ module Glossary
   # C declaration of a struct note, from _data/wdk_structs.json (copied from the WDK/SDK headers by
   # tools/wdk/extract_structs.py). Matched by the note's title, then its aliases. Opaque / private structs get
   # their symbol name only — no layout is written for them.
-  def attach_cdecl(terms, cdecl)
-    return unless cdecl.is_a?(Hash)
+  # Symbol profiles (_data/symbols/*.json, tools/pdb/extract_pdb_types.py): struct layouts read from one
+  # build's public PDB. Returns { "default" => id, "profiles" => [meta…], "types" => { id => { tag => layout } } },
+  # newest build first; overlay `symbols.default` picks the profile shown first.
+  def symbol_profiles(data, default = nil)
+    profiles = (data.is_a?(Hash) ? data.values : []).select { |p| p.is_a?(Hash) && p["id"] && p["types"].is_a?(Hash) }
+    return nil if profiles.empty?
 
+    profiles = profiles.sort_by { |p| p["build"].to_s.split(/\D+/).map(&:to_i) }.reverse
+    meta = profiles.map { |p| p.slice("id", "label", "module", "build", "pdb", "guid", "age", "source") }
+    def_id = profiles.any? { |p| p["id"] == default } ? default : profiles.first["id"]
+    { "default" => def_id, "profiles" => meta, "types" => profiles.to_h { |p| [p["id"], p["types"]] } }
+  end
+
+  # WinDbg dt-style lines for a PDB layout ("+0x1d0 UniqueProcessId : void*")
+  def pdb_lines(layout)
+    fields = Array(layout["fields"])
+    width = [fields.map { |f| (f["depth"].to_i * 2) + f["name"].to_s.size }.max.to_i, 22].min
+    fields.map do |f|
+      name = (" " * (f["depth"].to_i * 2)) + f["name"].to_s
+      type = f["bits"] ? "#{f["type"]}  Pos #{f["bits"][0]}, #{f["bits"][1]} Bit#{f["bits"][1] == 1 ? "" : "s"}" : f["type"]
+      format("+0x%03x %-*s : %s", f["off"].to_i, width, name, type)
+    end
+  end
+
+  def attach_cdecl(terms, cdecl, symbols = nil)
+    return unless cdecl.is_a?(Hash) || symbols
+
+    cdecl ||= {}
     esc = ->(x) { CGI.escapeHTML(x.to_s) }
     ver = cdecl["version"].to_s
+    prof = symbols && symbols["profiles"].find { |p| p["id"] == symbols["default"] }
+    ptypes = prof ? symbols["types"][prof["id"]] : {}
     terms.each do |t|
       next unless t["kind"] == "struct"
 
@@ -167,9 +194,15 @@ module Glossary
           break
         end
       end
+      # a struct no header declares at all, but whose tag the profile's PDB has (_KPCR, _KAPC_STATE …)
+      unless rec
+        tag = names.map(&:to_s).find { |n| n.start_with?("_") && ptypes[n] }
+        kind, rec = "private", { "tag" => tag } if tag
+      end
       next unless rec
 
       sym = rec["tag"].to_s
+      layout = kind == "structs" ? nil : ptypes[sym]
       meta = [rec["header"], kind == "private" ? "공개 헤더 없음" : ver].compact.reject(&:empty?).join(" · ")
       html = +%(<section class="gl-cdecl"><h3>C 선언</h3><p class="gl-muted">#{esc.(meta)})
       html << %( · 심볼 <code>#{esc.(sym)}</code> · WinDbg <code>dt nt!#{esc.(sym)}</code>) unless sym.empty?
@@ -179,11 +212,17 @@ module Glossary
         html << %(<pre><code class="language-c">#{esc.(rec["decl"])}</code></pre>)
       when "opaque"
         html << %(<pre><code class="language-c">typedef struct #{esc.(sym)} *#{esc.(rec["pointer"] || "P#{sym[1..]}")};</code></pre>)
-        html << %(<p>불투명(opaque) 구조체: #{esc.(rec["header"])}는 포인터 타입만 공개하고 필드를 선언하지 않는다. ) +
-                "레이아웃은 빌드마다 달라 적지 않는다 — 디버깅 중인 커널의 공개 심볼로 확인.</p>"
+        html << %(<p>불투명(opaque) 구조체: #{esc.(rec["header"])}는 포인터 타입만 공개하고 필드를 선언하지 않는다.) +
+                (layout ? " 아래 레이아웃은 공개 심볼(PDB)에서 읽은 한 빌드의 것이다.</p>" : " 레이아웃은 빌드마다 다르다 — 디버깅 중인 커널의 공개 심볼로 확인.</p>")
       else
-        html << "<p>공개 헤더(WDK·SDK)에 선언이 없는 비공개 커널 구조체. 필드·오프셋은 빌드마다 달라 적지 않는다 — " \
-                "공개 심볼(ntoskrnl PDB)의 형식 이름으로 디버거에서 확인.</p>"
+        html << "<p>공개 헤더(WDK·SDK)에 선언이 없는 비공개 커널 구조체." +
+                (layout ? " 아래 레이아웃은 공개 심볼(PDB)에서 읽은 한 빌드의 것이다.</p>" : " 필드·오프셋은 빌드마다 다르다 — 공개 심볼(ntoskrnl PDB)의 형식 이름으로 디버거에서 확인.</p>")
+      end
+      if layout
+        html << %(<p class="gl-muted">PDB 레이아웃 · #{esc.(prof["pdb"])} #{esc.(prof["build"])}) +
+                %(#{prof["label"].to_s.empty? ? "" : " (#{esc.(prof["label"])})"} · 크기 0x#{layout["size"].to_i.to_s(16)} · ) +
+                %(오프셋은 이 빌드 기준, 다른 빌드에서는 달라질 수 있음</p>)
+        html << %(<pre class="gl-pdb"><code>#{esc.(pdb_lines(layout).join("\n"))}</code></pre>)
       end
       t["cdecl"] = html << "</section>"
     end
@@ -276,7 +315,7 @@ module Glossary
   # Data for the kernel map viewer: every glossary term (with rendered body and outgoing links)
   # plus the overlay from _data/kernel_map.yml, whose node bodies are rendered the same way.
   # cdecl: _data/wdk_structs.json (tools/wdk/extract_structs.py) — struct declarations copied from the WDK/SDK headers
-  def kernel_map(result, overlay, markdown:, baseurl:, cdecl: nil)
+  def kernel_map(result, overlay, markdown:, baseurl:, cdecl: nil, symbols: nil)
     index = Index.new(result["terms"])
     overlay = overlay.is_a?(Hash) ? Marshal.load(Marshal.dump(overlay)) : {}
     Array(overlay["nodes"]).each do |node|
@@ -291,6 +330,7 @@ module Glossary
       "overlay" => overlay,
       "glossary_url" => "#{baseurl}/glossary/",
       "cdecl" => cdecl.is_a?(Hash) ? cdecl : nil,
+      "symbols" => symbols,
     }.compact
   end
 
@@ -368,14 +408,15 @@ if defined?(Jekyll)
           { "path" => d.relative_path.sub(%r{\A_glossary/}, ""), "data" => Glossary.front_matter(d), "content" => d.content }
         end
         result = Glossary.build(docs, :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s)
-        Glossary.attach_cdecl(result["terms"], site.data["wdk_structs"])
+        symbols = Glossary.symbol_profiles(site.data["symbols"], (site.data["kernel_map"] || {}).dig("symbols", "default"))
+        Glossary.attach_cdecl(result["terms"], site.data["wdk_structs"], symbols)
         result["warnings"].each { |w| Jekyll.logger.warn "Glossary:", w }
         Jekyll.logger.info "Glossary:", "#{result["terms"].size}개 용어, 아직 없는 용어 #{result["missing"].size}개"
         Glossary.index = Glossary::Index.new(result["terms"])
         site.data["glossary"] = result
         site.pages << json_page(site, result)
         site.pages << lazy_html_page(site, result)
-        site.pages << kernel_map_page(site, result, md)
+        site.pages << kernel_map_page(site, result, md, symbols)
         register_tab_titles(site)
       end
 
@@ -407,10 +448,10 @@ if defined?(Jekyll)
         end
       end
 
-      def kernel_map_page(site, result, md)
+      def kernel_map_page(site, result, md, symbols)
         data = Glossary.kernel_map(result, site.data["kernel_map"],
                                    :markdown => ->(s) { md.convert(s) }, :baseurl => site.baseurl.to_s,
-                                   :cdecl => site.data["wdk_structs"])
+                                   :cdecl => site.data["wdk_structs"], :symbols => symbols)
         page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "data.json")
         page.content = JSON.generate(data)
         page.data["layout"] = nil

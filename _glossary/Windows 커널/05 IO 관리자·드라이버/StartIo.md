@@ -2,11 +2,13 @@
 title: "StartIo"
 ko: "패킷 기반 드라이버 처리 루틴"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "I/O 관리자가 장치 큐의 요청 처리를 시작할 때 호출하는 드라이버 루틴이다."
-defined_in: "WDM I/O 관리자"
-related: ["[[IRP]]"]
+defined_in: "드라이버가 구현 · 함수 형식 DRIVER_STARTIO (wdm.h)"
+related: ["[[DRIVER_STARTIO]]", "[[IRP]]"]
 status: "draft"
+edges: ["함수 형식 [[DRIVER_STARTIO]]"]
 ---
 
 ## 어떻게 쓰이나

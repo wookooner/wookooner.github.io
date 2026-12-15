@@ -1,7 +1,7 @@
 ---
 title: "WDF_IO_QUEUE_CONFIG_INIT"
 ko: "일반 큐 설정 초기화"
-kind: "constant"
+kind: function
 aliases: []
 summary: "WDF_IO_QUEUE_CONFIG를 초기화하고 요청 전달 방식을 지정한다."
 defined_in: "WDF 큐 초기화"

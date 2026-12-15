@@ -61,8 +61,7 @@ CreateFile은 열기를 요청하는 함수이며 FILE_OBJECT는 그 함수의 �
 - [[FILE_OBJECT.CompletionContext|CompletionContext]] — 완료 컨텍스트
 - [[FILE_OBJECT.IrpListLock|IrpListLock]] — IRP 리스트 스핀 락
 - [[FILE_OBJECT.IrpList|IrpList]] — IRP 리스트
-- [[FILE_OBJECT.FileObjectExtension|FileObjectExtension]] — 파일 객체 확장
-- [[FILE_OBJECT._IOP_FILE_OBJECT_EXTENSION|_IOP_FILE_OBJECT_EXTENSION]] — 파일 객체 확장 구조체
+- [[FILE_OBJECT.FileObjectExtension|FileObjectExtension]] — 파일 객체 확장 (`struct _IOP_FILE_OBJECT_EXTENSION *`)
 
 ### 출처
 

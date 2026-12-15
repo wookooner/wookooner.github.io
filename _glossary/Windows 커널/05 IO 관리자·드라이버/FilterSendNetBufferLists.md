@@ -2,9 +2,10 @@
 title: "FilterSendNetBufferLists"
 ko: "필터 송신 처리"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "상위 계층의 송신 버퍼 목록을 필터가 전달받는 콜백이다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_SEND_NET_BUFFER_LISTS (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

@@ -9,6 +9,7 @@ declare as a pointer (`typedef struct _EPROCESS *PEPROCESS;`) are recorded as op
 Headers: NuGet packages Microsoft.Windows.WDK.x64 and Microsoft.Windows.SDK.CPP (same build), e.g.
   unzip -j microsoft.windows.wdk.x64.10.0.26100.6584.nupkg 'c/Include/10.0.26100.0/km/wdm.h' \
         'c/Include/10.0.26100.0/km/ntddk.h' 'c/Include/10.0.26100.0/km/ntifs.h' -d hdr
+  (also fltKernel.h ndis.h nbl.h from km/, objectheader.h from shared/, wdf*.h from Include/wdf/kmdf/1.35/)
   unzip -j microsoft.windows.sdk.cpp.10.0.26100.6584.nupkg 'c/Include/10.0.26100.0/shared/ntdef.h' -d hdr
 
 Usage: python3 -I tools/wdk/extract_structs.py <hdr dir> <names.txt> <out.json> <version label>
@@ -19,7 +20,7 @@ import re
 import sys
 
 # first definition wins, in this order (km: wdm/ntddk/ntifs/fltKernel/ndis/nbl; shared: ntdef/guiddef; kmdf 1.35: wdf*)
-HEADERS = ["wdm.h", "ntddk.h", "ntifs.h", "ntdef.h", "guiddef.h", "fltKernel.h", "ndis.h", "nbl.h",
+HEADERS = ["wdm.h", "ntddk.h", "ntifs.h", "ntdef.h", "guiddef.h", "fltKernel.h", "ndis.h", "nbl.h", "objectheader.h",
            "wdfdriver.h", "wdfio.h", "wdfobject.h"]
 
 # Kernel structures no public header declares. Only their type names are recorded — as Microsoft's public symbols
@@ -99,7 +100,7 @@ def tidy(body):
     return "\n".join(l[ind:] if len(l) >= ind and not l[:ind].strip() else l.lstrip() for l in out)
 
 
-ANON = re.compile(r"^(DUMMY(UNION|STRUCT)NAME\d*|u\d?|s\d?)?$")
+ANON = re.compile(r"^(DUMMY(UNION|STRUCT)NAME\d*)?$")   # the headers spell anonymous members DUMMYUNIONNAME; "u" is a real name
 
 
 def parse_members(body):

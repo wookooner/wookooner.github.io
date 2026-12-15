@@ -2,9 +2,10 @@
 title: "FilterOidRequestComplete"
 ko: "필터 OID 완료 알림"
 kind: "function"
+decl: driver_impl
 aliases: []
 summary: "하위 계층에서 비동기로 처리한 OID 요청의 완료 상태를 받는다."
-defined_in: "NDIS 필터 콜백"
+defined_in: "드라이버가 구현 · 함수 형식 FILTER_OID_REQUEST_COMPLETE (ndis.h)"
 related: ["[[NDIS_FILTER_DRIVER_CHARACTERISTICS]]"]
 status: "draft"
 ---

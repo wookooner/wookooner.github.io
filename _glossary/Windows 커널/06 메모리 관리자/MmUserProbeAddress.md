@@ -2,9 +2,10 @@
 title: "MmUserProbeAddress"
 ko: "사용자 주소 경계 변수"
 kind: variable
+decl: ntddk
 aliases: ["MM_USER_PROBE_ADDRESS", "MmHighestUserAddress", "MmSystemRangeStart"]
 summary: "사용자 주소 공간의 경계를 담은 커널 전역 변수. 사용자 포인터가 이 값보다 아래인지 비교하는 것이 MemAC의 기본이다."
-defined_in: "ntoskrnl.exe · 익스포트 변수 (wdm.h의 MM_USER_PROBE_ADDRESS 매크로)"
+defined_in: "ntddk.h · extern NTKERNELAPI 변수 (MM_USER_PROBE_ADDRESS 매크로가 이 값을 가리킴)"
 related: ["[[ProbeForRead]]", "[[Virtual memory]]", "[[SecAC and MemAC]]", "[[PreviousMode]]"]
 status: draft
 ---
