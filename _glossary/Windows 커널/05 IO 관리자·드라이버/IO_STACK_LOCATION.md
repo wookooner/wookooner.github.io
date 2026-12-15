@@ -5,7 +5,7 @@ kind: struct
 aliases: ["_IO_STACK_LOCATION", "PIO_STACK_LOCATION", "IoControlCode", "InputBufferLength", "OutputBufferLength", "IO_STACK_LOCATION.Flags", "IrpSp", "IoStackLocation"]
 summary: "IRP에 딸린 드라이버별 정보 칸(배열). 요청 종류(MajorFunction)와 종류별 인자(IOCTL 코드·버퍼 길이 등), 그리고 아래 드라이버가 끝났을 때 부를 완료 루틴을 담는다."
 defined_in: "WDK 헤더 (wdm.h) · 공개 구조체"
-related: ["[[IRP]]", "[[IOCTL]]", "[[Type3InputBuffer]]", "[[Device stack]]", "[[IoGetCurrentIrpStackLocation]]", "[[IoGetNextIrpStackLocation]]", "[[IoSetCompletionRoutine]]", "[[IoSkipCurrentIrpStackLocation]]", "[[IoCopyCurrentIrpStackLocationToNext]]", "[[DEVICE_OBJECT.StackSize]]", "[[MajorFunction]]"]
+related: ["[[IRP]]", "[[IOCTL]]", "[[Type3InputBuffer]]", "[[Device stack]]", "[[IoGetCurrentIrpStackLocation]]", "[[IoGetNextIrpStackLocation]]", "[[IoSetCompletionRoutine]]", "[[IoSkipCurrentIrpStackLocation]]", "[[IoCopyCurrentIrpStackLocationToNext]]", "[[DEVICE_OBJECT.StackSize]]", "[[IO_STACK_LOCATION.MajorFunction]]"]
 status: draft
 ---
 

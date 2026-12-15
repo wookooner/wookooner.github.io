@@ -12,7 +12,7 @@ status: draft
 ## 어떻게 쓰이나
 
 - `typedef struct _UNICODE_STRING { USHORT Length; USHORT MaximumLength; PWSTR Buffer; } UNICODE_STRING;`
-- `Length`·`MaximumLength`는 **바이트** 단위(문자 수 아님), NUL 미포함.
+- `Length`는 문자열 길이, `MaximumLength`는 [[UNICODE_STRING.Buffer|버퍼]]의 용량이다. 둘 다 바이트 단위이며 문자열 끝의 NUL은 `Length`에서 제외한다.
 - 초기화: `RtlInitUnicodeString(&s, L"\\Device\\X")`, 상수는 `RTL_CONSTANT_STRING(L"...")`.
 - 비교·복사: `RtlCompareUnicodeString`, `RtlCopyUnicodeString`.
 

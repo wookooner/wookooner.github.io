@@ -36,6 +36,11 @@
   // Not declarations: these dtypes get a box of their own kind instead of a header.
   var NON_DECL = { concept: "concept", mitigation: "mitigation", bugclass: "bugclass" };
   var BUBBLE_DTYPES = { module: true, component: true };
+  var MEMORY_ROLES = {
+    storage: "저장", points: "가리킴", describes: "기술", allocates: "할당",
+    maps: "매핑", unmaps: "매핑 해제", locks: "잠금", unlocks: "잠금 해제",
+    releases: "해제", related: "관련", image: "이미지",
+  };
   var DEFAULT_TIERS = {
     wdk: { label: "WDK 공개 헤더", color: "#3fb950" },
     sdk: { label: "Windows SDK 공개", color: "#58a6ff" },
@@ -319,7 +324,8 @@
     regions.forEach(function (r) {
       [r.id, r.name, r.tag].forEach(function (k) { if (k) regionIndex[String(k).toLowerCase()] = r.id; });
     });
-    nodes.forEach(function (n) { n.regions = []; });
+    // A slot is an association, not proof that the node itself resides there.
+    nodes.forEach(function (n) { n.regions = []; n.memoryFacts = []; });
     nodes.forEach(function (n) {
       (n.set.memory || []).forEach(function (m) {
         var rid = regionIndex[String(m).toLowerCase()];
@@ -329,6 +335,20 @@
     regions.forEach(function (r) {
       r.slots.forEach(function (s) { s.nodes.forEach(function (id) { byId[id].regions.push(r.id); }); });
     });
+    (overlay.memory_relations || []).forEach(function (spec) {
+      var n = byId[lookup.resolve(spec.node)], rid = spec.region || null;
+      var target = spec.to && byId[lookup.resolve(spec.to)];
+      if (!n || !Object.prototype.hasOwnProperty.call(MEMORY_ROLES, spec.role) ||
+          (rid && regionIndex[rid] !== rid) || (spec.to && !target) ||
+          (!target && !spec.target) || !spec.source || !spec.when ||
+          (spec.role === "storage" && !rid)) {
+        warnings.push("memory_relations: 잘못된 관계 " + spec.node + " / " + spec.role);
+        return;
+      }
+      n.memoryFacts.push({ role: spec.role, region: rid, target: spec.target || target.title,
+        targetId: target ? target.id : null, condition: spec.when, source: spec.source });
+      if (rid) n.regions.push(rid);
+    });
     nodes.forEach(function (n) {
       if (n.dtype === "module" && /\.(sys|exe)$/i.test(n.name) && n.ring !== "user" && regionIndex.images) {
         n.regions.push("images");
@@ -336,7 +356,32 @@
       if (n.dtype === "module" && /\.dll$/i.test(n.name) && n.ring === "user" && regionIndex.user) {
         n.regions.push("user");
       }
-      n.regions = uniq(n.regions);
+      n.directRegions = uniq(n.regions);
+      n.directRegions.forEach(function (rid) {
+        if (n.memoryFacts.some(function (f) { return f.region === rid; })) return;
+        var image = n.dtype === "module" && (rid === "images" || rid === "user");
+        n.memoryFacts.push({ role: image ? "image" : "related", region: rid, target: n.title });
+      });
+    });
+    // A field is part of its container, even if its value points elsewhere.
+    // Only propagate documented storage. Do not inherit pointees or legacy tags.
+    nodes.forEach(function (n) {
+      var p = n, seen = new Set();
+      while (p.dtype === "field" && byId[p.parent] && !seen.has(p.id) &&
+             !n.memoryFacts.some(function (f) { return f.role === "storage"; })) {
+        seen.add(p.id);
+        p = byId[p.parent];
+        p.memoryFacts.forEach(function (f) {
+          if (f.role === "storage" && !f.inheritedFrom) {
+            n.memoryFacts.unshift(Object.assign({}, f, { inheritedFrom: p.id }));
+          }
+        });
+      }
+      n.regions = uniq(n.memoryFacts.map(function (f) { return f.region; }).filter(Boolean));
+    });
+    regions.forEach(function (r) {
+      r.nodeIds = nodes.filter(function (n) { return n.regions.indexOf(r.id) >= 0; }).map(function (n) { return n.id; });
+      r.inheritedCount = r.nodeIds.filter(function (id) { return byId[id].directRegions.indexOf(r.id) < 0; }).length;
     });
 
     // 9. edges
@@ -347,12 +392,16 @@
       if (!from || !to || from === to) return;
       var key = from + ">" + to;
       if (type !== "link" && type !== "member") {
-        if (flowKeys[key]) return;
-        flowKeys[key] = true;
+        if (flowKeys[key]) return flowKeys[key];
       }
       if ((type === "link" || type === "member") && pairs[pairKey(from, to)]) return;
       pairs[pairKey(from, to)] = true;
       var e = { key: key, source: from, target: to, label: label || "", type: type, origin: source };
+      if (type === "flow") {
+        flowKeys[key] = e;
+        e.statements = [];
+        e.refs = [];
+      }
       edges.push(e);
       return e;
     }
@@ -362,9 +411,23 @@
         warnings.push("edge: " + spec[0] + " → " + spec[1] + " (" + (!f ? spec[0] : spec[1]) + " 노드 없음)");
         return;
       }
-      // a 4th element names the official page the edge was read from (pipeline edges)
+      // One path per pair, with the exact claim and provenance of each input.
+      if (byId[f].dtype === "struct" && byId[t].dtype === "field") {
+        var owner = byId[t], visited = new Set();
+        while (owner && owner.dtype === "field" && !visited.has(owner.id)) {
+          visited.add(owner.id);
+          owner = byId[owner.parent];
+        }
+        if (owner && owner.dtype === "struct" && owner.id !== f) {
+          warnings.push("edge: 필드 소유자 확인 " + spec[0] + " → " + spec[1] + " (" + owner.title + ")");
+        }
+      }
       var e = addEdge(f, t, spec[2] || "관련", "flow", source);
-      if (e && spec[3]) e.ref = String(spec[3]);
+      if (!e) return;
+      var ref = spec[3] ? String(spec[3]) : "";
+      e.statements.push({ label: spec[2] || "관련", origin: source, ref: ref });
+      if (ref && e.refs.indexOf(ref) < 0) e.refs.push(ref);
+      if (ref && !e.ref) e.ref = ref;
     }
     (overlay.edges || []).forEach(function (e) { flowFrom(e, "overlay"); });
     nodes.forEach(function (n) {
@@ -502,9 +565,24 @@
         steps: (s.steps || []).map(function (st) {
           var ids = list(st.nodes).map(function (r) { return lookup.resolve(r); });
           list(st.nodes).forEach(function (r, i) { if (!ids[i]) warnings.push("scenario " + s.id + ": " + r + " 노드 없음"); });
+          var resolved = ids.filter(Boolean), state = st.state || null;
+          // An explicit [] means nothing is mapped/live here. Never refill it from static tags.
+          var explicit = Array.isArray(st.regions) || !!st.regions;
+          var active = explicit ? list(st.regions) : resolved.reduce(function (a, id) {
+            return a.concat(byId[id].regions);
+          }, []);
+          active = uniq(active).filter(function (r) {
+            if (regionIndex[r] === r) return true;
+            warnings.push("scenario " + s.id + ": 영역 없음 " + r);
+            return false;
+          });
+          if (state && (!explicit || !st.source || typeof state !== "object" || Array.isArray(state) ||
+              !Object.keys(state).length || Object.keys(state).some(function (k) { return typeof state[k] !== "string" || !state[k]; }))) {
+            warnings.push("scenario " + s.id + ": 수명 상태·영역·출처 확인");
+          }
           return {
-            nodes: ids.filter(Boolean),
-            regions: list(st.regions), text: st.text || "",
+            nodes: resolved, regions: active, state: state, explicitRegions: explicit,
+            text: st.text || "",
             source: st.source || "", quote: st.quote || "",
           };
         }),
@@ -517,7 +595,12 @@
     var coreRefs = overlay.core && typeof overlay.core === "object" && !Array.isArray(overlay.core)
       ? Object.keys(overlay.core).reduce(function (a, k) { return a.concat(list(overlay.core[k])); }, []) : list(overlay.core);
     coreRefs.forEach(function (r) { var id = lookup.resolve(r); if (id) core[id] = true; else warnings.push("core: 노드 없음 " + r); });
-    edges.forEach(function (e) { if (e.type === "flow" && !e.ref) { core[e.source] = true; core[e.target] = true; } });
+    edges.forEach(function (e) {
+      if (e.type === "flow" && (overlay.core_flows !== false || e.origin !== "overlay" ||
+          e.statements.some(function (s) { return s.origin === "user"; }))) {
+        core[e.source] = true; core[e.target] = true;
+      }
+    });
     regions.forEach(function (r) { r.slots.forEach(function (s) { s.nodes.forEach(function (id) { core[id] = true; }); }); });
     scenarios.forEach(function (s) { if (!s.section) s.steps.forEach(function (st) { st.nodes.forEach(function (id) { core[id] = true; }); }); });
     anchors.forEach(function (a) { if (a.node) core[a.node] = true; });
@@ -586,7 +669,7 @@
       "status: draft",
       "ring: " + node.ring,
       "module: " + (cluster ? q(cluster) : ""),
-      "memory: [" + (node.regions || []).join(", ") + "]",
+      "memory: [" + (node.directRegions || node.regions || []).join(", ") + "]",
       "edges: [" + edgeLines.join(", ") + "]",
     ].concat(node.set && node.set.decl ? ["decl: " + node.set.decl] : []).concat([
       "---",
@@ -608,7 +691,7 @@
 
   var api = {
     DTYPES: DTYPES, KIND_TO_DTYPE: KIND_TO_DTYPE, DTYPE_TO_KIND: DTYPE_TO_KIND,
-    NON_DECL: NON_DECL, BUBBLE_DTYPES: BUBBLE_DTYPES,
+    NON_DECL: NON_DECL, BUBBLE_DTYPES: BUBBLE_DTYPES, MEMORY_ROLES: MEMORY_ROLES,
     norm: norm, slug: slug, parseEdge: parseEdge, buildModel: buildModel, search: search,
     noteMarkdown: noteMarkdown,
   };

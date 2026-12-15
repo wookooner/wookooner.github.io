@@ -114,6 +114,74 @@ test("regions: slots, overlay memory, note front matter and modules (.sys → im
   assert.deepEqual(m.byId["ntdll-dll"].regions, ["user"]);
 });
 
+test("a field inherits storage only, independently of nested pointer targets and legacy tags", () => {
+  const child = term("ptr", "S.U.ptr", "field");
+  const m = M.buildModel({
+    terms: [child, term("u", "S.U", "field"), term("s", "S", "struct", { map: { memory: ["images"] } })],
+    overlay: {
+      regions: base().regions.map(({ id }) => ({ id })),
+      memory_relations: [
+        { node: "S", role: "storage", region: "nonpaged", target: "S", when: "allocated", source: "kernel/a.md" },
+        { node: "S.U", role: "points", region: "registry", target: "key", when: "example", source: "kernel/b.md" },
+        { node: child.title, role: "points", region: "user", target: "buffer", when: "example", source: "kernel/c.md" },
+      ],
+    },
+  });
+  assert.deepEqual(m.warnings, []);
+  assert.deepEqual(m.byId.ptr.regions, ["nonpaged", "user"]);
+  assert.deepEqual(m.byId.ptr.directRegions, ["user"]);
+  assert.equal(m.byId.ptr.memoryFacts[0].inheritedFrom, "s");
+  assert.equal(m.byId.ptr.memoryFacts[0].source, "kernel/a.md");
+  const r = m.regions.find(r => r.id === "nonpaged");
+  assert.equal(r.inheritedCount, 2);
+  assert.deepEqual(r.nodeIds, ["ptr", "u", "s"]);
+  assert.match(M.noteMarkdown(m.byId.ptr, [], m.byId), /memory: \[user\]/);
+});
+
+test("explicit empty step suppresses static memory, even on a direct jump to release", () => {
+  const m = sample({ scenarios: [{ id: "life", steps: [
+    { nodes: ["IRP"] },
+    { nodes: ["IRP"], regions: [], state: { IRP: "released" }, source: "kernel/a.md" },
+  ] }] });
+  const [live, end] = m.scenarios[0].steps;
+  assert.deepEqual(live.regions, ["nonpaged"]);
+  assert.equal(live.explicitRegions, false);
+  assert.deepEqual(end.regions, []);
+  assert.equal(end.explicitRegions, true);
+  assert.equal(end.state.IRP, "released");
+});
+
+test("source metadata and duplicate claims cannot change the curated view", () => {
+  const pair = ["NtOpenFile", "IoCallDriver"];
+  const m = sample({ core_flows: false, edges: [
+    [...pair, "first"], [...pair, "second", "kernel/a.md"],
+    [...pair, "third", "kernel/b.md"], [...pair, "second", "kernel/a.md"],
+  ] });
+  const flows = m.edges.filter(e => e.type === "flow" && e.source === "ntopenfile");
+  assert.equal(flows.length, 1);
+  assert.deepEqual(flows[0].refs, ["kernel/a.md", "kernel/b.md"]);
+  assert.equal(flows[0].statements[1].label, "second");
+  assert.equal(flows[0].statements[0].ref, "");
+  assert.equal(m.byId.ntopenfile.core, false);
+  assert.equal(sample({ edges: [[...pair, "sourced", "kernel/a.md"]] }).byId.ntopenfile.core, true);
+});
+
+test("invalid memory data, wrong field owners and contradictory scenario references are reported", () => {
+  const m = sample({
+    edges: [["MDL", "IRP.MdlAddress", "field"]],
+    memory_relations: [
+      { node: "IRP", role: "storage", region: "missing", target: "x", when: "test", source: "kernel/a.md" },
+      { node: "IRP", role: "points", to: "missing", when: "test", source: "kernel/a.md" },
+      { node: "IRP", role: "storage", region: "user", target: "x" },
+    ],
+    scenarios: [{ id: "bad", steps: [{ nodes: ["IRP"], regions: ["missing"], state: { x: "live" } }] }],
+  });
+  assert.equal(m.warnings.filter(w => w.startsWith("memory_relations")).length, 3);
+  assert.ok(m.warnings.some(w => w.includes("필드 소유자")));
+  assert.equal(m.warnings.filter(w => w.startsWith("scenario bad")).length, 2);
+  assert.deepEqual(m.scenarios[0].steps[0].regions, []);
+});
+
 test("edges: labeled flows, note edges, member edges, and links not duplicating a flow", () => {
   const m = sample();
   const flow = m.edges.filter((e) => e.type === "flow").map((e) => [m.byId[e.source].title, m.byId[e.target].title, e.label]);

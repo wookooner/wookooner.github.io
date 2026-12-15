@@ -2,7 +2,7 @@
 title: "MajorFunction"
 ko: "디스패치 루틴 표"
 kind: field
-aliases: ["Dispatch routine", "디스패치 루틴", "PDRIVER_DISPATCH"]
+aliases: ["DRIVER_OBJECT.MajorFunction", "Dispatch routine", "디스패치 루틴", "PDRIVER_DISPATCH"]
 summary: "DRIVER_OBJECT 안의 디스패치 루틴 표. IRP 종류(IRP_MJ_*)별로 어떤 함수가 처리할지 적는다."
 defined_in: "DRIVER_OBJECT의 필드"
 related: ["[[DRIVER_OBJECT]]", "[[IRP_MJ codes]]", "[[IRP_MJ_DEVICE_CONTROL]]", "[[IRP]]"]

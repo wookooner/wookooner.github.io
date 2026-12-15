@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows Kernel Map · 메모리 관계와 단계별 보기 시안</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#30415a;--muted:#b2bfd3;--mint:#65e1c1;--sky:#92bcff}
+body{margin:0;background:#0b1220;color:#eff6ff;font:15px/1.65 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1160px;margin:auto;padding:32px 28px}
+header,nav,.bar,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header{padding-bottom:18px;border-bottom:1px solid var(--line)}
+header strong{letter-spacing:.09em;font:700 15px Consolas,monospace;color:var(--sky)}
+small,footer{color:var(--muted);font-size:13px}
+h1{font-size:clamp(23px,3vw,32px);line-height:1.35;margin:26px 0 8px;letter-spacing:-.04em}
+p{margin:0 0 18px;color:var(--muted)}
+nav{justify-content:flex-start;margin:20px 0}
+button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;min-height:44px;font:inherit;padding:7px 16px;cursor:pointer}
+button:hover{border-color:var(--sky);color:white}
+button[aria-pressed=true]{background:var(--sky);color:#091729;border-color:transparent;font-weight:bold}
+:focus-visible{outline:3px solid #ffd080;outline-offset:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px}
+article,aside,details{border-radius:14px;border:1px solid var(--line);background:#111d30;min-width:0;padding:24px}
+h2{font:700 22px/1.4 Consolas,monospace;margin:8px 0 18px}
+.label{color:var(--sky);font-size:13px;font-weight:bold;letter-spacing:.04em}
+.case{color:#ffd080;font:14px Consolas,monospace}
+.box{padding:15px 18px;border-radius:9px;background:#162c47;border-left:4px solid var(--sky)}
+.box b,.box code{display:block}
+.box code{margin-top:8px;background:#0c1a2d;border-radius:6px;padding:8px 12px;font-size:15px}
+.dest{background:#103237;border-color:var(--mint)}
+.dest b{color:var(--mint)}
+.arrow{margin:6px 14px;font-size:14px;color:var(--mint)}
+dl{margin:0}dt{color:var(--muted);font-size:13px}dd{margin:4px 0 14px;border-bottom:1px solid var(--line);padding-bottom:14px}
+a{color:var(--sky);text-underline-offset:4px}
+.steps{display:flex;gap:6px;margin:12px 0 20px}
+.steps button{flex:1;min-width:0;padding:5px}
+.bar{margin-top:16px}
+button:disabled{opacity:.45;cursor:default}
+details{margin:20px 0;padding:16px 22px}
+summary{cursor:pointer;color:var(--sky);font-weight:bold}
+figure{margin:22px 0 0}img{max-width:100%;display:block;border:1px solid var(--line);border-radius:8px;margin:12px auto}
+figcaption{color:var(--muted);font-size:14px}
+.phones{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+footer{margin-top:16px}
+@media(max-width:740px){main{padding:18px 14px}.grid,.phones{grid-template-columns:minmax(0,1fr)}article,aside,details{padding:16px}nav button{flex:1;padding:6px 4px;font-size:14px}h2{font-size:19px}.box{padding:12px}.box code{font-size:14px}}
+</style>
+<main>
+<header><strong>◆ WINDOWS KERNEL MAP</strong><small>설계 시안 · 2026.12.15 · be005ef</small></header>
+<h1>지금 보고 있는 데이터는 어디에 있나?</h1>
+<p>예시를 선택하면 메모리 관계와 근거가 함께 바뀝니다. 하단에서 기존 화면을 펼쳐 비교할 수 있습니다.</p>
+<nav aria-label="예시 선택">
+  <button aria-pressed="true" aria-controls="buffer">포인터와 버퍼</button>
+  <button aria-pressed="false" aria-controls="view">섹션과 뷰</button>
+</nav>
+<section id="buffer">
+  <div class="grid">
+    <article>
+      <div class="bar" style="margin:0"><span class="label">I/O 관리자　/　IRP　/　필드</span><span class="case">METHOD_NEITHER</span></div>
+      <h2>IRP.UserBuffer</h2>
+      <div class="box"><small>필드가 저장되는 곳</small><b>커널 · 비페이지 시스템 메모리</b>
+        <code>IRP　/　PVOID UserBuffer</code></div>
+      <div class="arrow">↓　출력 버퍼의 주소를 가리킴</div>
+      <div class="box dest"><small>포인터가 가리키는 곳</small><b>요청 프로세스 · 사용자 가상 주소 공간</b>
+        <code>사용자 출력 버퍼</code></div>
+    </article>
+    <aside>
+      <span class="label">해석과 근거</span><h2>저장 위치와 참조 대상</h2>
+      <dl>
+        <dt>예시 조건</dt><dd>사용자 앱의 METHOD_NEITHER 요청에 출력 버퍼가 있는 경우</dd>
+        <dt>읽는 법</dt><dd>IRP 안에 들어 있는 값은 주소입니다. 출력 버퍼의 내용은 요청한 프로세스의 메모리에 있습니다.</dd>
+        <dt>화살표의 의미</dt><dd>포인터 참조 · 호출 순서와 별도 표시</dd>
+      </dl>
+      <small>Microsoft Learn　<a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/ns-wdm-_irp">IRP 필드</a> · <a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-ioallocateirp">IRP 할당</a> · <a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/buffer-descriptions-for-i-o-control-codes">전송 방식</a></small>
+    </aside>
+  </div>
+</section>
+<section id="view" hidden>
+  <div class="grid">
+    <article>
+      <span class="label">메모리 관리자　/　섹션 객체와 뷰</span>
+      <div class="steps" aria-label="단계 바로 가기"></div>
+      <div aria-live="polite">
+        <small id="count"></small><h2 id="fn"></h2>
+        <div class="box dest"><small>대상 프로세스의 가상 주소 공간</small><b id="mapping"></b></div>
+        <div class="bar"><span id="handle"></span><small>예시 경로 · 성공 시</small></div>
+      </div>
+      <div class="bar"><button id="prev">← 이전</button><button id="next">다음 →</button></div>
+    </article>
+    <aside>
+      <span class="label">단계 해설</span><h2 id="action"></h2>
+      <p id="note"></p>
+      <dl><dt>기억할 점</dt><dd>섹션 핸들과 프로세스에 매핑된 뷰는 수명이 다릅니다. 핸들을 닫은 뒤에도 뷰는 유지될 수 있습니다.</dd></dl>
+      <small>Microsoft Learn　<a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/managing-memory-sections">섹션 관리</a> · <a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-zwmapviewofsection">뷰 매핑</a></small>
+    </aside>
+  </div>
+</section>
+<details>
+  <summary>현재 화면과 비교하기　·　실제 캡처 4장</summary>
+  <figure><figcaption>① 데스크톱 1440 × 900　·　첫 진입 배율 42%. 노드 이름이 숨고 오른쪽 개요의 영역명 6개가 잘립니다.</figcaption><a href="desktop.png"><img loading="lazy" src="desktop.png" alt="핵심 화면에서 함수 이름 대신 색 점이 보이는 상태"></a></figure>
+  <figure><figcaption>② IRP 선택　·　오른쪽 경로 도식 아래에 한 줄 요약과 메모리 위치가 있습니다. 시안에서는 선택한 필드와 위치를 먼저 보여 줍니다.</figcaption><a href="irp.png"><img loading="lazy" src="irp.png" alt="IRP 인스펙터에서 진입 경로 7개와 그래프가 요약 위에 표시됨"></a></figure>
+  <div class="phones">
+    <figure><figcaption>③ 모바일 390 × 844　·　상단 도구가 화면을 벗어나고 미니맵이 그래프의 28%를 가립니다.</figcaption><img loading="lazy" src="mobile.png" alt="상단 시나리오 선택이 잘린 모바일 초기 화면"></figure>
+    <figure><figcaption>④ 같은 모바일 화면　·　섹션과 뷰 첫 단계에서 자막이 ZwCreateSection을 가립니다. 시안은 설명 공간을 별도로 둡니다.</figcaption><img loading="lazy" src="step.png" alt="선택한 함수가 자막 뒤로 가려진 상태"></figure>
+  </div>
+</details>
+<footer>개념 설명을 위한 시안 · 실측 주소와 메모리 크기는 표시하지 않습니다.<a href="../REVIEW.md">검토 문서 열기 ↗</a></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const tabs = [...document.querySelectorAll('nav button')];
+tabs.forEach(button => button.onclick = () => {
+  for (const tab of tabs) {
+    tab.setAttribute('aria-pressed', String(button === tab));
+    byId(tab.getAttribute('aria-controls')).hidden = button !== tab;
+  }
+});
+const steps = [
+  ['ZwCreateSection','섹션 생성','섹션 객체를 만들고 핸들을 받습니다. 이 예시에서는 아직 대상 프로세스에 뷰가 없습니다.'],
+  ['ZwCreateSection','핸들 속성 확인','앞 단계의 생성 요청에서 사용한 객체 속성을 살펴봅니다. 같은 함수를 다시 호출하는 단계는 아닙니다.'],
+  ['ZwMapViewOfSection','뷰 매핑','대상 프로세스 주소 공간에 섹션의 일부 또는 전체를 매핑합니다.'],
+  ['첫 접근','페이지 접근','매핑된 주소를 처음 사용할 때 필요한 페이지가 준비됩니다. 파일 기반 섹션이라면 파일 내용이 사용될 수 있습니다.'],
+  ['공유 뷰','접근 조건 확인','사용자 모드와 공유하는 뷰는 매핑 상태나 보호 속성이 달라질 수 있습니다. 여기서는 매핑이 유지되는 경우를 봅니다.'],
+  ['ZwClose','핸들 닫기','추가로 매핑할 뷰가 없어 핸들을 닫았습니다. 이미 만든 뷰는 계속 유지됩니다.'],
+  ['ZwUnmapViewOfSection','뷰 해제','이 프로세스의 해당 뷰가 해제됩니다. 섹션 객체가 언제 사라지는지는 남아 있는 참조에 달려 있습니다.']
+];
+const buttons = steps.map((step,i) => {
+  const b = document.createElement('button');
+  b.textContent = i+1;
+  b.setAttribute('aria-label', (i+1)+'단계 '+step[1]);
+  b.onclick = () => show(i);
+  document.querySelector('.steps').appendChild(b);
+  return b;
+});
+let current = 0;
+function show(i) {
+  current = i;
+  buttons.forEach((b,n) => b.setAttribute('aria-pressed', String(i===n)));
+  byId('count').textContent = (i+1)+' / '+steps.length+' 단계';
+  ['fn','action','note'].forEach((key,n) => byId(key).textContent = steps[i][n]);
+  byId('mapping').textContent = i<2 ? '아직 매핑된 뷰 없음' : i===6 ? '뷰 해제됨' : '뷰 매핑 유지 중';
+  byId('handle').textContent = '섹션 핸들　'+(i<5 ? '열림' : '닫힘');
+  byId('prev').disabled = i===0;
+  byId('next').disabled = i===steps.length-1;
+}
+byId('prev').onclick = () => show(current-1);
+byId('next').onclick = () => show(current+1);
+show(0);
+</script>
+</html>

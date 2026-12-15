@@ -3,7 +3,7 @@ title: "SystemBuffer"
 ko: "시스템 버퍼"
 kind: field
 aliases: ["AssociatedIrp.SystemBuffer"]
-summary: "METHOD_BUFFERED 등에서 I/O Manager가 만든 커널 버퍼. 사용자 입력이 복사되어 오고, 출력도 여기에 쓴다."
+summary: "IRP 안에서 시스템 버퍼를 가리키는 포인터. METHOD_BUFFERED에서는 같은 버퍼를 입력과 출력에 사용한다."
 defined_in: "IRP의 필드 (AssociatedIrp union)"
 related: ["[[Transfer type]]", "[[IRP]]", "[[IO_STATUS_BLOCK]]", "[[Info leak]]"]
 status: draft

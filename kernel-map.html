@@ -553,8 +553,21 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
 .vas-seg.now::after { content: "▼"; position: absolute; top: -1px; right: 3px; font-size: 9px; color: #fff; }
 .region.now { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 50%, transparent); opacity: 1; }
 @keyframes kmNow { 50% { box-shadow: inset 0 0 0 2px var(--c), 0 0 16px color-mix(in srgb, var(--c) 60%, transparent); } }
-.vas-now { min-height: 16px; margin-top: 4px; font: 11px var(--mono); color: var(--muted); }
-.vas-now b { color: var(--hl); font-weight: 600; }
+.km-state { flex: none; max-height: 30%; overflow: auto; padding: 9px 12px; background: #12263a; border-bottom: 1px solid var(--border2); font-size: 12px; overflow-wrap: anywhere; }
+.km-state strong { display: block; font: 600 12px/1.6 var(--mono); color: #90d6ff; }
+.km-state span { display: inline-block; margin: 4px 5px 2px 0; padding: 2px 7px; border-radius: 4px; background: #0c192b; }
+.km-state b { color: #78e1c5; }
+.km-state small { display: block; color: #b5c8de; font-size: 11px; }
+.mem-rel { padding: 9px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.mem-rel > b { color: #83dfc6; margin-right: 7px; }
+.mem-rel small { display: block; margin-top: 4px; color: #b0c1d9; font: 12px/1.5 var(--sans); }
+.mem-rel button { font: inherit; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.mem-rel .mem-chip { margin-left: 5px; }
+.flow-refs { margin: 10px 0; font-size: 12px; overflow-wrap: anywhere; }
+.flow-refs summary { color: #9fc6ff; cursor: pointer; }
+.flow-refs li { margin-bottom: 5px; }
+.flow-refs ul { padding-left: 18px; }
+.region .rc { white-space: normal; }
 .mem-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 9px; font: 10.5px var(--mono);
   color: var(--hl); background: color-mix(in srgb, var(--c) 26%, transparent); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
 .mem-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
@@ -658,9 +671,10 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       <button type="button" class="km-tab" data-tab="mem" role="tab" aria-selected="true">메모리 맵</button>
       <button type="button" class="km-tab" data-tab="inspector" role="tab" aria-selected="false">상세 인스펙터</button>
     </div>
+    <div class="km-state" id="km-state" role="status" hidden></div>
     <section class="km-mem" id="km-mem" role="tabpanel" aria-label="커널 가상 주소 공간 메모리 맵">
       <h2>KERNEL VIRTUAL ADDRESS SPACE</h2>
-      <p class="sub">x64 · 48-bit 4-level paging · 개념도 (크기·순서는 비율 아님). 블록 클릭 → 그 메모리를 쓰는 노드 강조</p>
+      <p class="sub">x64 · 48비트 가상 주소 개념도 · 실제 크기와 순서는 다릅니다. 영역을 누르면 저장·참조·매핑 등 관련 노드를 표시합니다.</p>
       <div id="km-regions"></div>
       <p class="foot">Windows 10 1607+는 커널 영역 대부분을 동적으로 배치(KASLR)하므로 영역별 고정 주소는 없다. 확인: WinDbg <code>!vm</code>, <code>!pool &lt;addr&gt;</code>, <code>!pte &lt;addr&gt;</code>, <code>dt nt!_MI_SYSTEM_VA_TYPE</code>.</p>
     </section>
@@ -1666,9 +1680,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   function dataInspector(n) {
     var ks = kidsOf[n.id] || [];
     if (!ks.length) return "";
-    var mc = memChips(n);
     return '<section class="ins-sec ins-data"><h3><b>▤</b> 담는 데이터 · ' + (n.dtype === "data" ? "값" : "필드") + " " + ks.length + "개</h3>" +
-      (mc ? '<p class="ins-mem">놓이는 메모리: ' + mc + "</p>" : "") + "<table>" +
+      "<table>" +
       ks.map(function (k) { return '<tr><td data-node="' + esc(k.id) + '">' + declCell(k, shortName(k)) + "</td><td>" + esc(k.ko || "") + (k.ko && k.summary ? " — " : "") + esc(k.summary || "") + "</td></tr>"; }).join("") +
       "</table></section>";
   }
@@ -1802,6 +1815,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     }
     return '<section class="ins-sec fm-sec"><h3><b>⇄</b> 처리 경로 \xB7 상호작용' +
       '<span class="ins-hint">' + ids.length + '개 \xB7 노드 클릭=이동</span></h3>' +
+      '<p class="fm-note">등록된 관계로 추정한 경로입니다. 조건에 따라 실제 호출 순서는 달라집니다.</p>' +
       '<div class="fm-bar"><button type="button" class="fm-play" data-flow="' + esc(id) + '" title="호출은 하나씩 차례대로(동기 호출), 서로 다른 호출자는 경로별로 따로 보냅니다">▶ 재생</button>' +
       '<span class="fm-legend"><i class="in"></i>들어옴 <i class="out"></i>나감</span>' +
       '<div class="fm-roles" title="재생 때 선 위로 움직이는 모양"><span><b style="background:#ffb547">●</b>함수 호출</span><span><b style="background:#ffb547">▤</b>값·구조체 전달</span>' +
@@ -2005,31 +2019,63 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     document.querySelectorAll("#km-regions .vas-seg").forEach(function (el) { el.classList.toggle("glow", regs.has(el.getAttribute("data-region"))); });
     $("km-mem").classList.toggle("dimming", regs.size > 0);
   }
-  // where a node's data lives: its own regions, or its parent struct's (a field sits inside its struct)
-  function regionsOf(n) {
-    if (!n) return [];
-    if (n.regions && n.regions.length) return n.regions;
-    var p = n.parent && model.byId[n.parent];
-    return p && p.regions ? p.regions : [];
+  function sourceLink(ref, text) {
+    return '<a target="_blank" rel="noopener" href="' + esc(learnUrl(ref)) + '">' + esc(text) + '</a>';
+  }
+  function flowSources(items) {
+    var claims = [];
+    items.forEach(function (a) {
+      a.e.statements.forEach(function (s) {
+        if (!s.ref) return;
+        claims.push("<li>" + esc(model.byId[a.e.source].title + " → " + model.byId[a.e.target].title) +
+          " · " + sourceLink(s.ref, s.label) + "</li>");
+      });
+    });
+    return claims.length ? '<details class="flow-refs"><summary>흐름 근거 · Microsoft Learn ' +
+      claims.length + '건</summary><ul>' + claims.join("") + '</ul></details>' : "";
   }
   function memChips(n) {
-    return regionsOf(n).map(function (rid) {
+    return n.regions.map(function (rid) {
       var r = model.regions.filter(function (x) { return x.id === rid; })[0];
-      return r ? '<span class="mem-chip" style="--c:' + esc(r.color) + '" title="' + esc(r.range) + '">' + esc(r.name.replace(/\s*\(.*\)$/, "")) + "</span>" : "";
+      var roles = n.memoryFacts.filter(function (f) { return f.region === rid; }).map(function (f) { return M.MEMORY_ROLES[f.role]; });
+      return '<span class="mem-chip" style="--c:' + esc(r.color) + '">' + esc(Array.from(new Set(roles)).join("·") + " / " + r.name) + "</span>";
     }).join(" ");
   }
-  // playback: mark the memory the current step's data lives in (overview bar + region cards)
-  function markMemNow(ids) {
-    var regs = new Set(), who = {};
-    (ids || []).forEach(function (id) { regionsOf(model.byId[id]).forEach(function (r) { regs.add(r); (who[r] = who[r] || []).push(model.byId[id].title); }); });
-    document.querySelectorAll("#km-regions .vas-seg, #km-regions .region").forEach(function (el) { el.classList.toggle("now", regs.has(el.getAttribute("data-region"))); });
-    var box = $("km-vas-now");
-    if (box) box.innerHTML = regs.size ? "지금 데이터 위치 → " + Array.from(regs).map(function (r) {
-      var reg = model.regions.filter(function (x) { return x.id === r; })[0];
-      return "<b>" + esc(reg ? reg.name.replace(/\s*\(.*\)$/, "") : r) + "</b> (" + esc(who[r].slice(0, 3).join(", ")) + (who[r].length > 3 ? " …" : "") + ")";
-    }).join(" · ") : "";
+  function memoryDetails(n) {
+    if (!n.memoryFacts.length) return "";
+    return '<section class="ins-sec"><h3>메모리 관계</h3>' + n.memoryFacts.map(function (f) {
+      var id = f.inheritedFrom || f.targetId;
+      var name = f.inheritedFrom ? model.byId[id].title + " 내부" : f.target;
+      var target = id ? '<button type="button" data-node="' + esc(id) + '">' + esc(name) + '</button>' : esc(name);
+      var region = f.region ? '<button type="button" data-region="' + esc(f.region) + '">' + esc(regionName(f.region)) + '</button>' : "위치 미지정";
+      return '<div class="mem-rel" data-role="' + esc(f.role) + '"><b>' + esc(M.MEMORY_ROLES[f.role]) + '</b>' +
+        target + ' · ' + region + '<small>' + (f.inheritedFrom ? "부모 상속 · " : "") +
+        esc(f.condition || (f.role === "image" ? "모듈 분류" : "관련 태그 · 저장 위치 미확정")) +
+        (f.source ? " · " + sourceLink(f.source, "근거 ↗") : "") + "</small></div>";
+    }).join("") + "</section>";
   }
-  // ── focus layout ─────────────────────────────────────────────────────────
+  function showMemoryState(html) {
+    var el = $("km-state");
+    el.innerHTML = html;
+    el.hidden = !html;
+  }
+  function markMemNow(ids) {
+    var regs = new Set(), labels = new Set();
+    ids.forEach(function (id) {
+      var n = model.byId[id];
+      n.memoryFacts.forEach(function (f) {
+        if (f.region) regs.add(f.region);
+        labels.add(esc(M.MEMORY_ROLES[f.role] + " · " + (f.region ? regionName(f.region) : f.target)));
+      });
+    });
+    document.querySelectorAll("#km-regions .vas-seg, #km-regions .region").forEach(function (el) {
+      el.classList.toggle("now", regs.has(el.getAttribute("data-region")));
+    });
+    if (!scenario) showMemoryState(labels.size ? "<strong>재생 중 · 관련 메모리 (조건별)</strong><span>" +
+      Array.from(labels).join("</span><span>") + "</span>" : "");
+  }
+
+  // ── focus layout ──
   // Only the nodes a playback / memory-map region / scenario involves stay; the same rows (layers) × columns
   // (declaration tiers) are laid out again with just them, so empty rows and columns disappear and the rest close
   // up. Nodes glide from where they were on screen to their new place (FLIP); the rest fades in.
@@ -2379,7 +2425,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
       wave.forEach(function (x) { if (x.role !== "call" && isDataRole(nodeRole(model.byId[x.e.source])) && kidsOf[x.e.source]) cardIds.push(x.e.source); });
       setCards(Array.from(new Set(cardIds)).slice(0, 3), "play");
       var memIds = [];
-      wave.forEach(function (x) { [x.e.source, x.e.target].forEach(function (id) { if (isDataRole(nodeRole(model.byId[id]))) memIds.push(id); }); });
+      wave.forEach(function (x) { memIds.push(x.e.source, x.e.target); });
       markMemNow(Array.from(new Set(memIds)));
       syncCtl();
     }
@@ -2491,11 +2537,9 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     if (tr.edges.length) {
       // 흐름이 있으면: 그 흐름 체인(상류→하류)을 메인 표 위에 연결선으로 그대로 띄운다
       if (!isShown(n)) { showNodes([id].concat(Array.from(tr.ids))); update(); }
-      var regs = {};
-      tr.ids.forEach(function (x) { var m = model.byId[x]; if (m) m.regions.forEach(function (r) { regs[r] = true; }); });
       var eset = new Set();
       tr.edges.forEach(function (e) { eset.add(e.key + ":" + e.type); });
-      pinned = { nodes: tr.ids, edges: eset, primary: id, trail: tr.ids, regions: Object.keys(regs), slotNodes: new Set([id]), trace: true, dist: traceDistances(id, tr) };
+      pinned = { nodes: tr.ids, edges: eset, primary: id, trail: tr.ids, regions: n.regions.slice(), slotNodes: new Set([id]), trace: true, dist: traceDistances(id, tr) };
     } else {
       if (!isShown(n)) { showNodes([id].concat(refLinks(id, 18).list.map(function (a) { return a.other; }))); update(); }
       pinned = refPin(id);   // 흐름이 없는 노드: 문서 참조선(링크·소속)을 상위 18개까지 고정해 둔다
@@ -2571,8 +2615,9 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   function focusRegion(rid) {
     if (scenario) closeScenario(true);
     if (regionFocus === rid) { clearPinned(false); return; }
-    var ids = model.nodes.filter(function (n) { return n.regions.indexOf(rid) >= 0; }).map(function (n) { return n.id; });
+    if (playing) stopFlow();
     var r = model.regions.filter(function (x) { return x.id === rid; })[0];
+    var ids = r ? r.nodeIds : [];
     if (!ids.length) { toast((r ? r.name : rid) + ": 이 영역에 연결된 노드가 없습니다"); return; }
     regionFocus = rid; selected = null;
     // only this region's nodes, in the same rows × columns; empty rows and columns close up
@@ -2759,8 +2804,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   }
   function showDetail(n) {
     var cl = n.cluster ? (model.groups[n.cluster] ? model.groups[n.cluster].label : (model.byId[n.cluster] || {}).title) : null;
-    var outs = adj[n.id].filter(function (a) { return a.dir === "out" && a.e.type !== "link"; });
-    var ins = adj[n.id].filter(function (a) { return a.dir === "in" && a.e.type !== "link"; });
+    var outs = adj[n.id].filter(function (a) { return a.dir === "out" && a.e.type === "flow"; });
+    var ins = adj[n.id].filter(function (a) { return a.dir === "in" && a.e.type === "flow"; });
     var links = adj[n.id].filter(function (a) { return a.e.type === "link"; });
     var src = { glossary: "", overlay: "맵 전용 (노트 없음)", user: "내가 추가" }[n.source];
     var h = '<button type="button" class="x" aria-label="닫기">✕</button>' +
@@ -2773,18 +2818,18 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         esc(srcOf(n).label) + "</span>" : "") +
       (n.source === "glossary" ? (n.status === "checked" ? '<span class="badge ok">확인됨</span>' : '<span class="badge">초안</span>') : "") +
       (src ? '<span class="badge">' + src + "</span>" : "") + "</div>" +
-      interactionSection(n.id) +
       (n.summary ? '<p class="summary">' + esc(n.summary) + "</p>" : "") +
+      memoryDetails(n) +
+      interactionSection(n.id) +
       dataInspector(n) +
       cdeclSection(n) +
       "<dl>" + (n.definedIn ? "<dt>정의·위치</dt><dd>" + esc(n.definedIn) + "</dd>" : "") +
       (n.path && n.path.length ? "<dt>분류</dt><dd>" + esc(n.path.join(" › ")) + "</dd>" : "") +
-      "<dt>메모리</dt><dd>" + (n.regions.length ? n.regions.map(function (r) {
-        return '<span class="chip" data-region="' + esc(r) + '">▣ ' + esc(regionName(r)) + "</span>"; }).join(" ") : '<span class="addr">지정 없음</span>') + "</dd>" +
       (n.aliases && n.aliases.length > 1 ? "<dt>별칭</dt><dd class=\"mono\" style=\"font-size:11px\">" + esc(n.aliases.join(" · ")) + "</dd>" : "") +
       "</dl>" +
       (outs.length ? "<h4>나가는 흐름 →</h4><div class=\"chips\">" + outs.map(function (a) { return chip(a.other, a.e.label); }).join("") + "</div>" : "") +
       (ins.length ? "<h4>← 들어오는 흐름</h4><div class=\"chips\">" + ins.map(function (a) { return chip(a.other, a.e.label); }).join("") + "</div>" : "") +
+      flowSources(outs.concat(ins)) +
       (links.length ? "<h4>노트 링크 (" + links.length + ")</h4><div class=\"chips\">" + links.map(function (a) { return chip(a.other, a.dir === "in" ? "←" : ""); }).join("") + "</div>" : "") +
       (n.html ? '<div class="body">' + n.html + "</div>" : "") +
       '<div class="actions"><button type="button" class="km-btn" data-act="expand">이웃 펼치기</button>' +
@@ -3062,10 +3107,10 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   function renderRegions() {
     var box = $("km-regions");
     var counts = {};
-    model.nodes.forEach(function (n) { n.regions.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; }); });
+    model.regions.forEach(function (r) { counts[r.id] = r.nodeIds.length; });
     function block(r) {
       return '<div class="region' + (r.primary ? "" : " minor") + '" data-region="' + esc(r.id) + '" style="--c:' + esc(r.color) + '" tabindex="0" role="button" aria-label="' + esc(r.name) + ' 영역 노드 강조">' +
-        '<div class="rh"><span class="rn">' + esc(r.name) + '</span><span class="rt">' + esc(r.tag) + '</span><span class="rc">' + (counts[r.id] || 0) + " nodes</span></div>" +
+        '<div class="rh"><span class="rn">' + esc(r.name) + '</span><span class="rt">' + esc(r.tag) + '</span><span class="rc">' + "관련 " + counts[r.id] + "개" + (r.inheritedCount ? " · 부모 상속 " + r.inheritedCount + "개 포함" : "") + "</span></div>" +
         '<div class="addr">' + esc(r.range) + "</div>" +
         '<p class="note">' + esc(r.note) + "</p>" +
         '<div class="slots">' + r.slots.map(function (s) {
@@ -3082,8 +3127,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     }
     var vas = '<div class="vas" aria-label="주소 공간 개요"><div class="vas-bar">' + user.map(seg).join("") +
       (user.length ? '<div class="vas-gap" title="비정규(non-canonical) 주소 · 사용 불가">≈</div>' : "") + rest.map(seg).join("") + "</div>" +
-      '<div class="vas-axis"><span>0x0</span><span>유저 128TB</span><span>│ 커널 128TB (영역 배치는 동적)</span><span>0xFFFF…</span></div>' +
-      '<div class="vas-now" id="km-vas-now"></div></div>';
+      '<div class="vas-axis"><span>0x0</span><span>유저 128TB</span><span>│ 커널 128TB (영역 배치는 동적)</span><span>0xFFFF…</span></div></div>';
     box.innerHTML = vas +
       (user.length ? '<div class="addr-mark">0x00000000`00000000</div>' + user.map(block).join("") +
         '<div class="hole">0x00008000`00000000 – 0xFFFF7FFF`FFFFFFFF<br>비정규(non-canonical) 주소 · 사용 불가</div>' : "") +
@@ -3194,6 +3238,9 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   function startScenario(id) {
     var s = model.scenarios.filter(function (x) { return x.id === id; })[0];
     if (!s) { closeScenario(); return; }
+    if (playing) stopFlow();
+    $("km-detail").innerHTML = INSPECTOR_EMPTY;
+    showTab("mem");
     scenario = s; stepIdx = 0;
     var all = [];
     s.steps.forEach(function (st) { all = all.concat(st.nodes); });
@@ -3210,7 +3257,14 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     var edgeSet = edgesAmong(new Set(st.nodes.concat(prevLast.filter(function (id) { return cur.has(id); }))));
     regionFocus = null; selected = null;
     pinned = { nodes: cur, edges: edgeSet, primaries: cur, regions: st.regions.slice(), trail: trail, slotNodes: cur };
-    if (!st.regions.length) st.nodes.forEach(function (id) { model.byId[id].regions.forEach(function (r) { pinned.regions.push(r); }); });
+    var states = Object.keys(st.state || {}).map(function (key) {
+      return "<span>" + esc(key) + " <b>" + esc(st.state[key]) + "</b></span>";
+    }).join(" ");
+    var context = st.explicitRegions ? "단계 영역" : "관련 영역 · 노드 기준";
+    var summary = st.regions.length ? context + " · " + st.regions.map(regionName).join(" / ") :
+      st.explicitRegions ? "이 단계에서 강조할 영역 없음" : "메모리 관계 미지정";
+    showMemoryState("<strong>" + esc(st.nodes.map(function (id) { return model.byId[id].title; }).join(" · ")) +
+      "</strong>" + states + "<small>" + esc(summary) + (st.source ? "" : " · 단계 출처 미등록") + "</small>");
     refreshHighlight();
     $("km-cap-title").textContent = s.title;
     $("km-cap-count").textContent = (stepIdx + 1) + " / " + s.steps.length;
@@ -3220,6 +3274,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
     if (st.source) {
       $("km-cap-src-a").textContent = st.source.replace(/\.md$/, "");
       $("km-cap-src-a").href = learnUrl(st.source);
+      $("km-cap-quote").hidden = !st.quote;
       $("km-cap-quote").textContent = plainQuote(st.quote);
     }
     $("km-cap-bar").style.width = ((stepIdx + 1) / s.steps.length * 100) + "%";
@@ -3231,7 +3286,8 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   // official page a step/edge was read from: wdm/nf-wdm-x.md → Learn DDI page, kernel/x.md → conceptual page
   function learnUrl(src) {
     var p = String(src).replace(/\.md$/, ""), h = p.split("/")[0];
-    return "https://learn.microsoft.com/windows-hardware/drivers/" + (/^(wdm|ntddk|ntifs|fltkernel)$/.test(h) ? "ddi/" : "") + p;
+    if (h === "win32") return "https://learn.microsoft.com/en-us/windows/win32/api/" + p.slice(6);
+    return "https://learn.microsoft.com/en-us/windows-hardware/drivers/" + (/^(wdm|ntddk|ntifs|fltkernel)$/.test(h) ? "ddi/" : "") + p;
   }
   function plainQuote(q) {
     var d = document.createElement("div"); d.innerHTML = String(q || "").replace(/</g, "&lt;");
@@ -3239,6 +3295,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
   }
   function closeScenario(silent) {
     scenario = null;
+    showMemoryState("");
     clearFocus("scenario");
     $("km-caption").hidden = true;
     $("km-scenario").value = "";
@@ -3291,7 +3348,7 @@ svg .edge.ptr-draw { stroke-dasharray: none; }
         var en = model.byId[existing];
         var spec = { name: en.title };
         if (f.cluster.value) spec.cluster = clusterRef(f.cluster.value);
-        if (f.memory.value) spec.memory = en.regions.concat([f.memory.value]);
+        if (f.memory.value) spec.memory = en.directRegions.concat([f.memory.value]);
         if (f.decl.value) spec.decl = f.decl.value;
         additions.nodes.push(spec);
       }

@@ -131,7 +131,7 @@ layers:
   - { id: io, label: "I/O 관리자 · IRP 디스패치", sub: "IRP 만들기 → IoCallDriver → 드라이버", ring: exec, clusters: [I/O Manager],
       desc: "유저 요청은 IRP로 포장돼 드라이버 스택을 따라 내려간다. I/O 관리자가 IRP를 만들고 IoCallDriver로 각 드라이버의 MajorFunction 디스패치 루틴을 호출한다. 공격 표면: IOCTL 핸들러, 버퍼 전달 방식(METHOD_*), IRP 수명·취소 경합." }
   - { id: mem, label: "메모리 관리자", sub: "풀 · MDL · 페이지 테이블", ring: exec, clusters: [Memory Manager],
-      desc: "커널 힙은 NonPagedPoolNx(코드 실행 불가)와 PagedPool로 나뉜다. MDL은 물리 페이지를 잠그고 매핑한다. 풀 그루밍·오버플로가 익스플로잇 1차 타깃." }
+      desc: "페이지 풀과 비페이지 풀은 상주 조건이 다르다. 실행 권한은 별도 속성이다. MDL은 버퍼의 물리 페이지를 기술하며, 잠금과 매핑은 별도 작업이다. 풀 그루밍·오버플로가 익스플로잇 1차 타깃." }
   - { id: config, label: "구성 관리자 (레지스트리)", sub: "키 → KCB → 하이브 셀", ring: exec, clusters: [Configuration Manager],
       desc: "레지스트리는 Configuration Manager가 하이브 파일을 셀(cell) 단위로 매핑해 다룬다. 키는 KCB로 캐시된다. Win10 1803+는 하이브 뷰를 Registry 프로세스의 유저 VA에 매핑한다." }
   - { id: proc, label: "프로세스 · 스레드 관리자", ring: exec, clusters: [Process Manager],
@@ -326,7 +326,7 @@ nodes:
       1. 핸들을 [[ObReferenceObjectByHandle]]로 [[FILE_OBJECT]]로 바꾸고 접근 권한을 검사한다.
       2. [[IRP]]를 할당하고 다음 스택 위치([[IO_STACK_LOCATION]])에 `IRP_MJ_DEVICE_CONTROL`(0x0E), IOCTL 코드, 입출력 길이를 적는다.
       3. IOCTL 코드 하위 2비트([[버퍼 전달 방식 (METHOD_*)|METHOD_*]])로 버퍼를 준비한다.
-         - BUFFERED: `max(inLen, outLen)` 크기의 [[SystemBuffer]]를 NonPagedPoolNx에서 할당하고 입력을 복사
+         - BUFFERED: `max(inLen, outLen)` 크기의 [[SystemBuffer]]를 비페이지 메모리에서 할당하고 입력을 복사
          - IN/OUT_DIRECT: 입력은 SystemBuffer, 출력은 사용자 페이지를 고정하고 [[MDL]]을 `Irp->MdlAddress`에
          - NEITHER: 사용자 주소를 [[Type3InputBuffer]] / `Irp->UserBuffer`에 그대로
       4. `IoCallDriver`로 대상 장치의 드라이버에 넘긴다.
@@ -465,7 +465,6 @@ nodes:
   - { name: Pool overflow, memory: [nonpaged, paged] }
   - { name: Pool spray, memory: [nonpaged, paged] }
   - { name: IoAllocateMdl, memory: [nonpaged] }
-  - { name: MmProbeAndLockPages, memory: [user, ptes] }
   - { name: ProbeForRead, memory: [user] }
   - { name: MmUserProbeAddress, memory: [user] }
   - { name: IoCreateDevice, memory: [nonpaged] }
@@ -500,7 +499,7 @@ edges:
   - [IRP, IO_STACK_LOCATION, "스택 위치 배열"]
   # IO_STACK_LOCATION 메커니즘
   - [IoGetCurrentIrpStackLocation, IO_STACK_LOCATION, "현재 칸 조회"]
-  - [IO_STACK_LOCATION, MajorFunction, "요청 종류(IRP_MJ_*)"]
+  - [IO_STACK_LOCATION, IO_STACK_LOCATION.MajorFunction, "요청 종류(IRP_MJ_*)"]
   - [IO_STACK_LOCATION, "IO_STACK_LOCATION.Parameters.DeviceIoControl", "IOCTL 인자"]
   - ["IO_STACK_LOCATION.Parameters.DeviceIoControl", Type3InputBuffer, "NEITHER 입력 주소"]
   - [IoCopyCurrentIrpStackLocationToNext, IoGetNextIrpStackLocation, "다음 칸 복사"]
@@ -516,7 +515,7 @@ edges:
   - [IopXxxControlFile, IoCallDriver, "IRP 전달"]
   - [IoCallDriver, DEVICE_OBJECT, "대상 장치"]
   - [DEVICE_OBJECT, DRIVER_OBJECT, "DriverObject"]
-  - [DRIVER_OBJECT, MajorFunction, "디스패치 테이블"]
+  - [DRIVER_OBJECT, DRIVER_OBJECT.MajorFunction, "디스패치 테이블", "wdm/ns-wdm-_driver_object.md"]
   - [MajorFunction, AfdDispatchDeviceControl, "[0x0E] DEVICE_CONTROL"]
   - [MajorFunction, AfdDispatch, "[나머지] CREATE·READ·WRITE…"]
   - [IoCallDriver, AfdDispatchDeviceControl, "MajorFunction[0x0E] 호출"]
@@ -526,7 +525,7 @@ edges:
   - [AfdDispatch, FILE_OBJECT, "FileObject->FsContext"]
   - [FILE_OBJECT, FsContext, "드라이버 전용 포인터"]
   - [AfdDispatchDeviceControl, IoCompleteRequest, "완료 (IofCompleteRequest)"]
-  - [IoCompleteRequest, IRP, "Status·Information 기록"]
+  - [IoCompleteRequest, IRP, "완료 처리 요청"]
   - [MDL, MmGetSystemAddressForMdlSafe, "커널 VA로 매핑"]
   - [afd.sys, netio.sys, "NMR로 전송 공급자 연결"]
   - [afd.sys, tcpip.sys, "TL NPI 호출"]
@@ -916,7 +915,56 @@ edges:
 
 # ── 메모리 맵 (오른쪽 패널) ──────────────────────────────────────────────────────
 # primary: 처음 요청한 5개 영역. 나머지(user, images)는 맥락용.
-# slots.refs의 노드는 그 영역에 할당되는 것으로 간주된다.
+# 슬롯·memory는 탐색용 연관 태그다. 저장 관계만 필드에 상속한다.
+# region 생략은 위치를 단정할 수 없는 경우다. to는 노드 참조, target은 대상 설명이다.
+memory_relations:
+  - { node: _KDPC, role: storage, region: nonpaged, target: "DPC 객체", when: "KeInitializeDpc에 전달할 객체는 장치 확장 등 상주 메모리에 배치", source: wdm/nf-wdm-keinitializedpc.md }
+  - { node: Spin lock, role: storage, region: nonpaged, target: "스핀락 및 보호하는 데이터", when: "상주 시스템 메모리 사용", source: kernel/introduction-to-spin-locks.md }
+  - { node: IRP, role: storage, region: nonpaged, target: "IRP 본체", when: "IoAllocateIrp로 할당한 경우", source: wdm/nf-wdm-ioallocateirp.md }
+  - { node: IO_STACK_LOCATION, role: storage, region: nonpaged, target: "IRP의 드라이버별 스택 위치", when: "IoAllocateIrp로 IRP와 함께 할당한 경우", source: wdm/nf-wdm-ioallocateirp.md }
+  - { node: IoAllocateIrp, role: allocates, region: nonpaged, to: IRP, when: "성공 시 호출 드라이버가 해제 책임을 가짐", source: wdm/nf-wdm-ioallocateirp.md }
+  - { node: IoFreeIrp, role: releases, region: nonpaged, to: IRP, when: "드라이버가 할당한 IRP. 연결된 MDL은 별도 관리", source: wdm/nf-wdm-iofreeirp.md }
+  - { node: DEVICE_OBJECT, role: storage, region: nonpaged, target: "장치 객체 본체", when: "IoCreateDevice로 생성한 경우", source: wdm/nf-wdm-iocreatedevice.md }
+  - { node: IoCreateDevice, role: allocates, region: nonpaged, to: DEVICE_OBJECT, when: "성공 시 비페이지 풀에서 생성", source: wdm/nf-wdm-iocreatedevice.md }
+  - { node: IRP.UserBuffer, role: points, region: user, target: "요청 프로세스의 출력 버퍼", when: "사용자 앱의 METHOD_NEITHER 요청에 출력 버퍼가 있을 때", source: kernel/buffer-descriptions-for-i-o-control-codes.md }
+  - { node: Type3InputBuffer, role: points, region: user, target: "요청 프로세스의 입력 버퍼", when: "사용자 앱의 METHOD_NEITHER 요청에 입력 버퍼가 있을 때", source: kernel/buffer-descriptions-for-i-o-control-codes.md }
+  - { node: SystemBuffer, role: points, region: nonpaged, target: "시스템 입출력 버퍼", when: "METHOD_BUFFERED에서 버퍼를 할당한 경우", source: kernel/using-buffered-i-o.md }
+  - { node: SystemBuffer, role: points, region: nonpaged, target: "첫 번째 버퍼", when: "METHOD_IN_DIRECT 또는 METHOD_OUT_DIRECT", source: kernel/buffer-descriptions-for-i-o-control-codes.md }
+  - { node: IRP.MdlAddress, role: points, region: nonpaged, to: MDL, when: "직접 I/O에서 MDL이 연결된 경우", source: wdm/ns-wdm-_irp.md }
+  - { node: UNICODE_STRING.Buffer, role: points, target: "문자열 버퍼", when: "저장 위치는 실제 버퍼를 만든 쪽에 따라 달라짐", source: win32/ntdef/ns-ntdef-_unicode_string.md }
+  - { node: MDL, role: storage, region: nonpaged, target: "MDL 본체", when: "비페이지 메모리에 MDL을 구성한 경우", source: kernel/using-mdls.md }
+  - { node: MDL, role: describes, target: "버퍼를 구성하는 페이지", when: "페이지 정보가 초기화된 뒤. MDL과 버퍼의 위치는 별개", source: kernel/using-mdls.md }
+  - { node: MDL.Next, role: points, to: MDL, when: "체인에서 다음 MDL이 있을 때", source: kernel/using-mdls.md }
+  - { node: IoAllocateMdl, role: allocates, region: nonpaged, to: MDL, when: "성공 시 기술자만 할당. 페이지 잠금은 별도", source: kernel/using-mdls.md }
+  - { node: IoFreeMdl, role: releases, region: nonpaged, to: MDL, when: "IoAllocateMdl로 만든 기술자 하나", source: wdm/nf-wdm-iofreemdl.md }
+  - { node: MmProbeAndLockPages, role: locks, region: user, target: "사용자 버퍼의 물리 페이지", when: "사용자 버퍼 잠금 성공 시. 원래 VA는 변경될 수 있음", source: wdm/nf-wdm-mmprobeandlockpages.md }
+  - { node: MmUnlockPages, role: unlocks, target: "잠긴 물리 페이지", when: "MmProbeAndLockPages 성공 후", source: wdm/nf-wdm-mmunlockpages.md }
+  - { node: MmUnlockPages, role: unmaps, region: ptes, target: "MDL 시스템 매핑", when: "MmProbeAndLockPages 이후 생성된 시스템 매핑이 있는 경우", source: wdm/nf-wdm-mmgetsystemaddressformdlsafe.md }
+  - { node: MmGetSystemAddressForMdlSafe, role: maps, region: ptes, target: "MDL이 기술하는 페이지", when: "성공 시 기존 시스템 VA를 재사용하거나 새 매핑을 반환", source: wdm/nf-wdm-mmgetsystemaddressformdlsafe.md }
+  - { node: MmBuildMdlForNonPagedPool, role: describes, region: nonpaged, target: "이미 상주하는 버퍼", when: "비페이지 버퍼의 기존 매핑을 사용", source: wdm/nf-wdm-mmbuildmdlfornonpagedpool.md }
+  - { node: MmAllocatePagesForMdlEx, role: allocates, target: "MDL과 비페이지 물리 페이지", when: "반환된 MDL의 실제 할당량 확인. VA 매핑은 별도", source: wdm/nf-wdm-mmallocatepagesformdlex.md }
+  - { node: MmFreePagesFromMdl, role: releases, target: "MDL이 기술하는 물리 페이지", when: "MmAllocatePagesForMdlEx 경로에서 MDL 본체는 별도로 해제", source: wdm/nf-wdm-mmfreepagesfrommdl.md }
+  - { node: MmMapLockedPagesSpecifyCache, role: maps, region: user, target: "잠긴 페이지", when: "AccessMode = UserMode", source: wdm/nf-wdm-mmmaplockedpagesspecifycache.md }
+  - { node: MmMapLockedPagesSpecifyCache, role: maps, region: ptes, target: "잠긴 페이지", when: "AccessMode = KernelMode", source: wdm/nf-wdm-mmmaplockedpagesspecifycache.md }
+  - { node: MmUnmapLockedPages, role: unmaps, region: user, target: "MDL 사용자 매핑", when: "사용자 공간에 매핑한 경우", source: wdm/nf-wdm-mmunmaplockedpages.md }
+  - { node: MmUnmapLockedPages, role: unmaps, region: ptes, target: "MDL 시스템 매핑", when: "시스템 공간에 매핑한 경우", source: wdm/nf-wdm-mmunmaplockedpages.md }
+  - { node: MmMapIoSpace, role: maps, region: ptes, target: "물리 주소 범위", when: "성공 시 비페이지 시스템 VA 반환", source: wdm/nf-wdm-mmmapiospace.md }
+  - { node: MmMapIoSpaceEx, role: maps, region: ptes, target: "물리 주소 범위", when: "보호 속성을 지정해 시스템 공간에 매핑", source: wdm/nf-wdm-mmmapiospaceex.md }
+  - { node: MmUnmapIoSpace, role: unmaps, region: ptes, target: "장치 메모리 매핑", when: "MmMapIoSpace로 만든 매핑", source: wdm/nf-wdm-mmunmapiospace.md }
+  - { node: ZwMapViewOfSection, role: maps, region: user, target: "섹션의 뷰", when: "대상 프로세스의 가상 주소 공간에 매핑 성공 시", source: wdm/nf-wdm-zwmapviewofsection.md }
+  - { node: ZwUnmapViewOfSection, role: unmaps, region: user, target: "섹션의 뷰", when: "지정한 프로세스에서 해당 뷰 전체를 해제", source: wdm/nf-wdm-zwunmapviewofsection.md }
+  - { node: ZwCreateSection, role: allocates, target: "섹션 객체와 핸들", when: "생성 성공 시. 뷰 매핑은 별도", source: wdm/nf-wdm-zwcreatesection.md }
+  - { node: ExAllocatePool2, role: allocates, region: nonpaged, target: "비페이지 풀 버퍼", when: "Flags로 비페이지 풀 지정 시", source: wdm/nf-wdm-exallocatepool2.md }
+  - { node: ExAllocatePool2, role: allocates, region: paged, target: "페이지 풀 버퍼", when: "Flags로 페이지 풀 지정 시", source: wdm/nf-wdm-exallocatepool2.md }
+  - { node: ExAllocatePool3, role: allocates, region: nonpaged, target: "비페이지 풀 버퍼", when: "Flags로 비페이지 풀 지정 시", source: wdm/nf-wdm-exallocatepool3.md }
+  - { node: ExAllocatePool3, role: allocates, region: paged, target: "페이지 풀 버퍼", when: "Flags로 페이지 풀 지정 시", source: wdm/nf-wdm-exallocatepool3.md }
+  - { node: ExFreePool, role: releases, region: nonpaged, target: "비페이지 풀 버퍼", when: "비페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepool.md }
+  - { node: ExFreePool, role: releases, region: paged, target: "페이지 풀 버퍼", when: "페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepool.md }
+  - { node: ExFreePoolWithTag, role: releases, region: nonpaged, target: "비페이지 풀 버퍼", when: "비페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepoolwithtag.md }
+  - { node: ExFreePoolWithTag, role: releases, region: paged, target: "페이지 풀 버퍼", when: "페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepoolwithtag.md }
+  - { node: ExFreePool2, role: releases, region: nonpaged, target: "비페이지 풀 버퍼", when: "비페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepool2.md }
+  - { node: ExFreePool2, role: releases, region: paged, target: "페이지 풀 버퍼", when: "페이지 풀에서 할당한 버퍼의 반환 경로", source: wdm/nf-wdm-exfreepool2.md }
+
 regions:
   - id: user
     name: "User VA (프로세스별)"
@@ -931,11 +979,11 @@ regions:
       - { label: "KUSER_SHARED_DATA (0x7FFE0000, 읽기 전용)", refs: [KUSER_SHARED_DATA] }
   - id: nonpaged
     primary: true
-    name: "Non-Paged Pool"
-    tag: "NonPagedPoolNx"
+    name: "비페이지 메모리"
+    tag: "Non-Paged Pool 등"
     range: "동적 시스템 VA (KASLR)"
     color: "#ff7b72"
-    note: "할당된 동안 항상 물리 메모리에 상주. DISPATCH_LEVEL 이상에서 접근하는 데이터는 반드시 여기. Windows 8부터 기본 비페이지 풀은 실행 불가(Nx)."
+    note: "상주하는 메모리와 관련된 항목이다. 비페이지 풀은 그중 한 종류다. Windows 8에서 도입된 NonPagedPoolNx는 실행 불가이며 기존 NonPagedPool은 NonPagedPoolExecute와 같은 값이다. 실행 권한은 API와 플래그를 확인한다."
     slots:
       - { label: "_IRP (+ IO_STACK_LOCATION 배열)", refs: [IRP, IO_STACK_LOCATION] }
       - { label: "_KDPC", refs: [_KDPC, DPC] }
@@ -954,7 +1002,6 @@ regions:
     note: "내용이 페이지 파일로 나갈 수 있다. 페이지 폴트를 처리할 수 있는 IRQL(APC_LEVEL 이하, 보통 PASSIVE_LEVEL)에서만 접근해야 한다."
     slots:
       - { label: "드라이버 컨텍스트 (PASSIVE에서만 쓰는 것)", refs: [] }
-      - { label: "경로 문자열 버퍼 (UNICODE_STRING.Buffer)", refs: [UNICODE_STRING] }
       - { label: "Object 디렉토리 (\\Device, \\Driver …)", refs: [객체 네임스페이스, 심볼릭 링크 (객체)] }
       - { label: "키 객체 · KCB", refs: [CM_KEY_BODY, CM_KEY_CONTROL_BLOCK] }
       - { label: "_TOKEN", refs: [_TOKEN] }
@@ -973,13 +1020,13 @@ regions:
       - { label: "셀 인덱스 → 하이브", refs: [HCELL_INDEX, 레지스트리 하이브] }
   - id: ptes
     primary: true
-    name: "System PTEs & Kernel Stack"
+    name: "시스템 매핑과 커널 스택"
     tag: "System PTE 영역"
     range: "동적 시스템 VA (KASLR)"
     color: "#56d4dd"
-    note: "페이지 단위로 시스템 가상 주소를 받아 직접 PTE를 채우는 영역. 커널 스택, MDL이 설명하는 페이지의 시스템 매핑, 장치 메모리 매핑이 여기서 나온다."
+    note: "시스템 VA 매핑과 스택에 관련된 예시다. 매핑을 만드는 함수, 스택을 참조하는 스레드 객체, 매핑된 주소를 구분한다."
     slots:
-      - { label: "커널 스레드 스택 (KTHREAD.StackBase)", refs: [_KTHREAD] }
+      - { label: "스택 참조 (KTHREAD.StackBase)", refs: [_KTHREAD] }
       - { label: "MDL 시스템 매핑 주소", refs: [MmGetSystemAddressForMdlSafe] }
       - { label: "MmMapIoSpace (장치 레지스터)", refs: [MmMapIoSpace] }
       - { label: "PTE", refs: [PTE] }
@@ -1029,8 +1076,9 @@ scenarios:
         regions: [nonpaged]
         text: "IRP를 비페이지 풀(lookaside)에서 할당하고, 드라이버 몫 IO_STACK_LOCATION에 0x0E·IoControlCode·입출력 길이를 적는다."
       - nodes: [IopXxxControlFile, SystemBuffer, MDL, Type3InputBuffer]
-        regions: [nonpaged, ptes, user]
-        text: "Method(코드 & 3)에 따라 버퍼 준비 — BUFFERED: SystemBuffer 할당·복사 / DIRECT: 페이지 고정 + MDL / NEITHER: 유저 주소 그대로 전달."
+        regions: [nonpaged, user]
+        text: "METHOD_BUFFERED는 시스템 버퍼를 공유한다. DIRECT는 첫 버퍼에 SystemBuffer, 두 번째 버퍼에 MDL을 사용한다. NEITHER는 입력과 출력의 사용자 주소를 각각 전달한다."
+        source: "kernel/buffer-descriptions-for-i-o-control-codes.md"
       - nodes: [IoCallDriver, DEVICE_OBJECT, DRIVER_OBJECT, MajorFunction]
         regions: [nonpaged]
         text: "IoCallDriver가 스택 위치를 한 칸 내리고 DeviceObject->DriverObject->MajorFunction[0x0E]을 호출한다."
@@ -1085,48 +1133,68 @@ scenarios:
     steps:
       - nodes: [ISR, IRQL]
         text: "장치 인터럽트 → ISR이 DIRQL에서 최소한의 일만 한다."
+        source: "kernel/writing-an-isr.md"
       - nodes: [ISR, _KDPC]
         regions: [nonpaged]
-        text: "KeInsertQueueDpc로 _KDPC를 현재 프로세서의 DPC 큐에 넣는다. _KDPC는 비페이지 메모리에 있어야 한다."
+        text: "KeInsertQueueDpc는 아직 큐에 없는 DPC 객체를 큐에 넣는다. 이미 큐에 있는 경우 FALSE를 반환한다."
+        source: "wdm/nf-wdm-keinsertqueuedpc.md"
       - nodes: [_KDPC, DPC, DISPATCH_LEVEL]
-        text: "IRQL이 DISPATCH_LEVEL 아래로 내려갈 때 DPC 루틴 실행. 아무 스레드 문맥에서나 돌므로 유저 주소를 가정하면 안 된다."
+        text: "일반 DpcForIsr 또는 CustomDpc 루틴은 임의의 DPC 문맥에서 DISPATCH_LEVEL로 실행된다."
+        source: "kernel/introduction-to-dpcs.md"
       - nodes: [Spin lock, DISPATCH_LEVEL, Nonpaged pool]
         regions: [nonpaged]
-        text: "DISPATCH_LEVEL에서는 페이지 폴트를 처리할 수 없다 → 스핀락과 그것이 보호하는 데이터는 비페이지 풀에."
+        text: "DISPATCH_LEVEL에서 쓰는 스핀락과 보호 대상 데이터는 상주 메모리에 둔다. 장치 확장이나 비페이지 풀을 사용할 수 있다."
+        source: "kernel/introduction-to-spin-locks.md"
   # ── 공식 문서 파이프라인 (자동 병합) ──
   - id: io-allocate-irp-lifecycle
     section: "I/O 관리자"
     title: "드라이버 할당 IRP 수명: IoAllocateIrp → 스택 설정 → IoCallDriver → 완료 루틴 → IoFreeIrp"
     steps:
       - nodes: ["DEVICE_OBJECT.StackSize", "IoAllocateIrp", "IRP"]
-        text: "상위 드라이버가 하위 디바이스 객체의 StackSize 이상 개수의 I/O 스택 위치를 지정해 IoAllocateIrp로 비페이지 풀에서 IRP를 할당한다."
+        regions: [nonpaged]
+        state: { IRP: "할당됨" }
+        text: "상위 드라이버가 하위 디바이스 객체의 StackSize 이상 개수의 I/O 스택 위치를 지정해 IoAllocateIrp로 비페이지 시스템 공간에서 IRP를 할당한다."
         source: "wdm/nf-wdm-ioallocateirp.md"
         quote: "Specifies the number of I/O stack locations to be allocated for the IRP. This value must be at least equal to the **StackSize** of the next-lower driver's device object, but can be one greater than this value."
       - nodes: ["IoAllocateIrp", "IRP"]
+        regions: [nonpaged]
+        state: { IRP: "할당 드라이버 소유" }
         text: "IoAllocateIrp로 만든 IRP는 어떤 스레드와도 연관되지 않으므로, I/O 관리자에게 완료시키는 대신 할당한 드라이버가 직접 해제해야 한다."
         source: "wdm/nf-wdm-ioallocateirp.md"
         quote: "The **IoAllocateIrp** routine does not associate the IRP with a thread. The allocating driver must free the IRP instead of completing it back to the I/O manager."
       - nodes: ["IoGetNextIrpStackLocation", "IO_STACK_LOCATION", "IO_STACK_LOCATION.MajorFunction"]
+        regions: [nonpaged]
+        state: { IRP: "유지", 스택: "설정" }
         text: "IoGetNextIrpStackLocation으로 다음 하위 드라이버의 IO_STACK_LOCATION을 얻어 MajorFunction과 Parameters를 채운다."
         source: "wdm/nf-wdm-iogetnextirpstacklocation.md"
         quote: "Each driver that passes IRPs on to lower drivers must set up the stack location for the next lower driver."
       - nodes: ["IoSetCompletionRoutine", "IO_STACK_LOCATION.CompletionRoutine", "IO_COMPLETION_ROUTINE"]
+        regions: [nonpaged]
+        state: { IRP: "유지", 완료루틴: "등록" }
         text: "드라이버가 할당한 IRP는 InvokeOnSuccess/Error/Cancel을 모두 TRUE로 하여 IoSetCompletionRoutine을 반드시 호출해야 하며, 루틴 주소는 다음 하위 스택 위치에 저장된다."
         source: "wdm/nf-wdm-iosetcompletionroutine.md"
         quote: "Higher-level drivers that allocate IRP's with IoAllocateIrp or IoBuildAsynchronousFsdRequest must call this routine with all *InvokeOn*Xxx parameters set to **TRUE** before passing the driver-allocated IRP to IoCallDriver."
       - nodes: ["IoCallDriver", "IRP", "IO_STACK_LOCATION.DeviceObject"]
+        regions: [nonpaged]
+        state: { IRP: "하위로 전달" }
         text: "IoCallDriver로 IRP를 대상 디바이스 객체의 드라이버에 보낸다. IoCallDriver는 호출되는 드라이버의 스택 위치 DeviceObject에 대상 디바이스를 기록한다."
         source: "wdm/nf-wdm-iofcalldriver.md"
         quote: "IoCallDriver assigns the *DeviceObject* input parameter to the DeviceObject member of the IO_STACK_LOCATION structure for the driver being called."
       - nodes: ["IRP.IoStatus", "IoCompleteRequest", "IO_COMPLETION_ROUTINE"]
+        regions: [nonpaged]
+        state: { IRP: "완료 처리 중" }
         text: "하위 드라이버가 IRP.IoStatus에 결과를 기록하고 IoCompleteRequest를 호출하면, 상위 드라이버들의 IoCompletion 루틴이 아래에서 위 순서로 호출된다."
         source: "wdm/nc-wdm-io_completion_routine.md"
         quote: "When any driver completes an IRP, it calls IoCompleteRequest, which in turn calls the *IoCompletion* routine of each higher-level driver, from the next-highest to the highest, until all higher *IoCompletion* routines have been called or until one routine returns STATUS_MORE_PROCESSING_REQUIRED."
       - nodes: ["IO_COMPLETION_ROUTINE", "IoFreeIrp", "IRP"]
+        regions: []
+        state: { IRP: "해제됨" }
         text: "완료 루틴은 IRP별 자원(MDL 등)을 먼저 정리한 뒤 IoFreeIrp로 드라이버 할당 IRP를 해제한다. IoFreeIrp는 IRP에 연결된 MDL을 해제하지 않는다."
         source: "kernel/implementing-an-iocompletion-routine.md"
         quote: "If the dispatch routine allocated the input IRP by using IoAllocateIrp or IoBuildAsynchronousFsdRequest, the *IoCompletion* routine must call IoFreeIrp to release that IRP, preferably before it completes the original IRP."
       - nodes: ["IO_COMPLETION_ROUTINE", "IoCompleteRequest"]
+        regions: []
+        state: { IRP: "해제됨", 완료: "전파 중단" }
         text: "IRP를 해제한 완료 루틴은 STATUS_MORE_PROCESSING_REQUIRED를 반환해 이미 해제된 IRP에 대한 I/O 관리자의 완료 처리를 중단시킨다."
         source: "kernel/implementing-an-iocompletion-routine.md"
         quote: "Returning STATUS_MORE_PROCESSING_REQUIRED from the *IoCompletion* routine forestalls the I/O manager's completion processing for a driver-allocated and freed IRP."
@@ -1531,38 +1599,56 @@ scenarios:
     title: "MDL 수명: IoAllocateMdl → 잠금 → 매핑 → 해제"
     steps:
       - nodes: ["IoAllocateMdl", "MDL"]
+        regions: [nonpaged]
+        state: { MDL: "할당됨", 페이지: "잠금 전" }
         text: "IoAllocateMdl이 버퍼 시작 주소와 길이를 받아 MDL을 할당한다. MDL 뒤의 PFN 데이터 배열은 이 시점에 초기화되지 않는다."
         source: "kernel/using-mdls.md"
         quote: "You can allocate an MDL with the IoAllocateMdl routine."
       - nodes: ["IoAllocateMdl", "IRP.MdlAddress"]
+        regions: [nonpaged]
+        state: { MDL: "IRP 연결 예시", 페이지: "잠금 전" }
         text: "Irp 인자를 주고 SecondaryBuffer = FALSE이면 IRP.MdlAddress가 새 MDL을 가리키고, TRUE이면 MDL 체인 끝에 붙는다."
         source: "kernel/using-mdls.md"
         quote: "If, when the driver calls IoAllocateMdl, it specifies FALSE for the SecondaryBuffer parameter, the IRP's MdlAddress member is set to point to the new MDL."
       - nodes: ["MmProbeAndLockPages", "MDL"]
+        regions: [nonpaged, user]
+        state: { MDL: "유지", 사용자버퍼: "물리 페이지 잠금" }
         text: "MmProbeAndLockPages가 페이지를 상주시키고 접근 권한을 확인한 뒤 잠그고, MDL의 데이터 배열을 현재 물리 배치로 채운다."
         source: "kernel/using-mdls.md"
         quote: "Call MmProbeAndLockPages to lock the pageable memory into place and to initialize this data array for the current layout."
       - nodes: ["MmProbeAndLockPages"]
+        regions: [nonpaged, user]
+        state: { 잠금: "성공 경로", 예외: "실패 조건 설명" }
         text: "요청한 접근을 페이지가 허용하지 않으면 STATUS_ACCESS_VIOLATION 등 예외를 던지므로 호출을 반드시 try/except로 감싼다."
         source: "wdm/nf-wdm-mmprobeandlockpages.md"
         quote: "Calls to <b>MmProbeAndLockPages</b> must be enclosed in a <b>try/except</b> block."
       - nodes: ["MmGetSystemAddressForMdlSafe", "MDL"]
+        regions: [nonpaged, ptes]
+        state: { 페이지: "잠김", 시스템뷰: "매핑 성공" }
         text: "MmGetSystemAddressForMdlSafe가 잠긴 물리 페이지를 시스템 주소 공간에 매핑해 프로세스 문맥과 무관한 VA를 돌려준다. 실패 시 NULL이다."
         source: "wdm/nf-wdm-mmgetsystemaddressformdlsafe.md"
         quote: "On entry to this routine, the specified MDL must describe physical pages that are locked down."
       - nodes: ["MmGetSystemAddressForMdlSafe", "MmMapLockedPagesSpecifyCache"]
+        regions: [nonpaged, ptes]
+        state: { 페이지: "잠김", 시스템뷰: "유지" }
         text: "새 매핑이 필요하면 내부적으로 MmMapLockedPagesSpecifyCache(MmCached)를 호출한다. 다른 캐시 타입이 필요하면 MmMapLockedPagesSpecifyCache를 직접 호출한다."
         source: "wdm/nf-wdm-mmgetsystemaddressformdlsafe.md"
         quote: "A driver that requires a cache type other than MmCached should call MmMapLockedPagesSpecifyCache directly instead of calling MmGetSystemAddressForMdlSafe."
       - nodes: ["MmUnlockPages", "MDL"]
+        regions: [nonpaged]
+        state: { 페이지: "잠금 해제", 시스템뷰: "매핑 해제" }
         text: "MmProbeAndLockPages로 만든 MDL은 매핑을 따로 해제하지 않아도 MmUnlockPages가 시스템 매핑을 먼저 풀고 페이지 잠금을 해제한다."
         source: "wdm/nf-wdm-mmgetsystemaddressformdlsafe.md"
         quote: "Instead, a call to the MmUnlockPages routine releases the mapping, if one was allocated."
       - nodes: ["MDL", "MDL.Next", "MDL.MdlFlags"]
-        text: "드라이버가 직접 접근할 수 있는 필드는 Next와 MdlFlags뿐이다. 체인 해제 시 Next로 순회하고 MdlFlags의 MDL_PAGES_LOCKED로 잠금 여부를 판단한다."
+        regions: [nonpaged]
+        state: { MDL: "유지", 페이지: "잠금 해제" }
+        text: "드라이버가 직접 접근할 수 있는 필드는 Next와 MdlFlags뿐이다. 체인은 Next로 순회한다. 여기서는 앞 단계에서 페이지 잠금을 해제한 상태다."
         source: "kernel/using-mdls.md"
         quote: "Your driver should directly access only the Next and MdlFlags members of this structure."
       - nodes: ["IoFreeMdl", "MDL"]
+        regions: []
+        state: { MDL: "해제됨", 시스템뷰: "없음" }
         text: "IoFreeMdl이 지정한 MDL 하나만 해제한다. 잠긴 페이지는 먼저 MmUnlockPages로 풀어야 하며, 체인의 나머지 MDL은 각각 해제해야 한다."
         source: "kernel/using-mdls.md"
         quote: "To free the MDL, use the IoFreeMdl routine."
@@ -1571,34 +1657,50 @@ scenarios:
     title: "풀 할당/해제: ExAllocatePool2·3 → ExFreePool(WithTag/2)"
     steps:
       - nodes: ["ExAllocatePoolWithTag", "ExAllocatePool2"]
+        regions: []
+        state: { 풀: "API 선택" }
         text: "ExAllocatePoolWithTag 등은 Windows 10 2004부터 사용 중단되었고 ExAllocatePool2/ExAllocatePool3로 대체한다."
         source: "kernel/updating-deprecated-exallocatepool-calls.md"
         quote: "If you're building a driver that targets Windows 10, version 2004 and later, use the replacement APIs ExAllocatePool2 and ExAllocatePool3 instead."
       - nodes: ["POOL_TYPE", "ExAllocatePool2"]
+        regions: []
+        state: { 풀: "속성 선택" }
         text: "구 API는 POOL_TYPE을, 새 API는 POOL_FLAGS(ULONG64 비트 OR)를 받아 풀 종류와 속성을 지정한다."
         source: "kernel/updating-deprecated-exallocatepool-calls.md"
         quote: "The old pool allocation APIs accept a POOL_TYPE argument, but the new allocation APIs accept a POOL_FLAGS argument."
       - nodes: ["ExAllocatePool2"]
+        regions: [nonpaged]
+        state: { 예시: "DISPATCH_LEVEL", 풀: "비페이지 지정" }
         text: "IRQL <= DISPATCH_LEVEL에서 호출하며, DISPATCH_LEVEL에서는 비페이징 플래그가 필수다. DISPATCH_LEVEL에서 접근할 메모리는 페이징 풀에서 할당하면 안 된다."
         source: "wdm/nf-wdm-exallocatepool2.md"
         quote: "A caller executing at DISPATCH_LEVEL must specify POOL_FLAG_NON_PAGED or POOL_FLAG_NON_PAGED_EXECUTABLE for Flags."
       - nodes: ["ExAllocatePool2"]
+        regions: [nonpaged]
+        state: { 버퍼: "할당 성공" }
         text: "기본으로 0으로 초기화되고, 실패 시 NULL을 반환한다(POOL_FLAG_RAISE_ON_FAILURE면 예외). 사용자 모드 등 신뢰할 수 없는 곳으로 복사될 버퍼는 초기화 생략을 하면 안 된다."
         source: "wdm/nf-wdm-exallocatepool2.md"
         quote: "Memory that ExAllocatePool2 allocates is zero initialized. Kernel-mode drivers should not opt-out of zeroing for allocations that will be copied to an untrusted location (user-mode, over the network, etc.) to avoid disclosing sensitive information."
       - nodes: ["ExAllocatePool3", "POOL_EXTENDED_PARAMETER"]
+        regions: [nonpaged]
+        state: { 버퍼: "유지", 대안: "추가 속성 지정" }
         text: "ExAllocatePool3는 ExAllocatePool2에 POOL_EXTENDED_PARAMETER 배열(우선순위, NUMA 노드, 보안 풀 등)을 더한다."
         source: "wdm/nf-wdm-exallocatepool3.md"
         quote: "A pointer to an array of POOL_EXTENDED_PARAMETER structures that specify additional attributes for the allocation."
       - nodes: ["ExAllocatePool2", "ExFreePoolWithTag", "ExFreePool"]
+        regions: []
+        state: { 버퍼: "해제됨" }
         text: "할당한 버퍼는 ExFreePool 또는 ExFreePoolWithTag로 해제한다. 할당한 NumberOfBytes 범위 밖 접근은 풀을 손상시킨다."
         source: "wdm/nf-wdm-exallocatepool2.md"
         quote: "The allocated buffer can be freed with either ExFreePool or ExFreePoolWithTag."
       - nodes: ["ExFreePool2"]
+        regions: []
+        state: { 대안: "ExFreePool2 설명" }
         text: "ExFreePool2는 ExFreePool을 확장해 보안 풀 할당도 해제한다. P는 할당 루틴이 반환한 정확한 주소여야 하고 NULL이면 안 된다."
         source: "wdm/nf-wdm-exfreepool2.md"
         quote: "Must be the exact address returned by the pool allocation routine such as ExAllocatePool2 or ExAllocatePool3."
       - nodes: ["ExFreePool2", "POOL_EXTENDED_PARAMS_SECURE_POOL"]
+        regions: []
+        state: { 대안: "보안 풀 설명" }
         text: "보안 풀 해제 시 POOL_EXTENDED_PARAMS_SECURE_POOL 하나를 넘긴다. 검증 실패는 오류 반환이 아니라 버그체크이며, 이중 해제·태그 불일치도 버그체크를 유발할 수 있다."
         source: "wdm/nf-wdm-exfreepool2.md"
         quote: "A double free, corrupted header, tag mismatch, or freeing with incorrect secure pool metadata can also trigger pool integrity bug checks depending on system diagnostics."
@@ -1607,34 +1709,50 @@ scenarios:
     title: "비페이징 버퍼 MDL: 연속 메모리 → MmBuildMdlForNonPagedPool"
     steps:
       - nodes: ["MmAllocateContiguousMemorySpecifyCache"]
+        regions: [nonpaged, ptes]
+        state: { 버퍼: "할당됨", 시스템뷰: "매핑됨" }
         text: "물리적으로 연속된 비페이징 메모리를 할당하고 시스템 주소 공간에 매핑한다. 실패 시 NULL이다."
         source: "wdm/nf-wdm-mmallocatecontiguousmemoryspecifycache.md"
         quote: "The **MmAllocateContiguousMemorySpecifyCache** routine allocates a range of contiguous, nonpaged physical memory and maps it to the system address space."
       - nodes: ["MmAllocateContiguousMemorySpecifyCache"]
+        regions: [nonpaged, ptes]
+        state: { 버퍼: "유지", 시스템뷰: "유지" }
         text: "물리 메모리는 시간이 지날수록 단편화되므로 필요한 만큼만 드라이버 초기화 시점에 할당한다."
         source: "wdm/nf-wdm-mmfreecontiguousmemory.md"
         quote: "A device driver that must use contiguous memory should allocate only what it needs during driver initialization because physical memory is likely to become fragmented as the system runs."
       - nodes: ["IoAllocateMdl", "MDL"]
-        text: "IoAllocateMdl로 이 버퍼를 기술할 MDL을 만든다. 이때 MDL 뒤의 데이터 배열은 아직 비어 있다."
+        regions: [nonpaged, ptes]
+        state: { 버퍼: "유지", MDL: "할당됨" }
+        text: "IoAllocateMdl로 이 버퍼를 기술할 MDL을 만든다. 이때 MDL 뒤의 데이터 배열은 아직 초기화되지 않았다."
         source: "kernel/using-mdls.md"
         quote: "Neither IoAllocateMdl nor MmInitializeMdl initializes the data array that immediately follows the MDL structure."
       - nodes: ["MmBuildMdlForNonPagedPool", "MDL"]
+        regions: [nonpaged, ptes]
+        state: { 버퍼: "유지", MDL: "페이지 기술" }
         text: "MmBuildMdlForNonPagedPool이 비페이징 버퍼의 물리 페이지로 데이터 배열을 채운다. 커널 스택 버퍼에는 쓸 수 없다."
         source: "kernel/using-mdls.md"
         quote: "For an MDL that resides in a driver-allocated block of nonpaged memory, use MmBuildMdlForNonPagedPool to initialize this array to describe the physical memory in which the I/O buffer resides."
       - nodes: ["MmGetSystemAddressForMdlSafe", "MDL"]
+        regions: [nonpaged, ptes]
+        state: { MDL: "유지", 시스템뷰: "재사용" }
         text: "이런 MDL에 MmGetSystemAddressForMdlSafe를 호출하면 기존 시스템 매핑(버퍼 시작 VA)을 재사용하므로 별도 정리가 필요 없다."
         source: "wdm/nf-wdm-mmgetsystemaddressformdlsafe.md"
         quote: "If the MDL was built by a call to the MmBuildMdlForNonPagedPool routine, MmGetSystemAddressForMdlSafe reuses the existing system-address-space mapping instead of creating a new one. In this case, no cleanup is required (that is, unlocking and unmapping are not necessary)."
       - nodes: ["MmProbeAndLockPages", "MmUnlockPages"]
+        regions: [nonpaged, ptes]
+        state: { MDL: "유지", 잠금: "별도 호출 안 함" }
         text: "이미 비페이징·매핑된 페이지이므로 MmProbeAndLockPages/MmUnlockPages로 잠그거나 푸는 것은 허용되지 않는다(정의되지 않은 동작)."
         source: "wdm/nf-wdm-mmprobeandlockpages.md"
         quote: "A call to <b>MmProbeAndLockPages</b> or <b>MmUnlockPages</b> to lock or unlock such an MDL is not allowed."
       - nodes: ["IoAllocateMdl", "IoFreeMdl", "MDL"]
+        regions: [nonpaged, ptes]
+        state: { MDL: "해제됨", 버퍼: "유지" }
         text: "작업이 끝나면 드라이버가 할당한 MDL을 IoFreeMdl로 명시적으로 해제한다."
         source: "kernel/using-mdls.md"
         quote: "To free the MDL, use the IoFreeMdl routine."
       - nodes: ["MmAllocateContiguousMemorySpecifyCache", "MmFreeContiguousMemory"]
+        regions: []
+        state: { MDL: "해제됨", 버퍼: "해제됨" }
         text: "버퍼 자체는 MmFreeContiguousMemory에 할당 시 받은 기준 주소를 넘겨 해제한다."
         source: "wdm/nf-wdm-mmfreecontiguousmemory.md"
         quote: "Such a driver must deallocate the memory when the driver is done using the memory."
@@ -1643,30 +1761,44 @@ scenarios:
     title: "섹션 객체와 뷰: ZwCreateSection → ZwMapViewOfSection → 해제"
     steps:
       - nodes: ["ZwCreateSection"]
+        regions: []
+        state: { 섹션핸들: "열림", 뷰: "매핑 전" }
         text: "ZwCreateSection이 섹션 객체를 만들고 핸들을 반환한다. FileHandle을 주면 파일 기반, NULL이면 페이징 파일 기반 섹션이다."
         source: "kernel/managing-memory-sections.md"
         quote: "Use the FileHandle parameter to specify the backing file, or NULL if the section is not file-backed."
       - nodes: ["OBJECT_ATTRIBUTES", "ZwCreateSection"]
+        regions: []
+        state: { 섹션핸들: "열림", 뷰: "매핑 전" }
         text: "시스템 스레드 문맥이 아니면 OBJECT_ATTRIBUTES에 OBJ_KERNEL_HANDLE을 지정해 현재 프로세스가 핸들에 접근하지 못하게 한다."
         source: "wdm/nf-wdm-zwcreatesection.md"
         quote: "If the caller is not running in a system thread context, it must set the OBJ_KERNEL_HANDLE attribute when it calls InitializeObjectAttributes."
       - nodes: ["ZwMapViewOfSection"]
+        regions: [user]
+        state: { 섹션핸들: "열림", 뷰: "매핑됨" }
         text: "ZwMapViewOfSection이 SectionOffset부터 ViewSize만큼의 뷰를 대상 프로세스 주소 공간에 매핑한다. Protect로 읽기 전용/읽기쓰기/쓰기 시 복사를 지정한다."
         source: "kernel/managing-memory-sections.md"
         quote: "Drivers can map a view of a section into the current process' address space by using the ZwMapViewOfSection routine."
       - nodes: ["ZwMapViewOfSection"]
+        regions: [user]
+        state: { 섹션핸들: "열림", 뷰: "첫 접근" }
         text: "뷰의 물리 메모리는 첫 접근 때 페이지 폴트로 할당되며, 파일 기반이면 해당 파일 내용을 읽어 채운다."
         source: "kernel/managing-memory-sections.md"
         quote: "No physical memory is allocated for a view until the virtual memory range is accessed. The first access of the memory range causes a page fault; the system then allocates a page to hold that memory location."
       - nodes: ["ZwMapViewOfSection"]
+        regions: [user]
+        state: { 섹션핸들: "열림", 뷰: "공유 중" }
         text: "사용자 모드와 공유하는 뷰는 악성 앱이 언매핑하거나 보호를 바꿀 수 있으므로 드라이버의 모든 접근을 try-except로 보호하고 내용을 검증한다."
         source: "kernel/security-issues-for-section-objects-and-views.md"
         quote: "All memory accesses to the view within the driver must be protected by try-except blocks."
       - nodes: ["ZwClose", "ZwCreateSection"]
+        regions: [user]
+        state: { 섹션핸들: "닫힘", 뷰: "매핑 유지" }
         text: "더 매핑할 뷰가 없으면 매핑 직후 섹션 핸들을 ZwClose로 닫아도 된다. 뷰와 섹션 객체는 뷰가 언매핑될 때까지 유지된다."
         source: "kernel/managing-memory-sections.md"
         quote: "Note that after the view is mapped and no other views are going to be mapped, it is safe to immediately call ZwClose on the section handle; the view (and section object) continue to exist until the view is unmapped."
       - nodes: ["ZwUnmapViewOfSection", "ZwMapViewOfSection"]
+        regions: []
+        state: { 섹션핸들: "닫힘", 뷰: "해제됨" }
         text: "ZwUnmapViewOfSection이 뷰 전체를 해제한다. 그 뷰가 섹션의 마지막 참조였다면 커밋된 페이지가 해제되고 섹션이 삭제된다."
         source: "wdm/nf-wdm-zwunmapviewofsection.md"
         quote: "If the view was also the last reference to the underlying section, all committed pages in the section are decommitted, and the section is deleted."
@@ -1675,26 +1807,38 @@ scenarios:
     title: "장치 메모리 매핑: START_DEVICE → MmMapIoSpace → MmUnmapIoSpace"
     steps:
       - nodes: ["IO_STACK_LOCATION.Parameters.StartDevice", "IO_STACK_LOCATION.Parameters.StartDevice.AllocatedResourcesTranslated"]
+        regions: []
+        state: { 장치매핑: "생성 전" }
         text: "IRP_MN_START_DEVICE를 받으면 StartDevice.AllocatedResources(원시)와 AllocatedResourcesTranslated(번역)를 검사한다."
         source: "kernel/mapping-bus-relative-addresses-to-virtual-addresses.md"
         quote: "Each translated resource includes a physical address and the type of the resource."
       - nodes: ["IO_STACK_LOCATION.Parameters.StartDevice.AllocatedResourcesTranslated", "MmMapIoSpace"]
+        regions: []
+        state: { 장치매핑: "요청" }
         text: "AllocatedResourcesTranslated의 각 디스크립터를 순회하며 CmResourceTypeMemory이면 물리 주소와 길이로 MmMapIoSpace를 호출한다."
         source: "kernel/mapping-bus-relative-addresses-to-virtual-addresses.md"
         quote: "In a loop, inspect each descriptor element in AllocatedResourcesTranslated. If the descriptor resource type is CmResourceTypeMemory, call MmMapIoSpace, passing the physical address and length of the translated resource."
       - nodes: ["MmMapIoSpace"]
+        regions: [ptes]
+        state: { 장치매핑: "성공" }
         text: "MmMapIoSpace는 물리 주소 범위를 비페이징 시스템 공간에 매핑한 기준 VA를 반환하고, 공간이 부족하면 NULL을 반환한다."
         source: "wdm/nf-wdm-mmmapiospace.md"
         quote: "**MmMapIoSpace** returns the base virtual address that maps the base physical address for the range. If space for mapping the range is insufficient, it returns **NULL**."
       - nodes: ["IO_STACK_LOCATION.Parameters.StartDevice.AllocatedResourcesTranslated", "MmMapIoSpaceEx"]
+        regions: [ptes]
+        state: { 장치매핑: "유지", 대안: "보호 속성 지정" }
         text: "MmMapIoSpaceEx는 같은 역할을 하되 PAGE_READONLY/PAGE_READWRITE 등 페이지 보호를 지정해 매핑한다."
         source: "wdm/nf-wdm-mmmapiospaceex.md"
         quote: "<b>MmMapIoSpaceEx</b> maps the physical address returned in the resource list to a virtual address through which the driver can access device registers."
       - nodes: ["MmMapIoSpace"]
+        regions: [ptes]
+        state: { 장치매핑: "유지" }
         text: "잠긴 페이지(MDL의 잠긴 페이지 또는 I/O 공간)에만 써야 한다. 그렇지 않으면 소유자가 메모리를 해제하거나 페이징될 수 있다."
         source: "wdm/nf-wdm-mmmapiospace.md"
         quote: "**MmMapIoSpace** should only be used with pages that are locked down (belong to the locked pages of an MDL or I/O space), otherwise the owner of the memory could free it (or the memory could be paged in/out, etc.)."
       - nodes: ["MmUnmapIoSpace", "MmMapIoSpace"]
+        regions: []
+        state: { 장치매핑: "해제됨" }
         text: "IRP_MN_STOP_DEVICE/IRP_MN_REMOVE_DEVICE를 받거나 START_DEVICE를 실패시킬 때 같은 루프로 MmUnmapIoSpace를 호출해 매핑을 해제한다."
         source: "kernel/mapping-bus-relative-addresses-to-virtual-addresses.md"
         quote: "When the driver receives an IRP\\_MN\\_STOP\\_DEVICE or IRP\\_MN\\_REMOVE\\_DEVICE request from the PnP manager, it must release the mappings by calling MmUnmapIoSpace in a similar loop."
@@ -1703,34 +1847,50 @@ scenarios:
     title: "MDL용 물리 페이지: MmAllocatePagesForMdlEx → 매핑 → MmFreePagesFromMdl"
     steps:
       - nodes: ["MmAllocatePagesForMdlEx", "MDL"]
+        regions: [nonpaged]
+        state: { 물리페이지: "할당됨", MDL: "할당됨" }
         text: "MmAllocatePagesForMdlEx가 비페이징 물리 페이지를 할당해 이를 기술하는 MDL을 반환한다. 기본적으로 페이지는 연속이 아니다."
         source: "wdm/nf-wdm-mmallocatepagesformdlex.md"
         quote: "The **MmAllocatePagesForMdlEx** routine allocates nonpaged, physical memory pages to an MDL."
       - nodes: ["MmGetMdlByteCount", "MDL"]
+        regions: [nonpaged]
+        state: { 물리페이지: "할당량 확인", MDL: "유지" }
         text: "요청보다 적게 할당되거나 NULL이 반환될 수 있으므로 MmGetMdlByteCount 등으로 실제 할당량을 확인한다."
         source: "wdm/nf-wdm-mmallocatepagesformdlex.md"
         quote: "The caller should check the amount of memory that is actually allocated to the MDL."
       - nodes: ["MmAllocatePagesForMdlEx"]
+        regions: [nonpaged]
+        state: { 물리페이지: "유지", MDL: "유지" }
         text: "MM_DONT_ZERO_ALLOCATION을 주면 페이지가 초기화되지 않으므로 사용자 모드에 노출하기 전에 직접 0으로 채워야 한다."
         source: "wdm/nf-wdm-mmallocatepagesformdlex.md"
         quote: "Memory that **MmAllocatePagesForMdlEx** allocates is uninitialized if you specify the MM_DONT_ZERO_ALLOCATION flag. A kernel-mode driver must first zero this memory if the driver is going to make the memory visible to user-mode software (to avoid leaking potentially privileged contents)."
       - nodes: ["MmMapLockedPagesSpecifyCache", "MDL"]
-        text: "이 MDL은 이미 잠긴 상태이므로 MmMapLockedPagesSpecifyCache(또는 MmGetSystemAddressForMdlSafe)로 바로 매핑할 수 있다."
+        regions: [nonpaged, user]
+        state: { 물리페이지: "유지", 사용자뷰: "매핑 성공" }
+        text: "이 예시는 MmMapLockedPagesSpecifyCache의 UserMode 매핑이 성공한 경우다. KernelMode 매핑도 가능하다."
         source: "wdm/nf-wdm-mmmaplockedpagesspecifycache.md"
         quote: "A locked-down MDL can be built by the MmProbeAndLockPages or MmAllocatePagesForMdlEx routine."
       - nodes: ["MmMapLockedPagesSpecifyCache"]
+        regions: [nonpaged, user]
+        state: { 물리페이지: "유지", 사용자뷰: "유지" }
         text: "AccessMode = UserMode로 매핑하면 실패 시 예외가 발생하므로 try/except로 감싸야 하고, 매핑은 항상 실행 불가로 생성된다."
         source: "wdm/nf-wdm-mmmaplockedpagesspecifycache.md"
         quote: "Callers that specify **UserMode** must wrap the call to **MmMapLockedPagesSpecifyCache** in a **try/except** block."
       - nodes: ["MmUnmapLockedPages", "MmMapLockedPagesSpecifyCache"]
-        text: "매핑은 MmUnmapLockedPages로 해제한다. Windows 7부터는 MmFreePagesFromMdl이 시스템 매핑도 해제하므로 생략할 수 있다."
+        regions: [nonpaged]
+        state: { 사용자뷰: "해제됨", 물리페이지: "유지" }
+        text: "이 예시의 사용자 매핑을 MmUnmapLockedPages로 해제한다. 물리 페이지와 MDL은 별도로 남는다."
         source: "wdm/nf-wdm-mmmaplockedpagesspecifycache.md"
         quote: "Use MmUnmapLockedPages to unmap the physical pages that were mapped by MmMapLockedPagesSpecifyCache."
       - nodes: ["MmFreePagesFromMdl", "MDL"]
+        regions: [nonpaged]
+        state: { 물리페이지: "해제됨", MDL: "유지" }
         text: "MmFreePagesFromMdl이 MDL이 기술하는 물리 페이지를 해제한다."
         source: "wdm/nf-wdm-mmallocatepagesformdlex.md"
         quote: "The caller must use MmFreePagesFromMdl to release the memory pages that are described by an MDL that was created by MmAllocatePagesForMdlEx."
       - nodes: ["ExFreePool", "MDL"]
+        regions: []
+        state: { 물리페이지: "해제됨", MDL: "해제됨" }
         text: "MDL 구조체 자체의 메모리는 이어서 ExFreePool로 해제해야 한다."
         source: "wdm/nf-wdm-mmallocatepagesformdlex.md"
         quote: "After calling MmFreePagesFromMdl, the caller must also call ExFreePool to release the memory that is allocated for the MDL structure."
@@ -2376,9 +2536,11 @@ scenarios:
         quote: "After these operations have been performed, the captured context should be released as soon as possible by calling <b>SeReleaseSubjectContext</b>."
   # ── /공식 문서 파이프라인 ──
 
-# 처음 화면(핵심 보기)에 보일 노드 (edges·slots·scenarios·anchors의 노드는 자동 포함)
-# 아래 노드 + 흐름·메모리 맵·기본 시나리오에 나오는 노드. 영역(관리자)별로 묶어 둔다 (값은 노트 제목·별칭)
+# 출처 추가나 파이프라인 갱신으로 첫 화면이 바뀌지 않도록 오버레이 간선은 명시적으로 선별한다.
+# 노트·사용자 흐름, 슬롯, 기본 시나리오, 앵커는 자동 포함한다.
+core_flows: false
 core:
+  "대표 흐름": [FLT_REGISTRATION, FltRegisterFilter, FsContext, IO_STACK_LOCATION.CompletionRoutine, IO_STACK_LOCATION.Parameters.DeviceIoControl, KMDF, Minifilter, AfdDispatch, UNICODE_STRING]
   "I/O 관리자":
     - "IRP"
     - "IO_STACK_LOCATION"
