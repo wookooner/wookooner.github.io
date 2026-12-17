@@ -118,6 +118,38 @@ test("hash state round-trips and is normalized against the data", () => {
   assert.deepEqual(V.normalize({ trace: "other" }, DEFS), { trace: "other", variant: "default", step: null, instance: null, cmp: null });
 });
 
+test("opGroup sorts every verb into one colour group (RESEARCH 2.4)", () => {
+  const g = op => V.opGroup({ op });
+  assert.deepEqual(["create", "open", "ref", "register", "acquire", "lock", "queue"].map(g), Array(7).fill("up"));
+  assert.deepEqual(["free", "close", "deref", "unregister", "release", "unlock", "unmap", "dequeue", "run"].map(g), Array(9).fill("down"));
+  assert.deepEqual(["probe", "check"].map(g), ["check", "check"]);
+  assert.deepEqual(["capture", "map", "resolve", "copyout", "zero", "restrict"].map(g), Array(6).fill("xform"));
+  assert.deepEqual(["read", "write"].map(g), ["read", "write"]);
+  assert.deepEqual(["put", "pass", "return"].map(g), ["flow", "flow", "flow"]);
+  assert.deepEqual(["wait", "signal"].map(g), ["sync", "sync"]);
+  for (const k of Object.keys(T.OPS)) assert.notEqual(g(k), "other", k);
+});
+
+test("crossGroup and ctxTone mark what matters for user memory", () => {
+  assert.equal(V.crossGroup("B1"), "mode");
+  assert.equal(V.crossGroup("B5"), "mode");
+  assert.equal(V.crossGroup("B3"), "dispatch");
+  assert.equal(V.crossGroup("B4"), "dispatch");
+  assert.equal(V.crossGroup("B6"), "context");
+  assert.equal(V.crossGroup("B7"), "device");
+  assert.equal(V.crossGroup("B8"), "config");
+  assert.equal(V.crossGroup("B10"), "callback");
+  assert.equal(V.crossGroup("DATA"), "data");
+  assert.equal(V.ctxTone("mode", "user"), "user");
+  assert.equal(V.ctxTone("prev", "user"), "user");
+  assert.equal(V.ctxTone("mode", "kernel"), "kernel");
+  assert.equal(V.ctxTone("thread", "arbitrary"), "risk");
+  assert.equal(V.ctxTone("process", "arbitrary"), "risk");
+  assert.equal(V.ctxTone("irql", "DISPATCH"), "risk");
+  assert.equal(V.ctxTone("irql", "DIRQL"), "high");
+  assert.equal(V.ctxTone("irql", "PASSIVE"), null);
+});
+
 test("links: Learn pages and the map", () => {
   assert.equal(V.learnUrl("wdm/nf-wdm-probeforread.md"), "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-probeforread");
   assert.equal(V.learnUrl("kernel/previousmode.md"), "https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/previousmode");

@@ -126,7 +126,7 @@ kernel-map.html  ── fetch data.json ──▶ assets/kernel-map/model.js (bu
 
 | 경로 | 역할 |
 |---|---|
-| `_data/kernel_trace.yml` | 추적 데이터: 주체, 인스턴스, 단계별 문맥과 동작, 갈래 |
+| `_data/kernel_trace.yml` | 추적 데이터: 주체, 인스턴스, 단계별 문맥과 동작, 갈래. 2026-12-17 기준 추적 11개, 갈래 30개 |
 | `assets/kernel-map/trace.js` | 검증·계산·투영. 경계, 수명, 입력 전파, 학습용 표지(W1~W11) |
 | `/assets/kernel-map/trace.json` | `_plugins/glossary.rb`가 내보내는 데이터 |
 | `kernel-map-trace.html` | 추적 뷰어(`/kernel-map/trace/`). 단계 × 인스턴스 격자, 선택 상세, 경계 장부·입력 추적·학습 표지 탭, 갈래 비교. 선택은 `#t=…&v=…&s=…&i=…&c=…` 해시에 남는다 |

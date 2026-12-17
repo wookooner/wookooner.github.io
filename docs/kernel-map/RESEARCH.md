@@ -553,7 +553,7 @@ NuGet `Microsoft.Windows.WDK.x64` 10.0.26100.6584(README와 같은 빌드, 111 M
 
 | 일 | 내용 |
 |---|---|
-| D-1 | 나머지 맵 시나리오(34개)를 추적으로 옮긴다. 우선순위: IRP 계열(io-*), 객체(ob-*), 동기화(ke-spin-lock 등) |
+| D-1 | 나머지 맵 시나리오(34개)를 추적으로 옮긴다. 우선순위: IRP 계열(io-*), 객체(ob-*), 동기화(ke-spin-lock 등). **2026-12-17 진행**: io-allocate-irp-lifecycle(W5·W9 갈래), ke-spin-lock(W5·W3), ob-object-lifecycle(W5 ×2), mm-io-space(W7: IOCTL 물리 주소), ps-system-thread(W5)를 옮겨 추적 11개가 됐다. 남은 맵 시나리오는 29개 |
 | D-2 | `extract_funcs.py`를 빌드 데이터로 연결해 매개변수 형식·SAL·IRQL을 노트에 붙이고, op 작성 시 제안에 쓴다 |
 | D-3 | DDI 원본의 `req.ddi-compliance`를 수집해 수명 규칙의 출처로 붙인다 |
 | D-4 | 상태 기계 보강: IRP 취소·재사용, DPC 중복 큐잉(FALSE 반환) |

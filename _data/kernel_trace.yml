@@ -478,3 +478,414 @@ traces:
         src: [wdm/nc-wdm-kdeferred_routine.md]
     expect:
       user-in-dpc: [W3]
+
+  # ── D-1: IRP 계열. 드라이버가 할당한 IRP의 수명 ──
+  - id: io-allocate-irp
+    title: "드라이버가 할당한 IRP: IoAllocateIrp → 스택 설정 → 하위 전달 → 완료 루틴에서 IoFreeIrp"
+    scenario: io-allocate-irp-lifecycle
+    variants:
+      - { id: correct, label: "완료 루틴에서 해제 + MORE_PROCESSING_REQUIRED" }
+      - { id: nofree, label: "IoFreeIrp 누락", mistake: true }
+      - { id: uaf, label: "해제 후 STATUS_SUCCESS 반환", mistake: true }
+    agents:
+      drv: { kind: driver, zone: kernel, label: "상위 드라이버" }
+      low: { kind: driver, zone: kernel, label: "하위 드라이버" }
+      io: { kind: component, zone: kernel, node: "I/O 관리자", label: "I/O 관리자" }
+    instances:
+      irp: { node: IRP, origin: K.own, label: "드라이버 할당 IRP" }
+      stk: { node: IO_STACK_LOCATION, origin: K.own, label: "하위 드라이버 몫 스택 위치" }
+      cr: { node: IO_COMPLETION_ROUTINE, origin: K.own, label: "완료 루틴 주소" }
+      status: { node: IRP.IoStatus, origin: K.own, label: "I/O 상태 블록" }
+    steps:
+      - id: alloc
+        do: IoAllocateIrp
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "상위 드라이버가 하위 장치 객체의 StackSize 이상으로 스택 위치 수를 정해 IRP를 할당한다. 이 IRP는 어떤 스레드와도 연관되지 않으므로, I/O 관리자에게 완료시키지 않고 할당한 드라이버가 직접 해제해야 한다. (예: 드라이버 자신의 시스템 스레드에서 보내는 요청)"
+        src: [wdm/nf-wdm-ioallocateirp.md]
+        quote: "The allocating driver must free the IRP instead of completing it back to the I/O manager."
+        ops:
+          - { op: create, what: irp }
+      - id: stack
+        do: IoGetNextIrpStackLocation
+        by: drv
+        text: "IoGetNextIrpStackLocation으로 다음 하위 드라이버의 스택 위치를 얻어 MajorFunction과 Parameters를 채운다."
+        src: [wdm/nf-wdm-iogetnextirpstacklocation.md]
+        quote: "Each driver that passes IRPs on to lower drivers must set up the stack location for the next lower driver."
+        ops:
+          - { op: put, what: stk, into: irp, field: "IRP 안의 스택 위치 배열" }
+          - { op: write, what: stk, field: IO_STACK_LOCATION.MajorFunction }
+      - id: setcr
+        do: IoSetCompletionRoutine
+        by: drv
+        text: "드라이버가 할당한 IRP에는 InvokeOnSuccess·Error·Cancel을 모두 TRUE로 해서 완료 루틴을 등록해야 한다. 루틴 주소는 다음 하위 스택 위치에 저장된다."
+        src: [wdm/nf-wdm-iosetcompletionroutine.md]
+        quote: "Higher-level drivers that allocate IRP's with IoAllocateIrp or IoBuildAsynchronousFsdRequest must call this routine with all InvokeOnXxx parameters set to TRUE before passing the driver-allocated IRP to IoCallDriver."
+        ops:
+          - { op: put, what: cr, into: stk, field: IO_STACK_LOCATION.CompletionRoutine }
+      - id: call
+        do: IoCallDriver
+        by: low
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction, from: drv }
+        text: "IoCallDriver가 대상 장치 객체의 드라이버로 IRP를 보낸다. 하위 드라이버는 자기 몫 스택 위치를 읽는다."
+        src: [wdm/nf-wdm-iofcalldriver.md]
+        ops:
+          - { op: read, what: stk }
+      - id: complete
+        do: IoCompleteRequest
+        by: low
+        text: "하위 드라이버가 IoStatus에 결과를 적고 IoCompleteRequest를 부르면, 상위 드라이버들의 완료 루틴이 아래에서 위 순서로 호출된다."
+        src: [wdm/nc-wdm-io_completion_routine.md]
+        ops:
+          - { op: write, what: status, field: IRP.IoStatus }
+      - id: completion
+        do: IO_COMPLETION_ROUTINE
+        by: drv
+        ctx: { thread: arbitrary, process: arbitrary, irql: DISPATCH }
+        ctl: { kind: callback, via: IoCompleteRequest, from: low }
+        text: "완료 루틴은 임의 스레드 문맥에서 DISPATCH_LEVEL 이하로 호출될 수 있다. 결과를 읽고, IRP별 자원을 정리한 뒤 IoFreeIrp로 IRP를 해제한다. IoFreeIrp는 IRP에 연결된 MDL을 해제하지 않는다."
+        src: [kernel/implementing-an-iocompletion-routine.md, kernel/managing-hardware-priorities.md]
+        quote: "If the dispatch routine allocated the input IRP by using IoAllocateIrp or IoBuildAsynchronousFsdRequest, the IoCompletion routine must call IoFreeIrp to release that IRP"
+        ops:
+          - { op: read, what: status }
+          - { op: free, what: irp, only: [correct, uaf] }
+      - id: stop
+        do: IO_COMPLETION_ROUTINE
+        by: drv
+        only: [correct, nofree]
+        text: "IRP를 해제한 완료 루틴은 STATUS_MORE_PROCESSING_REQUIRED를 반환해, 이미 해제한 IRP에 대한 I/O 관리자의 완료 처리를 멈춘다."
+        src: [kernel/implementing-an-iocompletion-routine.md]
+        quote: "Returning STATUS_MORE_PROCESSING_REQUIRED from the IoCompletion routine forestalls the I/O manager's completion processing for a driver-allocated and freed IRP."
+      - id: continue
+        do: IoCompleteRequest
+        by: io
+        only: [uaf]
+        text: "완료 루틴이 STATUS_MORE_PROCESSING_REQUIRED가 아닌 값을 돌려주면 I/O 관리자의 완료 처리가 이어지고, 그 처리는 이미 해제된 IRP를 다룬다."
+        basis: inferred
+        because: [kernel/implementing-an-iocompletion-routine.md]
+        ops:
+          - { op: read, what: irp, basis: inferred, because: [kernel/implementing-an-iocompletion-routine.md] }
+    expect:
+      nofree: [W5]
+      uaf: [W9]
+
+  # ── D-1: 동기화. 스핀락과 IRQL ──
+  - id: ke-spin-lock
+    title: "스핀락 한 번 잡기: 초기화 → DISPATCH_LEVEL로 올리며 획득 → 보호 데이터 접근 → 원래 IRQL로 해제"
+    scenario: ke-spin-lock
+    variants:
+      - { id: correct, label: "획득 → 상주 데이터만 접근 → 해제" }
+      - { id: norelease, label: "해제 누락", mistake: true }
+      - { id: user-under-lock, label: "락을 쥔 채 사용자 버퍼 접근", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "요청한 앱" }
+      drv: { kind: driver, zone: kernel, label: "드라이버" }
+    instances:
+      lock: { node: Spin lock, origin: K.own, label: "KSPIN_LOCK (장치 확장 안)" }
+      data: { node: Nonpaged pool, origin: K.own, label: "락이 보호하는 데이터 (상주 메모리)" }
+      old: { origin: K.own, label: "OldIrql", scope: local }
+      ubuf: { origin: U.mem, owner: app, zone: user, label: "요청자의 사용자 버퍼", only: [user-under-lock] }
+    steps:
+      - id: init
+        do: KeInitializeSpinLock
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "KSPIN_LOCK은 다른 어떤 스핀락 루틴보다 먼저 KeInitializeSpinLock으로 초기화한다. 락과 보호 데이터는 장치 확장이나 비페이지 풀 같은 상주 메모리에 둔다."
+        src: [wdm/nf-wdm-keinitializespinlock.md, kernel/providing-storage-for-spin-locks-and-protected-data.md]
+        quote: "This routine must be called before an initial call to KeAcquireSpinLock, to KeAcquireInStackQueuedSpinLock, or to any other support routine that requires a spin lock as an argument."
+        ops:
+          - { op: write, what: lock }
+      - id: dispatch
+        do: IRP
+        by: drv
+        only: [user-under-lock]
+        ctx: { thread: requester, process: app, prev: user }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        text: "디스패치 루틴이 요청자 문맥에서 사용자 버퍼를 프로브한다. 여기까지는 PASSIVE_LEVEL이다."
+        src: [kernel/errors-in-referencing-user-space-addresses.md]
+        ops:
+          - { op: probe, what: ubuf }
+      - id: acquire
+        do: KeAcquireSpinLock
+        by: drv
+        ctx: { irql: DISPATCH }
+        text: "KeAcquireSpinLock은 IRQL을 DISPATCH_LEVEL로 올린 뒤 락을 잡고 이전 IRQL을 OldIrql에 돌려준다. 재귀 획득은 반드시 데드락이다."
+        src: [wdm/nf-wdm-keacquirespinlock.md]
+        quote: "KeAcquireSpinLock first resets the IRQL to DISPATCH_LEVEL and then acquires the lock."
+        ops:
+          - { op: acquire, what: lock }
+          - { op: write, what: old }
+      - id: touch
+        do: Spin lock
+        by: drv
+        text: "락을 쥔 동안에는 상주 데이터만 다룬다. 페이지 가능한 데이터에 접근하면 그 페이지가 없을 때 치명적 페이지 폴트가 난다."
+        src: [kernel/providing-storage-for-spin-locks-and-protected-data.md]
+        quote: "Attempting to access pageable data while holding a spin lock causes a fatal page fault if that page is not present."
+        ops:
+          - { op: read, what: data }
+          - { op: write, what: data }
+          - { op: write, what: ubuf, only: [user-under-lock], src: [kernel/managing-hardware-priorities.md] }
+      - id: release
+        do: KeReleaseSpinLock
+        by: drv
+        ctx: { irql: PASSIVE }
+        text: "획득 때 받은 OldIrql을 넘겨 락을 풀고 원래 IRQL로 돌아간다."
+        src: [wdm/nf-wdm-kereleasespinlock.md]
+        quote: "This call is a reciprocal to KeAcquireSpinLock. The input NewIrql value must be the OldIrql returned by KeAcquireSpinLock."
+        ops:
+          - { op: read, what: old, only: [correct, user-under-lock] }
+          - { op: release, what: lock, only: [correct, user-under-lock] }
+    expect:
+      norelease: [W5]
+      user-under-lock: [W3]
+
+  # ── D-1: 객체. 이벤트 객체 하나의 핸들·참조 수 ──
+  - id: ob-object-lifecycle
+    title: "이벤트 객체 하나의 수명: ZwCreateEvent → 핸들·참조 수 → ZwClose → 삭제"
+    scenario: ob-object-lifecycle
+    variants:
+      - { id: correct, label: "참조·핸들을 모두 놓음" }
+      - { id: noclose, label: "ZwClose 누락", mistake: true }
+      - { id: noderef, label: "ObDereferenceObject 누락", mistake: true }
+    agents:
+      drv: { kind: driver, zone: kernel, label: "드라이버" }
+      om: { kind: component, zone: kernel, node: Object Manager, label: "객체 관리자" }
+    instances:
+      oa: { node: OBJECT_ATTRIBUTES, origin: K.own, label: "객체 속성 (이름·보안·핸들 속성)", scope: local }
+      ev: { node: KEVENT, origin: K.obj, label: "이벤트 객체" }
+      h: { node: HANDLE, origin: K.own, label: "이벤트 핸들" }
+    steps:
+      - id: attrs
+        do: OBJECT_ATTRIBUTES
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "InitializeObjectAttributes로 OBJECT_ATTRIBUTES(ObjectName, 보안 설명자, 핸들 속성)를 채운다."
+        src: [ntifs/nf-ntifs-zwcreateevent.md]
+        ops:
+          - { op: write, what: oa }
+      - id: create
+        do: ZwCreateEvent
+        by: drv
+        text: "ZwCreateEvent가 이벤트 객체를 만들고 그 객체의 핸들을 연다. 핸들을 여는 루틴은 참조 수와 핸들 수를 모두 하나 올린다."
+        src: [ntifs/nf-ntifs-zwcreateevent.md, kernel/life-cycle-of-an-object.md]
+        quote: "Each routine that opens a handle increases both the object reference count and the object handle count by one."
+        ops:
+          - { op: pass, what: oa, to: ZwCreateEvent }
+          - { op: create, what: ev, by: om }
+          - { op: open, what: ev, by: om }
+          - { op: return, what: h, to: drv, by: om }
+      - id: wait
+        do: ZwWaitForSingleObject
+        by: drv
+        text: "돌려받은 핸들로 ZwWaitForSingleObject를 불러 이벤트가 신호 상태가 되기를 기다린다."
+        src: [ntifs/nf-ntifs-zwcreateevent.md]
+        ops:
+          - { op: pass, what: h, to: ZwWaitForSingleObject }
+          - { op: wait, what: ev }
+      - id: ref
+        do: ObReferenceObjectByHandle
+        by: drv
+        text: "포인터가 필요하면 ObReferenceObjectByHandle로 핸들을 객체 포인터로 바꾼다. 참조 수가 하나 오른다. 이 핸들은 커널이 만든 것이므로 KernelMode로 해석해도 접근 모드 불일치가 아니다."
+        src: [kernel/life-cycle-of-an-object.md, wdm/nf-wdm-obreferenceobjectbyhandle.md]
+        quote: "The ObReferenceObjectByHandle routine receives an object handle and supplies a pointer to the underlying object. It too increases the reference count by one."
+        ops:
+          - { op: resolve, from: h, to: ev, mode: KernelMode, type: KEVENT, ref: true }
+      - id: deref
+        do: ObDereferenceObject
+        by: drv
+        only: [correct, noclose]
+        text: "포인터를 다 쓰면 ObDereferenceObject로 참조 수를 하나 내린다."
+        src: [wdm/nf-wdm-obdereferenceobject.md]
+        ops:
+          - { op: deref, what: ev }
+      - id: close
+        do: ZwClose
+        by: drv
+        only: [correct, noderef]
+        text: "ZwClose로 핸들을 닫으면 핸들이 무효가 되고 핸들 수가 줄며, 시스템은 객체를 지울 수 있는지 검사한다."
+        src: [wdm/nf-wdm-zwclose.md]
+        quote: "Closing an open object handle causes that handle to become invalid. The system also decrements the handle count for the object and checks whether the object can be deleted."
+        ops:
+          - { op: close, what: ev }
+      - id: delete
+        do: Object Manager
+        by: om
+        only: [correct]
+        text: "모든 핸들이 닫히고 참조 포인터가 하나도 남지 않아야 객체가 실제로 삭제된다."
+        src: [wdm/nf-wdm-zwclose.md]
+        quote: "The system does not actually delete the object until all of the object's handles are closed and no referenced pointers remain."
+        ops:
+          - { op: free, what: ev }
+    expect:
+      noclose: [W5]
+      noderef: [W5]
+
+  # ── D-1: 메모리. 장치 메모리 매핑과 싱크(W7) ──
+  - id: mm-io-space
+    title: "장치 레지스터 매핑: START_DEVICE의 번역된 자원 → MmMapIoSpace → MmUnmapIoSpace"
+    scenario: mm-io-space
+    variants:
+      - { id: correct, label: "PnP가 준 번역된 자원으로 매핑" }
+      - { id: ioctl-pa, label: "IOCTL로 받은 물리 주소로 매핑", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "사용자 앱", only: [ioctl-pa] }
+      pnp: { kind: component, zone: kernel, node: PnP Manager, label: "PnP 관리자" }
+      drv: { kind: driver, zone: kernel, label: "기능 드라이버" }
+    instances:
+      res: { node: IO_STACK_LOCATION.Parameters.StartDevice.AllocatedResourcesTranslated, origin: K.own, label: "번역된 자원 목록", only: [correct] }
+      pa: { origin: K.own, label: "메모리 자원의 물리 주소·길이", only: [correct] }
+      upa: { origin: U.val, owner: app, label: "IOCTL 입력에 담긴 물리 주소 (사용자 값)", only: [ioctl-pa] }
+      va: { origin: K.own, label: "매핑된 시스템 VA" }
+    steps:
+      - id: start
+        do: IO_STACK_LOCATION.Parameters.StartDevice
+        by: drv
+        only: [correct]
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction, from: pnp }
+        text: "PnP 관리자가 IRP_MN_START_DEVICE를 보낸다. 드라이버는 AllocatedResources(원시)와 AllocatedResourcesTranslated(번역)를 받는다. 번역된 자원마다 물리 주소와 종류가 있다."
+        src: [kernel/irp-mn-start-device.md, kernel/mapping-bus-relative-addresses-to-virtual-addresses.md]
+        quote: "Each translated resource includes a physical address and the type of the resource."
+        ops:
+          - { op: read, what: res }
+      - id: ioctl
+        do: IRP
+        by: drv
+        only: [ioctl-pa]
+        ctx: { mode: kernel, prev: user, thread: requester, process: app, irql: PASSIVE }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        text: "학습용 오류: 드라이버가 IOCTL 입력 버퍼에서 물리 주소를 읽는다. 연구 도구들은 사용자 값이 MmMapIoSpace의 PhysicalAddress에 닿는 경로를 임의 물리 메모리 읽기·쓰기 유형으로 본다."
+        src: ["https://github.com/ucsb-seclab/popkorn-artifact/blob/main/angr_analysis/angr_full_blown.py"]
+        ops:
+          - { op: read, what: upa }
+      - id: loop
+        do: IO_STACK_LOCATION.Parameters.StartDevice.AllocatedResourcesTranslated
+        by: drv
+        only: [correct]
+        text: "번역된 자원 디스크립터를 차례로 보고, 종류가 CmResourceTypeMemory이면 그 물리 주소와 길이를 꺼낸다."
+        src: [kernel/mapping-bus-relative-addresses-to-virtual-addresses.md]
+        quote: "In a loop, inspect each descriptor element in AllocatedResourcesTranslated. If the descriptor resource type is CmResourceTypeMemory, call MmMapIoSpace, passing the physical address and length of the translated resource."
+        ops:
+          - { op: check, kind: value, what: res }
+          - { op: read, what: pa }
+      - id: map
+        do: MmMapIoSpace
+        by: drv
+        text: "MmMapIoSpace가 물리 주소 범위를 비페이지 시스템 공간에 매핑한 기준 VA를 돌려준다. 공간이 모자라면 NULL이다. 잠긴 페이지나 I/O 공간에만 써야 한다."
+        src: [wdm/nf-wdm-mmmapiospace.md]
+        quote: "MmMapIoSpace should only be used with pages that are locked down (belong to the locked pages of an MDL or I/O space), otherwise the owner of the memory could free it (or the memory could be paged in/out, etc.)."
+        ops:
+          - { op: pass, what: pa, to: MmMapIoSpace.PhysicalAddress, only: [correct] }
+          - { op: map, from: pa, to: va, only: [correct] }
+          - { op: pass, what: upa, to: MmMapIoSpace.PhysicalAddress, only: [ioctl-pa] }
+          - { op: map, from: upa, to: va, only: [ioctl-pa] }
+          - { op: check, kind: "null", what: va }
+      - id: use
+        do: MmMapIoSpace
+        by: drv
+        text: "드라이버는 돌려받은 VA로 장치 레지스터에 접근한다."
+        src: [wdm/nf-wdm-mmmapiospaceex.md]
+        quote: "MmMapIoSpaceEx maps the physical address returned in the resource list to a virtual address through which the driver can access device registers."
+        ops:
+          - { op: write, what: va }
+      - id: unmap
+        do: MmUnmapIoSpace
+        by: drv
+        text: "IRP_MN_STOP_DEVICE나 IRP_MN_REMOVE_DEVICE를 받거나 START_DEVICE를 실패시킬 때, 같은 루프로 MmUnmapIoSpace를 불러 매핑을 푼다."
+        src: [kernel/mapping-bus-relative-addresses-to-virtual-addresses.md]
+        quote: "When the driver receives an IRP_MN_STOP_DEVICE or IRP_MN_REMOVE_DEVICE request from the PnP manager, it must release the mappings by calling MmUnmapIoSpace in a similar loop."
+        ops:
+          - { op: unmap, what: va }
+    expect:
+      ioctl-pa: [W7]
+
+  # ── D-1: 프로세스. 시스템 스레드 객체의 참조 ──
+  - id: ps-system-thread
+    title: "시스템 스레드: PsCreateSystemThread → 핸들을 포인터로 → 핸들 닫기 → 종료 대기 → 참조 해제"
+    scenario: ps-system-thread
+    variants:
+      - { id: correct, label: "대기 후 ObDereferenceObject" }
+      - { id: noderef, label: "ObDereferenceObject 누락", mistake: true }
+    agents:
+      drv: { kind: driver, zone: kernel, label: "드라이버 (만드는 쪽)" }
+      thr: { kind: driver, zone: kernel, label: "새 시스템 스레드 (드라이버 코드)" }
+      om: { kind: component, zone: kernel, node: Object Manager, label: "객체 관리자" }
+    instances:
+      th: { node: ETHREAD, origin: K.obj, label: "스레드 객체" }
+      h: { node: HANDLE, origin: K.own, label: "스레드 핸들 (OBJ_KERNEL_HANDLE)" }
+      sc: { origin: K.own, label: "StartContext" }
+    steps:
+      - id: create
+        do: PsCreateSystemThread
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "PsCreateSystemThread로 커널 모드 시스템 스레드를 만들고 핸들을 받는다. 시스템 프로세스가 아닌 문맥에서 부를 때 OBJ_KERNEL_HANDLE을 주지 않으면 현재 프로세스가 이 핸들에 접근할 수 있다."
+        src: [wdm/nf-wdm-pscreatesystemthread.md]
+        quote: "This restricts the use of the handle returned by PsCreateSystemThread to processes running in kernel mode. Otherwise, the thread handle can be accessed by the process in whose context the driver is running."
+        ops:
+          - { op: create, what: th, by: om }
+          - { op: open, what: th, by: om }
+          - { op: return, what: h, to: drv, by: om }
+          - { op: pass, what: sc, to: KSTART_ROUTINE }
+      - id: start
+        do: KSTART_ROUTINE
+        by: thr
+        ctx: { thread: system }
+        ctl: { kind: callback, via: PsCreateSystemThread }
+        text: "새 스레드는 PASSIVE_LEVEL에서, normal kernel APC가 꺼진 critical region 안에서 시작 루틴을 실행한다. StartContext가 유일한 인자다."
+        src: [wdm/nf-wdm-pscreatesystemthread.md]
+        quote: "The newly created system thread runs at PASSIVE_LEVEL inside a critical region with normal kernel APCs disabled."
+        ops:
+          - { op: read, what: sc }
+      - id: ref
+        do: ObReferenceObjectByHandle
+        by: drv
+        ctx: { thread: system }
+        text: "만든 쪽은 종료를 기다리려고 받은 핸들을 ObReferenceObjectByHandle에 넘겨 스레드 객체 포인터를 얻는다."
+        src: [kernel/device-dedicated-threads.md]
+        quote: "To obtain the thread object pointer associated with a thread, a driver can call ObReferenceObjectByHandle, passing in the thread handle received from PsCreateSystemThread."
+        ops:
+          - { op: resolve, from: h, to: th, mode: KernelMode, type: ETHREAD, ref: true }
+      - id: close
+        do: ZwClose
+        by: drv
+        text: "핸들은 더 필요 없으므로 닫는다. 참조 포인터가 남아 있는 동안 객체는 지워지지 않으므로 포인터는 계속 유효하다."
+        src: [wdm/nf-wdm-zwclose.md]
+        ops:
+          - { op: close, what: th }
+      - id: terminate
+        do: PsTerminateSystemThread
+        by: thr
+        ctx: { thread: system }
+        text: "시스템 스레드는 일을 마치면 PsTerminateSystemThread로 스스로 끝난다. 스레드를 만든 드라이버는 각 스레드가 반드시 끝나게 해야 한다."
+        src: [wdm/nf-wdm-psterminatesystemthread.md]
+        quote: "A system thread calls PsTerminateSystemThread to terminate itself. A driver that creates its own threads must ensure that each such thread terminates."
+      - id: wait
+        do: KeWaitForSingleObject
+        by: drv
+        ctx: { thread: system }
+        text: "스레드 객체는 디스패처 객체이므로, 포인터를 KeWaitForSingleObject에 넘겨 그 스레드가 끝나기를 기다린다."
+        src: [kernel/device-dedicated-threads.md]
+        quote: "Because thread objects are themselves a type of dispatcher object, a thread can wait for another thread to complete."
+        ops:
+          - { op: wait, what: th }
+      - id: deref
+        do: ObDereferenceObject
+        by: drv
+        only: [correct]
+        text: "대기가 끝나면 ObReferenceObjectByHandle이 올린 참조를 바로 내린다."
+        src: [wdm/nf-wdm-obreferenceobjectbyhandle.md]
+        quote: "The caller must decrement the reference count with ObDereferenceObject as soon as it is done with the object."
+        ops:
+          - { op: deref, what: th }
+      - id: delete
+        do: Object Manager
+        by: om
+        only: [correct]
+        text: "핸들이 모두 닫히고 참조 포인터가 남지 않으면 객체 관리자가 스레드 객체를 지운다."
+        src: [wdm/nf-wdm-zwclose.md]
+        quote: "The system does not actually delete the object until all of the object's handles are closed and no referenced pointers remain."
+        ops:
+          - { op: free, what: th }
+    expect:
+      noderef: [W5]

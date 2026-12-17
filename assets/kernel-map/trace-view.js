@@ -36,6 +36,28 @@
     return out;
   }
 
+  // colour groups for op verbs (RESEARCH.md 2.4): lifecycle up/down, checks, transforms, access, hand-over, sync
+  var OP_GROUP = {
+    create: "up", open: "up", ref: "up", register: "up", acquire: "up", lock: "up", queue: "up", map: "xform",
+    free: "down", close: "down", deref: "down", unregister: "down", release: "down", unlock: "down", unmap: "down", dequeue: "down", run: "down",
+    probe: "check", check: "check",
+    capture: "xform", resolve: "xform", copyout: "xform", zero: "xform", restrict: "xform",
+    read: "read", write: "write",
+    put: "flow", pass: "flow", "return": "flow",
+    wait: "sync", signal: "sync",
+  };
+  function opGroup(op) { return OP_GROUP[op.op] || "other"; }
+  // boundary codes by what changes there
+  var CROSS_GROUP = { B1: "mode", B5: "mode", B3: "dispatch", B4: "dispatch", B6: "context", B7: "device", B8: "config", B10: "callback", DATA: "data" };
+  function crossGroup(code) { return CROSS_GROUP[code] || "other"; }
+  // context values worth colouring: who the request came from, and contexts where user addresses are not safe
+  function ctxTone(key, val) {
+    if (key === "mode" || key === "prev") return val === "user" ? "user" : "kernel";
+    if ((key === "thread" || key === "process") && val === "arbitrary") return "risk";
+    if (key === "irql") return val === "DIRQL" ? "high" : val === "DISPATCH" ? "risk" : null;
+    return null;
+  }
+
   // short label for an op as seen from one instance's column
   function opText(op, inst) {
     var o = op.op;
@@ -137,6 +159,7 @@
 
   return {
     CTX_KEYS: CTX_KEYS, family: family, targets: targets, opText: opText, grid: grid,
+    opGroup: opGroup, crossGroup: crossGroup, ctxTone: ctxTone,
     parseHash: parseHash, formatHash: formatHash, normalize: normalize, learnUrl: learnUrl, mapUrl: mapUrl,
   };
 });
