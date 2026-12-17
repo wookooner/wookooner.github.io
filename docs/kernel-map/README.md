@@ -4,6 +4,7 @@ Windows 커널 공부 노트(`_glossary/`)를 **유저/커널 계층 그래프**
 
 - 뷰어: <https://wookooner.github.io/kernel-map/view/>
 - 단일 파일(오프라인): <https://wookooner.github.io/kernel-map/standalone.html>
+- 추적 뷰어(흐름·수명·입력·경계): <https://wookooner.github.io/kernel-map/trace/>
 - 소개 탭: `_tabs/kernel-map.md` → `/kernel-map/`
 
 2026-12-15 P1 빌드에는 노드 3,491개, 정의된 층 18개, 열 5개, 메모리 영역 7개, 시나리오 40개가 있습니다. 핵심 보기는 301개입니다.
@@ -121,13 +122,15 @@ kernel-map.html  ── fetch data.json ──▶ assets/kernel-map/model.js (bu
 | `tools/wdk/extract_structs.py` | WDK/SDK 헤더 → `_data/wdk_structs.json` |
 | `tools/test/` | Ruby·Node 테스트 |
 
-추적 모델(흐름 분석·관찰·추적 기능, 맵과 별도. 화면은 아직 없음. [RESEARCH.md](RESEARCH.md), [TRACE-SCHEMA.md](TRACE-SCHEMA.md)):
+추적 모델과 뷰어(흐름 분석·관찰·추적 기능, 맵과 별도. [RESEARCH.md](RESEARCH.md), [TRACE-SCHEMA.md](TRACE-SCHEMA.md), 화면 디자인 [TRACE-UI.md](TRACE-UI.md)):
 
 | 경로 | 역할 |
 |---|---|
 | `_data/kernel_trace.yml` | 추적 데이터: 주체, 인스턴스, 단계별 문맥과 동작, 갈래 |
 | `assets/kernel-map/trace.js` | 검증·계산·투영. 경계, 수명, 입력 전파, 학습용 표지(W1~W11) |
 | `/assets/kernel-map/trace.json` | `_plugins/glossary.rb`가 내보내는 데이터 |
+| `kernel-map-trace.html` | 추적 뷰어(`/kernel-map/trace/`). 단계 × 인스턴스 격자, 선택 상세, 경계 장부·입력 추적·학습 표지 탭, 갈래 비교. 선택은 `#t=…&v=…&s=…&i=…&c=…` 해시에 남는다 |
+| `assets/kernel-map/trace-view.js` | 뷰어의 순수 도우미: 격자 행·열, 해시, 링크. `tools/test/kernel-trace-view.test.cjs` |
 | `tools/check-kernel-trace.cjs` | 빌드 산출물 검사(노드 이름, 갈래별 기대 표지) |
 | `tools/wdk/extract_funcs.py` | WDK 헤더 → 함수 선언(형식, SAL, IRQL). 연구용, 빌드 미연결 |
 
