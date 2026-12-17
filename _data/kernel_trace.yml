@@ -1,0 +1,480 @@
+# 커널 추적 모델 데이터 (흐름 분석·관찰·추적 기능용, 기존 커널 맵과 별도)
+# 스키마: docs/kernel-map/TRACE-SCHEMA.md · 연구: docs/kernel-map/RESEARCH.md
+# 모델: assets/kernel-map/trace.js · 출력: /assets/kernel-map/trace.json
+#
+# 사실마다 출처를 단다. src는 learn.microsoft.com 문서 경로(예: kernel/using-mdls.md) 또는 URL이다.
+# 공식 문서로 확인하지 못한 사실은 basis: inferred(근거 because), symbol(PDB 심볼, cite), book(cite) 중 하나로 표시한다.
+# variants의 mistake: true 갈래는 "문서가 하지 말라는 것"을 보여 주는 학습용 갈래다. 실제 드라이버의 동작이 아니다.
+# expect는 갈래마다 계산돼야 하는 표지(W 규칙) 목록이다. 계산 결과가 이와 다르면 검사가 실패한다.
+
+traces:
+  # ── 파일럿 1: IOCTL 한 건, 버퍼 방식별 갈래 ──
+  - id: ioctl
+    title: "DeviceIoControl 한 건: 버퍼 방식에 따라 사용자 데이터가 커널에 닿는 방식"
+    scenario: ioctl
+    variants:
+      - { id: buffered, label: "METHOD_BUFFERED" }
+      - { id: direct, label: "METHOD_OUT_DIRECT" }
+      - { id: neither, label: "METHOD_NEITHER (최상위 드라이버)" }
+      - { id: buffered-nolen, label: "BUFFERED, 길이 검사 없음", mistake: true }
+      - { id: neither-twice, label: "NEITHER, 캡처 없이 두 번 읽기", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "사용자 앱" }
+      nt: { kind: component, zone: kernel, node: ntoskrnl.exe, label: "시스템 서비스" }
+      io: { kind: component, zone: kernel, node: "I/O 관리자", label: "I/O 관리자" }
+      drv: { kind: driver, zone: kernel, label: "최상위 드라이버" }
+    instances:
+      h: { node: HANDLE, origin: U.handle, owner: app, label: "장치 핸들" }
+      code: { node: IoControlCode, origin: U.code, owner: app }
+      inbuf: { origin: U.mem, owner: app, zone: user, label: "입력 버퍼 내용 (사용자 VA)" }
+      inlen: { node: InputBufferLength, origin: U.len, owner: app }
+      outbuf: { origin: U.mem, owner: app, zone: user, label: "출력 버퍼 (사용자 VA)" }
+      outlen: { node: OutputBufferLength, origin: U.len, owner: app }
+      fo: { node: FILE_OBJECT, origin: K.obj, escapes: true, note: "참조는 I/O 완료 처리에서 해제된다. 이 추적 범위 밖이다." }
+      irp: { node: IRP, origin: K.own, escapes: true, note: "IRP 해제는 이 추적 범위 밖이다." }
+      sysbuf: { node: SystemBuffer, origin: K.own, label: "시스템 버퍼", only: [buffered, buffered-nolen, direct] }
+      mdl: { node: MDL, origin: K.own, describes: outbuf, escapes: true, only: [direct], note: "MDL 정리는 I/O 관리자 몫이지만, 이 연구에서 읽은 문서로는 시점을 확인하지 못했다." }
+      outva: { origin: K.alias, label: "출력 버퍼의 시스템 매핑", only: [direct], escapes: true,
+               live: inferred, because: [kernel/using-mdls.md, ifs/tampering-with-data.md] }
+      kin: { origin: K.copy, label: "드라이버 지역 사본", scope: local, only: [neither] }
+    steps:
+      - id: call
+        do: DeviceIoControl
+        by: app
+        ctx: { mode: user, prev: user, thread: requester, process: app, irql: PASSIVE }
+        text: "앱이 핸들, 제어 코드, 입출력 버퍼와 길이를 넘긴다. 버퍼는 모두 앱의 사용자 VA에 있다."
+        src: [kernel/buffer-descriptions-for-i-o-control-codes.md]
+        ops:
+          - { op: pass, what: [h, code, inlen, outlen], to: NtDeviceIoControlFile }
+      - id: syscall
+        do: NtDeviceIoControlFile
+        by: nt
+        ctx: { mode: kernel, prev: user }
+        ctl: { kind: syscall, via: KiSystemCall64 }
+        text: "syscall로 커널에 들어온다. 스레드의 PreviousMode는 UserMode다. 핸들을 FILE_OBJECT로 해석하면서 접근 검사를 한다."
+        src: [kernel/previousmode.md, wdm/nf-wdm-obreferenceobjectbyhandle.md]
+        ops:
+          - { op: resolve, from: h, to: fo, mode: UserMode, type: FILE_OBJECT, ref: true }
+      - id: build
+        do: IRP
+        by: io
+        text: "I/O 관리자가 IRP를 만들고 드라이버 몫 스택 위치에 제어 코드와 두 길이를 적는다. RequiredAccess를 핸들의 허용 권한과 비교한다."
+        src: [kernel/security-issues-for-i-o-control-codes.md, kernel/example-i-o-request---the-details.md]
+        ops:
+          - { op: check, kind: access, what: code }
+          - { op: create, what: irp }
+          - { op: put, what: [code, inlen, outlen], into: irp, field: "IO_STACK_LOCATION.Parameters.DeviceIoControl" }
+      - id: buffers
+        do: SystemBuffer
+        by: io
+        text: "버퍼 방식에 따라 I/O 관리자가 준비하는 것이 다르다. BUFFERED는 시스템 버퍼에 입력을 복사하고, DIRECT는 출력 버퍼를 MDL로 잠그고, NEITHER는 사용자 주소를 그대로 넘긴다."
+        src: [kernel/buffer-descriptions-for-i-o-control-codes.md, kernel/using-buffered-i-o.md]
+        quote: "The I/O manager does no validation whatsoever"
+        ops:
+          - { op: create, what: sysbuf, only: [buffered, buffered-nolen, direct] }
+          - { op: probe, what: inbuf, only: [buffered, buffered-nolen, direct], basis: inferred, because: [kernel/previousmode.md] }
+          - { op: capture, from: inbuf, to: sysbuf, len: inlen, only: [buffered, buffered-nolen, direct] }
+          - { op: put, what: sysbuf, into: irp, field: "IRP.AssociatedIrp.SystemBuffer", only: [buffered, buffered-nolen, direct] }
+          - { op: create, what: mdl, only: [direct] }
+          - { op: probe, what: outbuf, only: [direct], src: [wdm/nf-wdm-mmprobeandlockpages.md] }
+          - { op: lock, what: mdl, only: [direct], src: [wdm/nf-wdm-mmprobeandlockpages.md] }
+          - { op: put, what: mdl, into: irp, field: "IRP.MdlAddress", only: [direct] }
+          - { op: put, what: inbuf, into: irp, field: "Parameters.DeviceIoControl.Type3InputBuffer", only: [neither, neither-twice], src: [kernel/errors-in-referencing-user-space-addresses.md] }
+          - { op: put, what: outbuf, into: irp, field: "IRP.UserBuffer", only: [neither, neither-twice] }
+      - id: dispatch
+        do: IoCallDriver
+        by: drv
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        text: "IoCallDriver가 MajorFunction[IRP_MJ_DEVICE_CONTROL]로 드라이버를 부른다. 최상위 드라이버의 디스패치 루틴은 요청 스레드에서 실행된다."
+        src: [kernel/defining-i-o-control-codes.md, kernel/managing-hardware-priorities.md]
+        ops:
+          - { op: read, what: [code, inlen, outlen] }
+          - { op: check, kind: value, what: code, src: [kernel/security-issues-for-i-o-control-codes.md] }
+      - id: handle
+        do: IRP
+        by: drv
+        text: "드라이버가 입력을 읽고 출력을 쓴다. 길이 검사와 사용자 주소 검증은 드라이버 몫이다."
+        src: [kernel/failure-to-check-the-size-of-buffers.md, kernel/errors-in-referencing-user-space-addresses.md, kernel/user-mode-accessors.md]
+        ops:
+          - { op: check, kind: len, what: inlen, only: [buffered, direct, neither, neither-twice] }
+          - { op: check, kind: len, what: outlen, only: [buffered, direct, neither, neither-twice] }
+          - { op: read, what: sysbuf, len: inlen, only: [buffered, buffered-nolen, direct] }
+          - { op: write, what: sysbuf, len: outlen, only: [buffered, buffered-nolen] }
+          - { op: map, from: mdl, to: outva, only: [direct], src: [wdm/nf-wdm-mmgetsystemaddressformdlsafe.md] }
+          - { op: check, kind: "null", what: outva, only: [direct], src: [wdm/nf-wdm-mmgetsystemaddressformdlsafe.md] }
+          - { op: write, what: outva, len: outlen, only: [direct] }
+          - { op: probe, what: inbuf, len: inlen, only: [neither, neither-twice] }
+          - { op: capture, from: inbuf, to: kin, len: inlen, only: [neither] }
+          - { op: read, what: kin, only: [neither] }
+          - { op: read, what: inbuf, only: [neither-twice] }
+          - { op: read, what: inbuf, only: [neither-twice] }
+          - { op: probe, what: outbuf, len: outlen, only: [neither, neither-twice] }
+          - { op: write, what: outbuf, len: outlen, only: [neither, neither-twice] }
+      - id: complete
+        do: IoCompleteRequest
+        by: io
+        text: "드라이버가 IoCompleteRequest로 완료한다. BUFFERED면 I/O 관리자가 원래 스레드에서 Information 바이트만큼 시스템 버퍼를 사용자 출력 버퍼로 복사하고 시스템 버퍼를 해제한다."
+        src: [kernel/using-buffered-i-o.md, kernel/security-issues-for-i-o-control-codes.md]
+        ops:
+          - { op: copyout, from: sysbuf, to: outbuf, len: outlen, only: [buffered, buffered-nolen] }
+          - { op: free, what: sysbuf, only: [buffered, buffered-nolen, direct] }
+      - id: back
+        do: DeviceIoControl
+        by: app
+        ctx: { mode: user, prev: user }
+        ctl: { kind: return }
+        text: "앱으로 돌아온다. 출력 버퍼에 결과가 있다."
+        src: [kernel/using-buffered-i-o.md]
+        ops:
+          - { op: read, what: outbuf }
+    expect:
+      buffered-nolen: [W6]
+      neither-twice: [W2]
+
+  # ── 파일럿 2: 핸들 → 객체 포인터 ──
+  - id: ob-handle-to-pointer
+    title: "IOCTL로 받은 핸들을 객체 포인터로 바꾸기"
+    scenario: ob-handle-to-pointer
+    variants:
+      - { id: correct, label: "UserMode + ObjectType + 소유 검사" }
+      - { id: kernelmode, label: "AccessMode = KernelMode", mistake: true }
+      - { id: notype, label: "ObjectType = NULL", mistake: true }
+      - { id: noderef, label: "ObDereferenceObject 누락", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "사용자 앱" }
+      drv: { kind: driver, zone: kernel, label: "최상위 드라이버" }
+    instances:
+      h: { node: HANDLE, origin: U.handle, owner: app, label: "버퍼에 담긴 핸들" }
+      mode: { node: IRP.RequestorMode, origin: K.own, label: "RequestorMode" }
+      obj: { node: FILE_OBJECT, origin: K.obj, label: "핸들이 가리키는 파일 객체" }
+      ctx: { node: FsContext, origin: K.obj, label: "드라이버 전용 데이터" }
+    steps:
+      - id: arrive
+        do: ObReferenceObjectByHandle
+        by: drv
+        ctx: { mode: kernel, prev: user, thread: requester, process: app, irql: PASSIVE }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        text: "사용자가 IOCTL 버퍼로 넘긴 핸들은 신뢰할 수 없다. 핸들을 만든 프로세스의 문맥에서 검증해야 한다."
+        src: [kernel/object-handles.md]
+        ops:
+          - { op: read, what: mode, field: "IRP.RequestorMode" }
+      - id: resolve
+        do: ObReferenceObjectByHandle
+        by: drv
+        text: "AccessMode에는 RequestorMode를 넘긴다. UserMode면 요청 권한을 핸들의 허용 권한과 비교하고, ObjectType을 주면 객체 타입도 확인한다. 성공하면 참조 수가 하나 늘어난다."
+        src: [wdm/nf-wdm-obreferenceobjectbyhandle.md]
+        ops:
+          - { op: resolve, from: h, to: obj, mode: UserMode, type: FILE_OBJECT, ref: true, only: [correct, noderef] }
+          - { op: resolve, from: h, to: obj, mode: KernelMode, type: FILE_OBJECT, ref: true, only: [kernelmode] }
+          - { op: resolve, from: h, to: obj, mode: UserMode, ref: true, only: [notype] }
+      - id: owner
+        do: FILE_OBJECT.DeviceObject
+        by: drv
+        text: "타입이 맞아도 자기 드라이버의 파일 객체라는 보장은 없다. FsContext를 쓰기 전에 DeviceObject로 소유를 확인한다."
+        src: [kernel/failure-to-validate-object-handles.md]
+        ops:
+          - { op: check, kind: owner, what: obj }
+          - { op: read, what: ctx, field: FsContext }
+      - id: deref
+        do: ObDereferenceObject
+        by: drv
+        text: "객체를 다 쓰면 바로 참조를 놓는다."
+        src: [wdm/nf-wdm-obreferenceobjectbyhandle.md]
+        ops:
+          - { op: deref, what: obj, only: [correct, kernelmode, notype] }
+    expect:
+      kernelmode: [W4]
+      notype: [W10]
+      noderef: [W5]
+
+  # ── 파일럿 3: MDL 수명 ──
+  - id: mm-mdl-lifecycle
+    title: "MDL 한 개의 수명: 할당 → 잠금 → 매핑 → 잠금 해제 → 해제"
+    scenario: mm-mdl-lifecycle
+    variants:
+      - { id: correct, label: "문서 순서" }
+      - { id: free-locked, label: "잠긴 채 IoFreeMdl", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "사용자 앱" }
+      drv: { kind: driver, zone: kernel, label: "드라이버" }
+    instances:
+      ubuf: { origin: U.mem, owner: app, zone: user, label: "사용자 버퍼" }
+      mdl: { node: MDL, origin: K.own, describes: ubuf }
+      irp: { node: IRP, origin: K.own, escapes: true }
+      sysva: { origin: K.alias, label: "시스템 주소 공간 매핑", live: inferred, because: [kernel/using-mdls.md, ifs/tampering-with-data.md] }
+    steps:
+      - id: alloc
+        do: IoAllocateMdl
+        by: drv
+        ctx: { mode: kernel, prev: user, thread: requester, process: app, irql: PASSIVE }
+        text: "버퍼 시작 주소와 길이로 MDL을 할당한다. PFN 배열은 아직 비어 있다. Irp를 주면 IRP.MdlAddress에 연결된다."
+        src: [kernel/using-mdls.md]
+        ops:
+          - { op: create, what: mdl }
+          - { op: put, what: mdl, into: irp, field: IRP.MdlAddress }
+      - id: lock
+        do: MmProbeAndLockPages
+        by: drv
+        text: "페이지를 상주시키고 접근을 확인한 뒤 잠근다. 예외를 던질 수 있어 try/except로 감싼다. 잠금은 상주를 보장할 뿐 사용자 VA가 그대로 남는다는 보장은 하지 않는다."
+        src: [kernel/using-mdls.md, wdm/nf-wdm-mmprobeandlockpages.md]
+        quote: "This routine does not provide any guarantees about the virtual address that describes these pages"
+        ops:
+          - { op: probe, what: ubuf }
+          - { op: lock, what: mdl }
+      - id: map
+        do: MmGetSystemAddressForMdlSafe
+        by: drv
+        ctx: { thread: arbitrary, process: arbitrary }
+        text: "잠긴 물리 페이지를 시스템 주소 공간에 매핑한다. 이 주소는 프로세스 문맥과 무관하게 쓸 수 있다. 실패하면 NULL이다."
+        src: [wdm/nf-wdm-mmgetsystemaddressformdlsafe.md]
+        ops:
+          - { op: map, from: mdl, to: sysva }
+          - { op: check, kind: "null", what: sysva }
+          - { op: read, what: sysva }
+      - id: unlock
+        do: MmUnlockPages
+        by: drv
+        text: "MmUnlockPages가 시스템 매핑을 먼저 풀고 페이지 잠금을 해제한다."
+        src: [wdm/nf-wdm-mmgetsystemaddressformdlsafe.md]
+        ops:
+          - { op: unmap, what: sysva, only: [correct] }
+          - { op: unlock, what: mdl, only: [correct] }
+      - id: free
+        do: IoFreeMdl
+        by: drv
+        text: "IoFreeMdl은 MDL 하나만 해제한다. 잠긴 페이지는 먼저 풀어야 하고 체인의 나머지는 각각 해제한다."
+        src: [kernel/using-mdls.md]
+        ops:
+          - { op: free, what: mdl }
+    expect:
+      free-locked: [W11]
+
+  # ── G6-a: 레지스트리, 사용자 이름이 구성 저장소에 닿는 경로 ──
+  - id: registry-open
+    title: "키 열기: 사용자가 준 경로 이름 → 파스 루틴 → 하이브 셀 → 핸들"
+    scenario: registry
+    variants:
+      - { id: user, label: "앱이 NtOpenKey 호출" }
+      - { id: driver-zw, label: "드라이버가 사용자 이름으로 ZwOpenKey", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "사용자 앱" }
+      nt: { kind: component, zone: kernel, node: ntoskrnl.exe, label: "시스템 서비스" }
+      ob: { kind: component, zone: kernel, node: Object Manager, label: "객체 관리자" }
+      cm: { kind: component, zone: kernel, node: "Configuration Manager", label: "구성 관리자" }
+      drv: { kind: driver, zone: kernel, label: "드라이버", only: [driver-zw] }
+    instances:
+      name: { node: OBJECT_ATTRIBUTES, origin: U.mem, owner: app, label: "키 경로 문자열 (사용자 VA)" }
+      kname: { origin: K.copy, label: "커널로 캡처한 경로", scope: local, only: [user] }
+      kcb: { node: CM_KEY_CONTROL_BLOCK, origin: K.own, escapes: true, note: "KCB는 캐시에 남는다." }
+      cell: { node: CM_KEY_NODE, origin: CFG, zone: config, label: "하이브의 키 셀" }
+      body: { node: CM_KEY_BODY, origin: K.obj, escapes: true, note: "핸들이 닫힐 때까지 살아 있다." }
+      hkey: { node: HANDLE, origin: K.own, escapes: true, label: "키 핸들" }
+    steps:
+      - id: call
+        do: RegOpenKeyExW
+        by: app
+        ctx: { mode: user, prev: user, thread: requester, process: app, irql: PASSIVE }
+        text: "앱이 키 경로 이름으로 키를 연다."
+        basis: book
+        cite: "Windows Internals 7판 Part 2, 레지스트리"
+        only: [user]
+        ops:
+          - { op: pass, what: name, to: NtOpenKey }
+      - id: ioctl
+        do: IRP
+        by: drv
+        ctx: { mode: kernel, prev: user, thread: requester, process: app, irql: PASSIVE }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        text: "드라이버가 IOCTL 버퍼에서 키 경로를 받아 그대로 ZwOpenKey에 넘긴다. Zw 호출은 PreviousMode를 KernelMode로 만들어 검사를 건너뛴다."
+        src: [kernel/previousmode.md, wdm/nf-wdm-zwopenkey.md]
+        quote: "ZwOpenKey ignores the security information in the structure that the ObjectAttributes parameter points to."
+        only: [driver-zw]
+        ops:
+          - { op: probe, what: name }
+          - { op: pass, what: name, to: ZwOpenKey }
+      - id: syscall
+        do: NtOpenKey
+        by: nt
+        ctx: { mode: kernel, prev: user }
+        ctl: { kind: syscall, via: KiSystemCall64 }
+        text: "NtOpenKey는 PreviousMode가 UserMode면 인자를 프로브하고 캡처한다."
+        basis: inferred
+        because: [kernel/previousmode.md]
+        only: [user]
+        ops:
+          - { op: probe, what: name }
+          - { op: capture, from: name, to: kname }
+      - id: parse
+        do: "파스 루틴 (Parse procedure)"
+        by: ob
+        ctx: { prev: kernel }
+        ctl: { kind: callback, via: "파스 루틴 (Parse procedure)" }
+        only: [driver-zw]
+        text: "Zw 경로에서는 PreviousMode가 KernelMode다. 객체 관리자가 \\Registry 아래 경로를 따라가 Key 타입의 파스 루틴에 나머지를 넘긴다."
+        basis: book
+        cite: "Windows Internals 7판 Part 2, 레지스트리"
+        ops:
+          - { op: read, what: name }
+      - id: parse-user
+        do: "파스 루틴 (Parse procedure)"
+        by: ob
+        ctl: { kind: callback, via: "파스 루틴 (Parse procedure)" }
+        only: [user]
+        text: "객체 관리자가 \\Registry 아래 경로를 따라가 Key 타입의 파스 루틴에 나머지를 넘긴다."
+        basis: book
+        cite: "Windows Internals 7판 Part 2, 레지스트리"
+        ops:
+          - { op: read, what: kname }
+      - id: kcb
+        do: CM_KEY_CONTROL_BLOCK
+        by: cm
+        text: "열린 키마다 하나인 KCB를 찾거나 만들고, KeyCell 셀 인덱스로 하이브의 키 노드를 읽는다. 구성 저장소의 내용이 커널로 들어오는 지점이다."
+        basis: book
+        cite: "Windows Internals 7판 Part 2, 레지스트리"
+        ops:
+          - { op: create, what: kcb }
+          - { op: read, what: cell }
+          - { op: check, kind: access, what: cell, basis: book, cite: "Windows Internals 7판 Part 2, 레지스트리 (키 보안 설명자)" }
+      - id: handle
+        do: ObOpenObjectByName
+        by: ob
+        text: "키 객체를 만들고 호출자의 핸들 테이블에 넣는다."
+        basis: book
+        cite: "Windows Internals 7판 Part 2, 레지스트리"
+        ops:
+          - { op: create, what: body }
+          - { op: open, what: body }
+          - { op: create, what: hkey }
+          - { op: return, what: hkey, to: app, only: [user] }
+    expect:
+      driver-zw: [W4]
+
+  # ── G6-b: 콜백, 커널이 드라이버를 부르는 방향 ──
+  - id: process-notify
+    title: "프로세스 생성 콜백: 등록 → 생성 시 호출 → 차단 → 제거"
+    scenario: ps-process-notify
+    variants:
+      - { id: correct, label: "언로드 전에 제거" }
+      - { id: no-remove, label: "제거 없이 언로드", mistake: true }
+    agents:
+      creator: { kind: process, zone: user, label: "새 프로세스를 만드는 프로세스" }
+      ps: { kind: component, zone: kernel, node: "Process Manager", label: "프로세스 관리자" }
+      drv: { kind: driver, zone: kernel, label: "드라이버" }
+    instances:
+      reg: { node: PCREATE_PROCESS_NOTIFY_ROUTINE_EX, origin: K.own, label: "콜백 등록" }
+      info: { node: PS_CREATE_NOTIFY_INFO, origin: K.own, scope: local, label: "생성 정보" }
+      image: { node: PS_CREATE_NOTIFY_INFO.ImageFileName, origin: U.via, label: "실행 파일 이름",
+               because: [ntddk/ns-ntddk-_ps_create_notify_info.md] }
+      status: { node: PS_CREATE_NOTIFY_INFO.CreationStatus, origin: K.own, label: "CreationStatus" }
+    steps:
+      - id: register
+        do: PsSetCreateProcessNotifyRoutineEx
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "드라이버가 Remove=FALSE로 콜백을 등록한다. 이미지에 FORCE_INTEGRITY가 없으면 STATUS_ACCESS_DENIED다."
+        src: [ntddk/nf-ntddk-pssetcreateprocessnotifyroutineex.md]
+        ops:
+          - { op: register, what: reg }
+      - id: create
+        do: PCREATE_PROCESS_NOTIFY_ROUTINE_EX
+        by: drv
+        ctx: { thread: creator, process: creator, prev: user }
+        ctl: { kind: callback, via: PCREATE_PROCESS_NOTIFY_ROUTINE_EX }
+        text: "프로세스가 생성되면 새 프로세스를 만든 스레드의 문맥에서 콜백이 PASSIVE_LEVEL로 호출되고 PS_CREATE_NOTIFY_INFO를 받는다."
+        src: [ntddk/nf-ntddk-pssetcreateprocessnotifyroutineex.md, ntddk/nc-ntddk-pcreate_process_notify_routine_ex.md]
+        ops:
+          - { op: create, what: info, by: ps }
+          - { op: put, what: [image, status], into: info, by: ps }
+          - { op: read, what: image }
+      - id: block
+        do: PS_CREATE_NOTIFY_INFO.CreationStatus
+        by: drv
+        text: "FileOpenNameAvailable이 FALSE면 이름이 부분일 수 있으니 정확한 경로로 가정하지 않는다. CreationStatus를 에러 코드로 바꾸면 생성이 막힌다."
+        src: [ntddk/ns-ntddk-_ps_create_notify_info.md]
+        quote: "Drivers can change this value to an error code to prevent the process from being created."
+        ops:
+          - { op: check, kind: value, what: image }
+          - { op: write, what: status }
+      - id: exit
+        do: PCREATE_PROCESS_NOTIFY_ROUTINE_EX
+        by: drv
+        ctl: { kind: callback, via: PCREATE_PROCESS_NOTIFY_ROUTINE_EX }
+        text: "프로세스가 끝날 때도 같은 콜백이 호출되고, 이때 CreateInfo는 NULL이다."
+        src: [ntddk/nc-ntddk-pcreate_process_notify_routine_ex.md]
+      - id: remove
+        do: PsSetCreateProcessNotifyRoutineEx
+        by: drv
+        ctx: { thread: system, process: system, prev: kernel }
+        text: "언로드 전에 Remove=TRUE로 같은 루틴을 다시 불러 제거한다. 콜백 안에서 제거하면 안 된다."
+        src: [ntddk/nf-ntddk-pssetcreateprocessnotifyroutineex.md]
+        ops:
+          - { op: unregister, what: reg, only: [correct] }
+    expect:
+      no-remove: [W5]
+
+  # ── G6-c: 인터럽트와 DPC, 임의 문맥 ──
+  - id: custom-dpc
+    title: "인터럽트 → CustomDpc: 장치 값이 들어오고 임의 문맥에서 처리된다"
+    scenario: ke-custom-dpc
+    variants:
+      - { id: correct, label: "시스템 버퍼만 사용" }
+      - { id: user-in-dpc, label: "DPC에서 사용자 버퍼 접근", mistake: true }
+    agents:
+      app: { kind: process, zone: user, label: "요청한 앱" }
+      dev: { kind: device, zone: device, label: "장치" }
+      ke: { kind: component, zone: kernel, node: ntoskrnl.exe, label: "커널" }
+      drv: { kind: driver, zone: kernel, label: "드라이버" }
+    instances:
+      dpc: { node: _KDPC, origin: K.own, escapes: true, note: "DPC 객체 저장소는 장치 확장에 있고 장치 객체와 함께 사라진다." }
+      reg: { origin: HW, zone: device, label: "장치 레지스터 값" }
+      irp: { node: IRP, origin: K.own, escapes: true }
+      ubuf: { origin: U.mem, owner: app, zone: user, label: "요청자의 사용자 버퍼", only: [user-in-dpc] }
+      sysbuf: { node: SystemBuffer, origin: K.own, escapes: true, only: [correct] }
+    steps:
+      - id: init
+        do: KeInitializeDpc
+        by: drv
+        ctx: { mode: kernel, prev: kernel, thread: system, process: system, irql: PASSIVE }
+        text: "AddDevice나 IRP_MN_START_DEVICE 처리 중에 KeInitializeDpc로 DPC 객체를 초기화한다. 저장소는 장치 확장 같은 상주 메모리여야 한다."
+        src: [wdm/nf-wdm-keinitializedpc.md, kernel/registering-and-queuing-a-customdpc-routine.md]
+        ops:
+          - { op: create, what: dpc }
+      - id: probe
+        do: IRP
+        by: drv
+        ctx: { thread: requester, process: app, prev: user }
+        ctl: { kind: dispatch, via: DRIVER_OBJECT.MajorFunction }
+        only: [user-in-dpc]
+        text: "디스패치 루틴에서 사용자 버퍼를 프로브하고 IRP를 보류한다. 여기까지는 요청자 문맥이다."
+        src: [kernel/errors-in-referencing-user-space-addresses.md]
+        ops:
+          - { op: probe, what: ubuf }
+      - id: isr
+        do: KSERVICE_ROUTINE
+        by: drv
+        ctx: { thread: arbitrary, process: arbitrary, irql: DIRQL, prev: kernel }
+        ctl: { kind: interrupt }
+        text: "장치 인터럽트로 ISR이 DIRQL에서 최소한의 일만 하고, 반환 직전 KeInsertQueueDpc로 CustomDpc를 큐에 넣는다."
+        src: [kernel/writing-an-isr.md, kernel/registering-and-queuing-a-customdpc-routine.md]
+        ops:
+          - { op: read, what: reg }
+          - { op: queue, what: dpc }
+      - id: run
+        do: KDEFERRED_ROUTINE
+        by: drv
+        ctx: { irql: DISPATCH }
+        ctl: { kind: queue, via: KeInsertQueueDpc }
+        text: "IRQL이 DISPATCH_LEVEL 아래로 내려간 프로세서에서 CustomDpc가 임의의 DPC 문맥, DISPATCH_LEVEL로 실행된다. 페이지 가능한 메모리에 접근하거나 대기할 수 없다."
+        src: [kernel/introduction-to-dpcs.md, kernel/guidelines-for-writing-dpc-routines.md]
+        quote: "A DpcForIsr or CustomDpc routine is called in an arbitrary DPC context at IRQL DISPATCH_LEVEL."
+        ops:
+          - { op: run, what: dpc }
+          - { op: write, what: sysbuf, only: [correct] }
+          - { op: write, what: ubuf, only: [user-in-dpc] }
+      - id: complete
+        do: IoCompleteRequest
+        by: drv
+        text: "CustomDpc가 I/O 상태 블록을 채우고 IoCompleteRequest로 현재 IRP를 완료한다."
+        src: [wdm/nc-wdm-kdeferred_routine.md]
+    expect:
+      user-in-dpc: [W3]

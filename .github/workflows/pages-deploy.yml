@@ -57,8 +57,9 @@ jobs:
 
       - name: Check kernel map model and built data
         run: |
-          node --test tools/test/kernel-map.test.cjs
+          node --test tools/test/kernel-map.test.cjs tools/test/kernel-trace.test.cjs
           node tools/check-kernel-map.cjs "_site${{ steps.pages.outputs.base_path }}"
+          node tools/check-kernel-trace.cjs "_site${{ steps.pages.outputs.base_path }}"
 
       - name: Build standalone single-file kernel map
         run: node tools/kernel-map-standalone.cjs "_site${{ steps.pages.outputs.base_path }}" "_site${{ steps.pages.outputs.base_path }}/kernel-map/standalone.html"

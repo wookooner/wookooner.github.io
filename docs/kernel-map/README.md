@@ -121,6 +121,16 @@ kernel-map.html  ── fetch data.json ──▶ assets/kernel-map/model.js (bu
 | `tools/wdk/extract_structs.py` | WDK/SDK 헤더 → `_data/wdk_structs.json` |
 | `tools/test/` | Ruby·Node 테스트 |
 
+추적 모델(흐름 분석·관찰·추적 기능, 맵과 별도. 화면은 아직 없음. [RESEARCH.md](RESEARCH.md), [TRACE-SCHEMA.md](TRACE-SCHEMA.md)):
+
+| 경로 | 역할 |
+|---|---|
+| `_data/kernel_trace.yml` | 추적 데이터: 주체, 인스턴스, 단계별 문맥과 동작, 갈래 |
+| `assets/kernel-map/trace.js` | 검증·계산·투영. 경계, 수명, 입력 전파, 학습용 표지(W1~W11) |
+| `/assets/kernel-map/trace.json` | `_plugins/glossary.rb`가 내보내는 데이터 |
+| `tools/check-kernel-trace.cjs` | 빌드 산출물 검사(노드 이름, 갈래별 기대 표지) |
+| `tools/wdk/extract_funcs.py` | WDK 헤더 → 함수 선언(형식, SAL, IRQL). 연구용, 빌드 미연결 |
+
 ## 6. 데이터 추가·수정
 
 ### 노트(frontmatter)

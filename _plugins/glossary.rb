@@ -417,6 +417,7 @@ if defined?(Jekyll)
         site.pages << json_page(site, result)
         site.pages << lazy_html_page(site, result)
         site.pages << kernel_map_page(site, result, md, symbols)
+        site.pages << kernel_trace_page(site) if site.data["kernel_trace"]
         register_tab_titles(site)
       end
 
@@ -454,6 +455,17 @@ if defined?(Jekyll)
                                    :cdecl => site.data["wdk_structs"], :symbols => symbols)
         page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "data.json")
         page.content = JSON.generate(data)
+        page.data["layout"] = nil
+        page.data["render_with_liquid"] = false
+        page.data["sitemap"] = false
+        page
+      end
+
+      # Trace model for the separate flow/observation/tracing feature (assets/kernel-map/trace.js).
+      # Passed through as-is: node names are resolved in the browser against data.json.
+      def kernel_trace_page(site)
+        page = Jekyll::PageWithoutAFile.new(site, site.source, "assets/kernel-map", "trace.json")
+        page.content = JSON.generate(site.data["kernel_trace"])
         page.data["layout"] = nil
         page.data["render_with_liquid"] = false
         page.data["sitemap"] = false
